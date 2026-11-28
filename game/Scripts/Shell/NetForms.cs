@@ -691,11 +691,16 @@ public sealed partial class MeleeScreen
     {
         if (ListCount == 0) return;
         string stem = Arenas[Math.Clamp(Area, 0, ListCount - 1)].Msn;
+        // ROGUETRIP's row: its jobs are generated, so its area is the region the run crosses (RoguetripRegionSketch)
+        bool region = stem.Equals(I76.Formats.Remix.CoopJob.Stem, StringComparison.OrdinalIgnoreCase);
         // (a downloaded map's from its folder, under its own key: another map may have its name)
-        if (ArenaSketches.Of(DownloadedArenas.InstallOf(Shell.Install, stem), DownloadedArenas.FileOf(stem), SketchSize.X, SketchSize.Y, key: stem) is not { } s) return;
-        var (x0, y0, x1, y1) = s.InkBounds() ?? (0, 0, SketchSize.X - 1, SketchSize.Y - 1);
+        var s = region ? RoguetripRegionSketch.Box(SketchSize.X, SketchSize.Y)
+            : ArenaSketches.Of(DownloadedArenas.InstallOf(Shell.Install, stem), DownloadedArenas.FileOf(stem), SketchSize.X, SketchSize.Y, key: stem);
+        if (s is null) return;
+        var (x0, y0, x1, y1) = region ? RoguetripRegionSketch.Bounds(SketchSize.X, SketchSize.Y) : s.InkBounds() ?? (0, 0, SketchSize.X - 1, SketchSize.Y - 1);
+        string legend = region ? RoguetripRegionSketch.Legend : s.SizeText;
         PrintedType.LeePath ??= Shell.Install.FindFile("Lee_____.ttf");
-        int w = (int)MathF.Ceiling(PrintedType.Measure(Shell.Db, s.SizeText, SizeCap, PrintedType.Face.Hand));
+        int w = (int)MathF.Ceiling(PrintedType.Measure(Shell.Db, legend, SizeCap, PrintedType.Face.Hand));
         // the span as a map's legend: under the drawing (its foot is the ink's), centred on it, a few px of paper between
         int nx = (x0 + x1 + 1 - w) / 2, ny = y1 + 1 + LegendGap + SizeCap;
         // the scrap: the sketch's and the legend's extent with a margin of paper
@@ -707,7 +712,8 @@ public sealed partial class MeleeScreen
         int room = SketchMargin.Size.X, left = Math.Max(SketchSpace.Position.X + 3, SketchMargin.Position.X + Math.Max(0, (room - scrap.Size.X) / 2) - ScrapLeft);
         int mid = SketchMargin.Position.Y + SketchMargin.Size.Y / 2 + SketchDrop;
         int bx = left - sx0, by = mid - scrap.Size.Y / 2 - sy0;
-        if (_art is { } art) ArenaSketches.DrawScrap(Frame, art, BlankPaper, stem, s, bx, by, scrap, s.SizeText, nx, ny, SizeCap, HandInk);
+        if (_art is { } art) ArenaSketches.DrawScrap(Frame, art, BlankPaper, stem, s, bx, by, scrap, legend, nx, ny, SizeCap, HandInk,
+            region ? (k, aliased) => RoguetripRegionSketch.Ink(SketchSize.X, SketchSize.Y, k, aliased) : null);
     }
 
     /// <summary>

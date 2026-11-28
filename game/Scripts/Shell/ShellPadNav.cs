@@ -47,6 +47,18 @@ public partial class Shell
         return best;
     }
 
+    /// <summary>The script's pad presses waiting (capture hook "pad:BUTTON@frame": up, down, left, right, a, b, start).</summary>
+    private readonly Queue<string> _padScript = new();
+
+    /// <summary>A scripted pad press: a direction, or A (accept), B (back) or Start.</summary>
+    private static PadRepeater.Step ScriptedPad(string b) => b.ToLowerInvariant() switch
+    {
+        "up" => new(NavDir.Up, PadRepeater.Btn.None), "down" => new(NavDir.Down, PadRepeater.Btn.None),
+        "left" => new(NavDir.Left, PadRepeater.Btn.None), "right" => new(NavDir.Right, PadRepeater.Btn.None),
+        "a" => new(NavDir.None, PadRepeater.Btn.Accept), "b" => new(NavDir.None, PadRepeater.Btn.Back), "start" => new(NavDir.None, PadRepeater.Btn.Start),
+        _ => new(NavDir.None, PadRepeater.Btn.None),
+    };
+
     private void PadNavigate(double dt)
     {
         var cur = Current;
@@ -73,6 +85,8 @@ public partial class Shell
             _padNav.Settle();
         }
         var st = _padNav.Update(raw, dt);
+        // capture hook (I76_SHELL_INPUT "pad:down@frame"): a pad press as the pad's own would arrive, one a frame
+        if (!st.Any && _padScript.Count > 0) st = ScriptedPad(_padScript.Dequeue());
         // the main menu has no keys of its own (the original's is the mouse's): the arrow keys move the same focus, Enter clicks it
         if (!st.Any && cur is MainMenuScreen) st = MenuKeys.Step([.. _keys]);
         var regions = cur.PadRegions;
