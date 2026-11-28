@@ -12,6 +12,9 @@ minutes, and how a change travels from a branch to upstream.
 | `main` (called `play` until pass 19) | upstream `master` + every topic branch in `tools/play-branches.txt`, merged in that order, plus the fork's own bookkeeping: this page, `docs/play-tracker.md` (every change with its evidence and PR order), `tools/play-branches.txt` (the merge order) and `tools/sync-play.ps1`. Build and play this one. Code changes never go on it by hand (they go on a topic branch); the bookkeeping files are edited on it directly. Upstream's master is merged into it by hand when upstream moves (pass 19 onward). |
 | `fix/*`, `feat/*`, `perf/*` | one logical change each, branched from upstream `master`, PR-shaped: a test, a CHANGELOG bullet, a `docs/deviations.md` row for a deliberate difference, one squashed commit whose body says what the original does and how it was checked. These are what go upstream, one at a time. |
 
+The branch manifest (`tools/play-branches.txt`) and the tracker (`docs/play-tracker.md`) named on this page are kept in the private integration repository; the public fork's tree and history do not carry them.
+
+
 Remotes, by convention: `origin` is upstream (read-only; set its push URL to something invalid), `fork` is this public
 fork (its `main` is what players and visitors see), and `play` is a private copy that topic branches are pushed to while
 they are worked on. A pull request upstream is opened from the single branch pushed to `fork`.

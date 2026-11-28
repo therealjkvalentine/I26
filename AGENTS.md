@@ -111,6 +111,6 @@ Every `I76_*` hook is listed in [docs/dev-hooks.md](docs/dev-hooks.md). Check a 
 This checkout is the integration fork: `main` (called `play` until pass 19) is upstream plus every topic branch in `tools/play-branches.txt`;
 `main` also carries the fork's bookkeeping (the tracker, the manifest, the sync script). New here? [docs/play-setup.md](docs/play-setup.md) gets a developer from
 nothing to a running playtest build on Windows or macOS and explains how a branch travels to upstream;
-[docs/play-tracker.md](docs/play-tracker.md) is the ranked list of every change with its evidence and PR order;
+`docs/play-tracker.md` is the ranked list of every change with its evidence and PR order (it and `tools/play-branches.txt` are kept in the private integration repository and are not in the public tree);
 `tools/sync-play.ps1` rebuilds `main`. Never commit code to `main` directly (only the bookkeeping files are edited there), never
 push to upstream, and keep every commit public-safe: `main` is public.
