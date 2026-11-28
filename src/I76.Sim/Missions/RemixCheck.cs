@@ -378,13 +378,13 @@ public static class RemixCheck
         var o = spec.Objective;
         if (o.Arrive is { } a && o.Template == "defend") yield return ("DEFEND", a);
         if (o.Pickup is { } p) yield return ("PICKUP", p);
-        if (o.Home is { } h) yield return ("HOME", h);
-        if (o.Hideout is { } hd) yield return ("HIDEOUT", hd);
-        if (o.Convoy?.Exit is { } e) yield return ("EXIT", e);
+        if (o.Home is { } h) yield return (RemixMarks.Keeper(spec, h, "HOME"), h);
+        if (o.Hideout is { } hd) yield return (RemixMarks.Keeper(spec, hd, "HIDEOUT"), hd);
+        if (o.Convoy?.Exit is { } e) yield return (RemixMarks.ConvoyEscape, e);
         if (o.Escort?.Mid is { } em) yield return ("HALFWAY", em);
         if (o.Escort?.Goal is { } eg) yield return ("GOAL", eg);
         if (o.Template == "raid" && o.Arrive is { } ra) yield return ("TARGET", ra);
-        if (o.Escape is { } es) yield return ("ESCAPE", es);
+        if (o.Escape is { } es) yield return (RemixMarks.Keeper(spec, es, "ESCAPE"), es);
         if (o.Finish is { } f) yield return (RemixMarks.FinishLabel(spec), f);
     }
 
@@ -417,7 +417,7 @@ public static class RemixCheck
     {
         if (spec.Start?.At is { Length: 2 } st) yield return ("START", st);
         foreach (var (label, z) in Zones(spec))
-            if (label != "EXIT" && spec.Places.TryGetValue(z.Place, out var pts) && pts.Count > 0) yield return (label, pts[0]);
+            if (label != RemixMarks.ConvoyEscape && spec.Places.TryGetValue(z.Place, out var pts) && pts.Count > 0) yield return (label, pts[0]);
     }
 
     /// <summary>Where objective step k takes the player (null: nowhere in particular: shake a tail, catch a convoy).</summary>

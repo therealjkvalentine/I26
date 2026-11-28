@@ -27,6 +27,19 @@ public static class RemixCommand
         if (argv.Count >= 2 && argv[1] == "ladder") return RemixRosterCommand.Ladder(install, argv);
         if (argv.Count >= 2 && argv[1] == "salvage") return RemixSalvageCommand.Run(install, argv);
         if (argv.Count >= 2 && argv[1] == "traffic") return RemixTrafficCommand.Run(install, argv);
+        if (argv.Count >= 2 && argv[1] == "survey") return RemixJobSurvey.Run(install, argv);
+        if (argv.Count >= 2 && argv[1] == "trap") return RemixTrapSurvey.Run(install, argv);
+        if (argv.Count >= 2 && argv[1] == "pullouts")
+        {
+            foreach (var t in RemixNodes.Builtin().Where(t => argv.Count < 3 || argv.Skip(2).Contains(t.Base)))
+            {
+                var rows = I76.Sim.Missions.RemixPullouts.Of(install, t);
+                Console.WriteLine($"# {t.Base}: {rows.Count} pull-outs for {t.Of("yard").Count()} yards");
+                foreach (var p in rows)
+                    Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"  - {{yard: {p.Yard}, to: {p.To}, points: [{string.Join(", ", p.Points.Select(q => $"[{q[0]:0}, {q[1]:0}]"))}]}}   # {RemixTraffic.Length(p.Points):0} m"));
+            }
+            return 0;
+        }
         if (argv.Count < 3 || argv[1] != "build") { Console.Error.WriteLine("usage: i76 remix build SPEC.yaml...|--builtin [--out DIR] | map BASE [--json FILE]"); return 2; }
         int oi = argv.IndexOf("--out");
         string outDir = oi >= 0 ? argv[oi + 1] : GameInstall.UserMissionDir ?? "remix";

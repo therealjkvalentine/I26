@@ -542,7 +542,7 @@ The owner: "don't forget to place civillian cars on some roads during some rogue
   reach, a convoy's lead) and every entry its cars come in at (a pursuit's, the reinforcements', a defence's waves'). Then the job has
   traffic with a chance by template (intercept, ambush, escort, tail 0.8; deliver, raid 0.6; defend 0.45; times 0.8 with one such
   route, 1 with two or more), drawn on a stream of its own. Measured over 500 rolled jobs: 105 have traffic (21 %), 2.7 civilians
-  each (builder v9: 69, 14 %).
+  each (builder v9: 69, 14 %). Builder v12 adds the maps' own paved roads and raises it to about half the jobs ("Builder v12" below).
 - **The cars.** Two to four (never more than 4, nor the job's cars past 16 with the hostiles): norclyd, norpony, norstag, norvan1,
   norvan2, norvike at 20-28, now and then norbus or normarx at 16 (the stock loop's 30 is fast for a town road); each on one of the
   routes, either way along it, their delays 35 s apart on one route. Each waits hidden at the map's lot (a row past the job's own
@@ -927,3 +927,194 @@ counted), the first event **350 m** from the start (round five's start rule, whi
 T02's crossroad road between the convoy and its way out, all four marks in one row). The director now picks an intercept's road and
 start together so that one is clear of the other (`RemixDirector`, "intercept"). `i76 remix check` fails a job under a floor;
 `i76 remix bounds` prints the at-risk and packed jobs and counts.
+
+## Builder v12: the owner's play feedback
+
+Six points from the owner's roguetrip play, each measured over the same 500 rolled jobs (seed N at challenge
+`RemixRun.Challenges[N % 4]`, every map, as `RemixTrafficTests` rolls them) before and after. `i76 remix survey --seeds 1-500 [--sim]
+[--convoy] [--build] [--tsv F]` prints all of it, and `i76 remix trap` prints the ambushes' radar timing. The rules are held by
+`RemixJobs12Tests` and `RemixTrafficTests`. Builder v10 → v12 (v11 is the Roguetrip screens' change, section KY): run and job numbers roll other jobs. In co-op, host and guest update
+together. Protocol 26 and snapshot 31 are unchanged.
+
+### Civilians: how often
+
+The owner: "why only 1 in 7 roguetrip missions have civillians anywhere? does that match the game? seems low".
+
+**The stock game.** Actors `normal1..9` and T03's milkman, team 0, driven by the script. Melee maps have none.
+
+| Mission | Civilian cars driven |
+|---|---|
+| T02 | 6 (norstag x2, norclyd, norvike, norvan2, vxbus1) |
+| T03 | 5 (norvike x2, norvan1 x2, normarx) |
+| T06 | 6 (norstag x3, normarx x3) |
+| T14 | 3 (tractor, goon, bus) |
+| S01 | 2 (drive a road once at 20) |
+| S04 | 2 goon cars ("normal": Groove's kills of them counted as civilians) |
+| the other trip missions, S02, S03, S05-S07, M01-M15 | 0 |
+
+- By count: 4 of the 16 trip missions (25 %), 6 of 23 single-player missions (26 %).
+- Of the trip missions whose action is mostly on paved road (their stock action within 60 m of a paved road at least half the time:
+  T01, T02, T03, T05, T06, T07, T08, T10, T12, T13, T14, T16; `i76 remix survey --stock`), 4 of 12 (33 %): 20 cars, 1.7 a road
+  mission.
+
+**Why only 21 %.** Of the 395 jobs without traffic:
+- 206 were on maps with no paved route in the node tables (T06, T09, T10's jobs, T12, T15, T16, T17);
+- 141 had every route's ends within 400 m of the job;
+- 48 lost the draw.
+
+**The change.**
+- Each map's own paved roads are civilian routes too (`traffic:` in the node tables). These are the centre lines of the paved road
+  segments, joined where two meet end to end, cut 300 m inside the exits and 100 m inside the map's edge, and kept where 1200 m or
+  longer (`i76 remix traffic --roads`, `RemixTrafficRoads`; a test holds the tables to the install). That gives 14 of the 16 maps;
+  T09 and T17 are dirt.
+- A job takes the stretch of such a road, 1.2 to 3 km long, whose ends are 400 m clear of the job and which passes nearest the job's
+  places, so the player meets its cars.
+- Every civilian of a job drives its road the same way along a seeded axis. Before, two civilians on T11's bridge on 380 met head on
+  and jammed (the stock cars have no avoidance).
+- The chances are lowered so that the total lands at about half: intercept, ambush, escort and tail 0.6; deliver and raid 0.45;
+  defend 0.35.
+
+**After.** 240 of 500 jobs (48 %), 650 cars (2.7 a job). On the 14 maps with paved roads that is 240 of 433 jobs (55 %) and 1.5 cars a
+job, against the stock road missions' 1.7 cars each. By count it is above the stock trip's 25 % (docs/deviations.md). Headless, the
+player parked at the start for 300 s, 75 of 84 civilians in 60 seeds completed a lap. The others were still waiting out of sight or
+waiting at their road's end.
+
+| Map | T01 | T02 | T03 | T05 | T06 | T07 | T08 | T09 | T10 | T11 | T12 | T13 | T14 | T15 | T16 | T17 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| v10 | 14/43 | 14/26 | 12/44 | 7/13 | 0/36 | 12/30 | 12/45 | 0/36 | 0/15 | 12/31 | 0/34 | 12/28 | 10/19 | 0/36 | 0/33 | 0/31 |
+| v12 | 19/43 | 14/26 | 28/44 | 8/13 | 23/36 | 17/30 | 27/45 | 0/36 | 8/15 | 18/31 | 16/34 | 17/28 | 8/19 | 18/36 | 19/33 | 0/31 |
+
+**Seen in the game.** Seed 17, a T16 convoy hit (T16 had no traffic before): a civilian norvike driving T16's paved road at
+tick 600, in both looks.
+
+### Skeeter and Taurus
+
+The owner: "why are there hideouts and safe houses so frequently? should generally be one or the other", and then "convoy 'exit' on
+map should be something more like convoy escape, and no 'home' or 'hideout' just skeeter or taurus for that concept".
+
+**Before.** Every tail named both a hideout and a safe house: 79 jobs of 500. In 26 more jobs (ambush, raid, intercept) a spoken
+line called the way home "the hideout" while the text called it home.
+
+**Now.** A friendly place (a delivery's drop, a tail's first and second place, a convoy job's way back, an ambush's getaway, a raid's
+way out) is whoever waits there.
+- Skeeter waits in his van (`vsvan1`), and Taurus waits in his car (`t03js01`, the car T02 and T03 place for him).
+- Which one waits: a table's own friend at a node (Skeeter's van in T07's and T15's barns) decides. Otherwise the job's seed
+  does.
+- The person is named in the objectives, the notes, the deaths, the failures and the map's marks: "Bring them to Taurus, and
+  hurry!", "Skeeter: the east road out of the valley, 1 km east of the start.", SKEETER on the map.
+- The car is parked beside the place, as the stock missions park Skeeter's van (an ODEF car on the player's side with no actor,
+  T02 and T09). The builder sets it 14-38 m from the place: 10 m or more off every road, 14 m from the start and every other car,
+  20 m from every building, and on level ground (`RemixBuilder.ParkMarkers`).
+- It is not an enemy, not a target, not a civilian. A roguetrip's salvage pool takes no car on the player's side, so its wreck is
+  not salvage (`SalvagePool.WatchRoguetrip`; docs/deviations.md).
+- A tail has two places only one time in three. Then Skeeter's place is watched, and the player makes for the other one's: the one
+  template with two distinct places. Otherwise the stakeout's crew comes to Skeeter's and the player sees them off there.
+- The spoken lines that say "the hideout" or "I'm heading home" are no longer chosen: no job states the facts they need.
+- A convoy's way out is CONVOY ESCAPE on the map: the convoy's, not the player's.
+
+**After.** No rolled job's words say home, hideout or safe house. 388 of 500 jobs have Skeeter or Taurus parked at their destination
+(before: 17, the barns' vans). Every friendly place of every job has one. A tail names both people in about a third of tails.
+
+**Seen in the game.** Seed 58, a T01 delivery whose drop is the start: Taurus' car beside the player's car, in both looks.
+
+### Destinations
+
+The owner: "add buildings to the 'dead ends' on the roguetrip misison maps to make them seem more like destinations".
+
+**The rule.** Where a place the player must reach lies within 80 m of a road's end that no other road meets, two or three buildings
+are set round the end of the road (`RemixDecor`, run by the builder):
+- the map's own small buildings where it has any: houses, barns, the farmhouse, sheds, water tanks, an oil field's pumps;
+- else the base game's farm set.
+
+Each building stands:
+- clear of every road's centre line by its radius and 8 m;
+- 15 m off the place and the start;
+- clear of every car and every other building;
+- on ground within 3 m of level across it.
+
+The buildings are written into the description as props (`decor: true`), so the check holds them as any prop and a rebuild adds
+none twice.
+
+**Measured.** 52 of 500 jobs send the player to a dead end, and all 52 are dressed (before: none). `i76 remix check --seeds 1-300`:
+0 problems.
+
+**Seen in the game.** Seed 58 on T01: the farmhouse and two sheds at the dead end east of the start.
+
+### Template raid: the trucks pull out
+
+The owner: "the convoys in the roguetrip are often stationary and shouldn't be, they should be moving even if triggered by
+provimity".
+
+**Measured (before).** The player was put inside the trigger and held there two minutes.
+- An intercept's convoy (rolls at 600 m) drove 300 m or more in 79 of 79 jobs, and an ambush's in 79 of 80: those were not the
+  ones standing still.
+- A raid's "trucks parked at the yard" (three convoy trucks in a row, which look like a convoy) never started: 0 of 48.
+
+**Now.** Each yard has up to three ways out along the roads to another place 700-1600 m on (400-2500 where it has none), written by
+`i76 remix pullouts` (`RemixPullouts`) and held to the install by a test. The job takes the one that runs away from the start; the
+trucks stand in a column facing it. When the player comes within 450 m, or one of them is shot, the first drives it at 14-18 m/s
+and the others follow in its track (driving it themselves if it dies). At its end they stop, still the targets.
+
+**After.** Raids 40 of 47. The remaining raids are on T11's riverbed yard, which has no road out, and one T09 yard where the trucks
+stall after 60 m. All convoy jobs: 197 of 206.
+
+**Seen in the game.** Seed 23, T08 (player put 380 m west of the yard): at tick 40 the three trucks are by the farmhouse; at
+tick 1200 they are out on 380, the bus off the road's shoulder.
+
+### Starts
+
+The owner: "make sure you don't start anyone in the midst of a bunch of enemies they should come from about 500m unless the
+occasional rolling start and hot pursuit", and "enemies coming to a trap should trigger your radar within 15 sec of the narration
+finishing".
+
+**The rule.** No hostile car may stand within 550 m of the start at tick 0. The 550 is the owner's 500 plus a crew's spread: eight
+seats in formation stand within 52 m of the start. A defence's raiders' entries must be 500 m off: they come 20 s and more in.
+`RemixDirector.StartHostile` measures it.
+- An intercept's convoy is parked 550 m or more away.
+- A defence starts 500 m from its raiders' entries.
+- An escort's ambush lies 565 m or more up the road.
+- A roll that still breaks the rule is drawn again from the same seed's next stream (same map and template, other places), up to
+  eleven times.
+
+The one named exception is the tail: the police come in behind the player 250-700 m back, 5 s in. That is the hot pursuit.
+
+**A trap** (the ambush: the player waits, the convoy comes):
+- The convoy parks out of radar range (660 m or more; a car standing within 600 m shows on the radar at once).
+- It parks where its drive to the radar's 600 m takes about 20 s.
+- Its roll is timed so it comes on the radar 15 s after the opening's narration. The narration is the first objective lettered for
+  8 s, or the start's spoken lines (their table lengths) and 2 s, whichever is longer: `RemixDirector.Narration`, `TrapDelay`.
+
+**Measured** (crews of eight, idle, `--sim`):
+
+| | v10 | v12 |
+|---|---|---|
+| a seat within 500 m of a hostile standing at tick 0 | 46 of 500 (intercept, ambush, raid, deliver, escort) | 0 |
+| a defence's first raiders put in within 500 m of a seat | 20 | 0 |
+| a tail's police put in within 500 m (the hot pursuit) | 37 of 79 tails (7 % of all jobs) | 37 of 79 tails (7 % of all jobs) |
+
+Ambushes, the first radar contact after the narration (`i76 remix trap`, 80 ambushes):
+
+| | median | within 5-20 s | sooner | later | none in 180 s |
+|---|---|---|---|---|---|
+| v10 | 33 s | 16 | 9 | 53 | 2 |
+| v12 | 16.6 s | 71 | 1 | 6 | 2 |
+
+The two with none are T12 convoys that stall in Roswell.
+
+### Spares
+
+The owner: "the plaer should start with some extra equipment in the van so that the stuff that gets damaged can be swapped out after
+the first mission ... but not everything/exactly the same stuff (let them feel it a bit)".
+
+**The rule.** A garage made at a run's start (`RemixSpares.Stock`) gets, in its van:
+- one of the car's own guns (not a dropper or a special), at half or three quarters;
+- one or two of its engine, suspension, brakes or a pair of its tyres, at half, three quarters or full.
+
+Which parts and how worn are drawn from the run's number, and in co-op the player's name too (each player's garage in the host's
+run file gets its own). There is no armour: the van holds parts, and a won job's scrap is the armour plate (`RemixRun.Patch`). The
+gear (fitted parts only) is unchanged, so the roster is not.
+- Single player: the run's inventory when it is first made (`RoguetripScreen.Inventory`).
+- Co-op: the host's `InventoryOf` for a new garage.
+
+No wire change. Not seen in the game: the garage after a won first job was not reached in a capture. The stock is tested headless
+(40 runs: 2-4 parts, never every fitted part, 8 or more different stocks).

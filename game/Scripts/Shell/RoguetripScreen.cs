@@ -139,7 +139,9 @@ public sealed partial class RoguetripScreen : ShellScreen
         if (run.Inventory is { Length: > 0 } json && I76.Sim.Trip.TripInventory.Load(json, shell.Parts, shell.Vfs) is { } kept) return kept;
         var vfs = shell.Vfs;
         var car = I76.Sim.Trip.TripCar.FromVcf(vfs.Read(run.Car), n => I76.Sim.Vehicles.VehicleFactory.EngineCompId(vfs, n));
-        return I76.Sim.Trip.TripInventory.FromCar(car, shell.Parts, vfs);
+        var made = I76.Sim.Trip.TripInventory.FromCar(car, shell.Parts, vfs);
+        I76.Sim.Trip.RemixSpares.Stock(made, run.Number);   // the run's spares in the van (docs/remix-missions.md "Spares")
+        return made;
     }
 
     // ---- the screen ----

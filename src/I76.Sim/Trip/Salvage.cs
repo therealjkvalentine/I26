@@ -117,6 +117,16 @@ public sealed class SalvagePool
     public void Watch(DamageModel damage, Vehicle? player) => damage.Salvageable += v => { if (v != player) AddDeadCar(v); };
 
     /// <summary>
+    /// A roguetrip job's pool fed (docs/remix-missions.md "Skeeter and Taurus"): every dead car but the humans' and the cars on the player's side
+    /// (team 1: Skeeter's van and Taurus' car parked at a friendly place, an escort's car and wingmen), which are friends, not wrecks to strip.
+    /// </summary>
+    public void WatchRoguetrip(I76.Sim.Missions.MissionSetup setup, Func<Vehicle, bool> human) => setup.Damage.Salvageable += v =>
+    {
+        if (human(v) || setup.Entities.FirstOrDefault(e => e.Vehicle == v) is { Team: I76.Formats.Remix.RemixRoles.PlayerTeam }) return;
+        AddDeadCar(v);
+    };
+
+    /// <summary>
     /// A dead non-player car's parts whose health is above 0 —
     /// the six wheels (their pair's .wdf), engine, suspension, brakes, the
     /// weapons (their .gdf) at their current health, and the fitted specials

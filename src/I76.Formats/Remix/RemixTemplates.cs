@@ -1068,7 +1068,56 @@ public static class RemixTemplates
         y.Append(countThread);
         y.Append($"  rx_raid: {{script: rx_raid, args: {{user: rx_user, tdead: rx_tdead, escape: rx_escape{(o.Arrive is null ? "" : ", zone: rx_zone")}{GateArgs(c)}{StepArgs}{FinishArg(c)}}}}}\n");
         for (int i = 0; i < n; i++) y.Append($"  rx_target{i}: {{script: rx_target, args: {{t: rx_t{i}, tdead: rx_tdead}}}}\n");
-        for (int i = 0; i < n; i++) if (parked.Contains(o.Targets[i])) y.Append($"  rx_parked{i}: {{script: rx_parked, args: {{car: rx_t{i}}}}}\n");
+        if (o.Pullout is { } po && parked.Count > 0)
+        {
+            // the trucks pull out: the first drives the route once he is near or one is shot, the others follow it in its track (as a convoy's
+            // escorts keep station), then each drives the route itself if the first is dead; at the route's end they stop
+            y.Append($"---\nglobals:\n  rx_pgo: 0\n  rx_proute: path.{c.Place(po.Route)}\n");
+            for (int k = 1; k < parked.Count; k++) y.Append($"  rx_pz{k}: {N(-18 * k)}\n");
+            y.Append($$"""
+                scripts:
+                  rx_pulllead:
+                    fields: [car, user, route, go]
+                    guards:
+                      - when: isDead(car)
+                        goto: stop
+                    steps:
+                      - wait_until: go == 1 || isShot(car) || isWithin(car, user, {{po.Alert}})
+                        then:
+                          - set(go, 1)
+                          - startCar(car)
+                        while_waiting: sit(car)
+                      - wait_until: isArrived(car)
+                        while_waiting: goto(car, route, {{po.Speed}})
+                      - wait_until: 'false'
+                        while_waiting: sit(car)
+                  rx_pullfollow:
+                    fields: [car, lead, user, route, go, dz]
+                    guards:
+                      - when: isDead(car)
+                        goto: stop
+                    steps:
+                      - wait_until: go == 1 || isShot(car)
+                        then:
+                          - set(go, 1)
+                          - startCar(car)
+                        while_waiting: sit(car)
+                      - wait_until: isDead(lead) || isArrived(lead)
+                        while_waiting: follow(car, lead, user, 0, 0, dz)
+                      - wait_until: isArrived(car)
+                        while_waiting: goto(car, route, {{po.Speed}})
+                      - wait_until: 'false'
+                        while_waiting: sit(car)
+                threads:
+
+                """);
+            string lead = $"rx_t{o.Targets.IndexOf(parked[0])}";
+            y.Append($"  rx_pull0: {{script: rx_pulllead, args: {{car: {lead}, user: rx_user, route: rx_proute, go: rx_pgo}}}}\n");
+            for (int k = 1; k < parked.Count; k++)
+                y.Append($"  rx_pull{k}: {{script: rx_pullfollow, args: {{car: rx_t{o.Targets.IndexOf(parked[k])}, lead: {lead}, user: rx_user, route: rx_proute, go: rx_pgo, dz: rx_pz{k}}}}}\n");
+        }
+        else
+            for (int i = 0; i < n; i++) if (parked.Contains(o.Targets[i])) y.Append($"  rx_parked{i}: {{script: rx_parked, args: {{car: rx_t{i}}}}}\n");
         return y.ToString();
     }
 }

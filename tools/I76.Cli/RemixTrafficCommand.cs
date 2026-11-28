@@ -29,6 +29,7 @@ public static class RemixTrafficCommand
     {
         if (argv.Contains("--seeds")) return RemixTrafficRun.Run(install, argv);
         if (argv.Contains("--retrace")) return RemixTrafficRetrace.Run(install, argv);
+        if (argv.Contains("--roads")) return RemixTrafficRoadsCommand.Run(install, argv);
         var inv = CultureInfo.InvariantCulture;
         var m = Measure(install);
         bool Ok((string Route, double Length, double Share) r) => r.Share >= MinShare && r.Length >= MinLength;
@@ -246,6 +247,26 @@ public static class RemixTrafficRetrace
         var roads = RemixTraffic.Roads(msn);
         Console.WriteLine(string.Create(inv, $"# {b} {name}: {pts.Count} points, {RemixTraffic.Length(pts):0} m, paved {100 * RemixTraffic.PavedShare(roads, pts):0} % -> {o.Count} points, {RemixTraffic.Length(o):0} m, paved {100 * RemixTraffic.PavedShare(roads, o):0} %"));
         Console.WriteLine("points: [" + string.Join(", ", o.Select(p => string.Create(inv, $"[{p[0]:0}, {p[1]:0}]"))) + "]");
+        return 0;
+    }
+}
+
+/// <summary>i76 remix traffic --roads [BASE...]: the map's paved roads as the node tables' `traffic:` rows (RemixTrafficRoads).</summary>
+public static class RemixTrafficRoadsCommand
+{
+    public static int Run(GameInstall install, List<string> argv)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        int at = argv.IndexOf("--roads");
+        var bases = argv.Skip(at + 1).Where(x => !x.StartsWith("--", StringComparison.Ordinal)).ToList();
+        if (bases.Count == 0) bases = [.. RemixNodes.Builtin().Select(t => t.Base)];
+        foreach (var b in bases)
+        {
+            var roads = I76.Sim.Missions.RemixTrafficRoads.Of(install, b);
+            Console.WriteLine(string.Create(inv, $"# {b}: {roads.Count} paved roads of {I76.Sim.Missions.RemixTrafficRoads.MinLength:0} m or more inside the margins ({roads.Sum(r => RemixTraffic.Length(r.Points)):0} m)"));
+            foreach (var (name, pts) in roads)
+                Console.WriteLine(string.Create(inv, $"  - {{name: {name}, points: [{string.Join(", ", pts.Select(p => $"[{p[0]:0}, {p[1]:0}]"))}]}}   # {RemixTraffic.Length(pts):0} m"));
+        }
         return 0;
     }
 }

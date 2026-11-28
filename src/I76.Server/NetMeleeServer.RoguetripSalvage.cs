@@ -29,12 +29,12 @@ public sealed partial class NetMeleeServer
     /// <summary>The draft running now (tests), or null.</summary>
     public RoguetripDraft? Draft { get { lock (_lock) return _rtDraft; } }
 
-    /// <summary>A job's wrecks feed its salvage pool (the roguetrip's: no map cap), the crew's own cars left out.</summary>
+    /// <summary>A job's wrecks feed its salvage pool (the roguetrip's: no map cap), the crew's own cars and their side's left out.</summary>
     private void RoguetripWatchWrecks(MeleeHost built, string map)
     {
         var pool = _rtPool = SalvagePool.Roguetrip(RemixRun.SalvageStem(map));
         var world = built.Setup.World;
-        built.Setup.Damage.Salvageable += v => { if (!world.IsHuman(v)) pool.AddDeadCar(v); };
+        pool.WatchRoguetrip(built.Setup, world.IsHuman);   // not the crew's side: Skeeter's van, Taurus' car
     }
 
     /// <summary>A player's garage as the host keeps it, or one made from the car they drive (a player new to it).</summary>
@@ -45,7 +45,10 @@ public sealed partial class NetMeleeServer
             if (c.Inventory is { Length: > 0 } json && TripInventory.Load(json, RtParts, Host.Vfs) is { } kept) return kept;
             if (Host.Vfs.TryRead(carFile) is not { } vcf) return null;
             var vfs = Host.Vfs;
-            return TripInventory.FromCar(TripCar.FromVcf(vcf, n => VehicleFactory.EngineCompId(vfs, n)), RtParts, vfs);
+            var made = TripInventory.FromCar(TripCar.FromVcf(vcf, n => VehicleFactory.EngineCompId(vfs, n)), RtParts, vfs);
+            // a new garage: the run's spares in this player's van (docs/remix-missions.md "Spares"), by the run's number and the player's name
+            RemixSpares.Stock(made, Roguetrip?.Run.Number ?? 0, c.Name);
+            return made;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or KeyNotFoundException or ArgumentException or FormatException)
         {

@@ -54,6 +54,8 @@ public sealed class RemixSpec
     /// stock mission's scripted salvage (its .fsi) is, in a usable condition; null for any other job. Read by the game, not the build.
     /// </summary>
     public List<string>? Prize { get; set; }
+    /// <summary>Who waits at a friendly place, by the place's name ("home": "Skeeter"): the words and the map call the place by them.</summary>
+    public Dictionary<string, string> Who { get; set; } = [];
     /// <summary>Civilian traffic (docs/remix-missions.md "Civilian traffic"): cars of nobody's side driving the roads; null for none.</summary>
     public List<TrafficSpec>? Traffic { get; set; }
     /// <summary>
@@ -123,6 +125,11 @@ public sealed class CarSpec
     /// so the target keys cycle to it and the radar shows it as a stock mission's enemies; 0 nobody's, 1 the player's.
     /// </summary>
     public int? Team { get; set; }
+    /// <summary>
+    /// A friendly place's keeper (Skeeter's van, Taurus' car: docs/remix-missions.md "Skeeter and Taurus"): parked beside the place, the
+    /// builder moves it from <see cref="At"/> (the place) to a spot off the road nearby, facing the place.
+    /// </summary>
+    public bool Marker { get; set; }
 }
 
 /// <summary>
@@ -136,6 +143,8 @@ public sealed class PropSpec
     public uint Type { get; set; } = 2;
     public double[] At { get; set; } = [];
     public double Heading { get; set; }
+    /// <summary>Set down by the builder round a dead end the job sends the player to (RemixDecor), not by the description's author.</summary>
+    public bool Decor { get; set; }
 }
 
 /// <summary>
@@ -239,6 +248,8 @@ public sealed class ObjectiveSpec
     public List<string> Targets { get; set; } = [];
     /// <summary>raid: where to get out to once the targets are down, and the seconds allowed (from the last target's fall).</summary>
     public ZoneSpec? Escape { get; set; }
+    /// <summary>raid: the parked trucks pull out (docs/remix-missions.md "Template raid"): along this route at this speed once the player is within its alert radius or one of them is shot; null: they never start.</summary>
+    public PulloutSpec? Pullout { get; set; }
     // ---- every template ----
     /// <summary>Twists: more cars brought in as an objective step opens (reinforcements).</summary>
     public List<ReinforceSpec> Reinforce { get; set; } = [];
@@ -256,6 +267,13 @@ public sealed class ObjectiveSpec
 }
 
 /// <summary>tail: when the pursuers count as lost.</summary>
+public sealed class PulloutSpec
+{
+    public string Route { get; set; } = "";
+    public int Speed { get; set; } = 14;
+    public int Alert { get; set; } = 450;
+}
+
 public sealed class LostSpec
 {
     public int Radius { get; set; } = 500;
