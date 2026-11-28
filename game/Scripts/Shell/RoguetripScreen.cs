@@ -44,10 +44,17 @@ public sealed partial class RoguetripScreen : ShellScreen
     public static RemixRun? InProgress()
     {
         var r = RemixRun.Load(Dir);
+        // capture hook: I76_ROGUE_FRESH=1, the first ask of a game's run: a kept run is put aside (run-last.yaml), so a scripted capture
+        // in a reused user folder starts from the car pick every time
+        bool fresh = System.Environment.GetEnvironmentVariable("I76_ROGUE_FRESH") == "1" && !_freshDone;
+        _freshDone = true;
         if (r is null) return null;
+        if (fresh) { Close(r); return null; }
         if (r.Phase == "playing") { r.Resume(); Save(r); }
         return r;
     }
+
+    private static bool _freshDone;
 
     public static void Save(RemixRun r)
     {
