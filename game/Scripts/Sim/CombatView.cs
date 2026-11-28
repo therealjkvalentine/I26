@@ -651,7 +651,44 @@ public partial class CombatView : Node3D
     {
         if (_lastGunPuff.TryGetValue(s.Weapon, out var last) && _t - last < gp.Every) return;
         _lastGunPuff[s.Weapon] = _t;
-        DamageSmoke.GunPuff(s.Muzzle + s.Forward * 0.4f, GunSmoke.Start(s.Shooter.Vel, s.Forward), gp);
+        if (DamageSmoke.GunPuff(s.Muzzle + s.Forward * 0.4f, GunSmoke.Start(s.Shooter.Vel, s.Forward), gp)) _gunStat.Puffs++;
+    }
+
+    /// <summary>
+    /// The rounds a shot fired (a machine gun's or a .45's shots in one tick are one ShotFired and one Round of that Count, as the original
+    /// batches them): its round, the oldest of that gun's not yet counted that left within the last few ticks; 1 when none is found
+    /// (a network client's remote shot).
+    /// </summary>
+    private int RoundsOf(ShotFired s)
+    {
+        foreach (var list in (ReadOnlySpan<List<Round>>)[Combat.Rounds, Combat.PredictedRounds])
+        {
+            Round? pick = null;
+            for (int i = list.Count - 1, seen = 0; i >= 0 && seen < 96; i--, seen++)
+            {
+                var r = list[i];
+                if (r.Shooter == s.Shooter && r.Def == s.Weapon.Def && r.Age <= 4 * SimClock.Tick && !_roundsCounted.Contains(r)) pick = r;
+            }
+            if (pick is null) continue;
+            if (_roundsCounted.Count > 512) _roundsCounted.RemoveWhere(r => r.Age > 1f || !Combat.Rounds.Contains(r) && !Combat.PredictedRounds.Contains(r));
+            _roundsCounted.Add(pick);
+            return Math.Max(1, pick.Count);
+        }
+        return 1;
+    }
+    private readonly HashSet<Round> _roundsCounted = [];
+
+    /// <summary>I76_SMOKE_STATS=1: every 2 s a "gun smoke:" line, the guns' shots (ShotFired), their rounds and the smoke puffs made for them.</summary>
+    private (int Shots, int Rounds, int Puffs, int Cannon, double From) _gunStat;
+    private static readonly bool SmokeStats = System.Environment.GetEnvironmentVariable("I76_SMOKE_STATS") == "1";
+
+    private void GunStat()
+    {
+        if (!SmokeStats) return;
+        if (_gunStat.From == 0) _gunStat.From = _t;
+        if (_t - _gunStat.From < 2.0) return;
+        if (_gunStat.Shots > 0) GD.Print($"gun smoke: {_gunStat.Shots} shots ({_gunStat.Cannon} cannon), {_gunStat.Rounds} rounds, {_gunStat.Puffs} puffs over {_t - _gunStat.From:0.00} s");
+        _gunStat = (0, 0, 0, 0, _t);
     }
 
     /// <summary>The modern muzzle lights on each weapon (MuzzleReach), re-lit by every shot: the near, the far and the cabin's, shown for the flash's life.</summary>
@@ -930,6 +967,8 @@ public partial class CombatView : Node3D
                         else Animate(ml, s.Muzzle + s.Forward * 0.3f, CarOf?.Invoke(s.Shooter), s.Weapon.MuzzlePos + s.Weapon.MuzzleRot.Forward * 0.3f);
                     }
                     // [port] gun_smoke: the guns' smoke through the smoke layer, from the cockpit too (GunSmoke)
+                    if (SmokeStats && MuzzleLook(s.Weapon.Def.MuzzleFlash) is not null && s.Weapon.Def.Kind is 1 or 6 or 0x12)
+                    { _gunStat.Shots++; _gunStat.Rounds += RoundsOf(s); if (s.Weapon.Def.Kind == 6) _gunStat.Cannon++; }
                     if (IsModern && MuzzleLook(s.Weapon.Def.MuzzleFlash) is not null && GunSmoke.For(s.Weapon.Def.Kind, GunSmoke.Now) is { } gp) GunPuff(s, gp);
                     if (IsModern && !IsDropped(s.Weapon.Def.Kind) && s.Weapon.Def.Class != 5 && G(s.Muzzle).DistanceTo(CameraPos()) < 250)
                         MuzzleLight(s);
@@ -1008,6 +1047,7 @@ public partial class CombatView : Node3D
             }
         }
         Combat.Events.Clear();
+        GunStat();
         StopIdleGuns();
         LockTones();
 

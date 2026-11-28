@@ -716,6 +716,15 @@ public partial class SmokeLayer : Node3D
         }
         rd.DrawListEnd();
         v.Cleared = count == 0;
+        // I76_SMOKE_STATS: the main view's cover read back every 120 frames (SmokeCover), without waiting: a blocking read in the middle of the
+        // frame lost the opaque pass already drawn (the scene came out as noise on that frame's screenshot)
+        if (Stats && v.Index == 0 && count > 0 && drawable && ++_coverFrame % 120 == 0)
+        {
+            int w = size.X, h = size.Y;
+            byte[]? first = null;
+            rd.TextureGetDataAsync(v.T0, 0, Callable.From((byte[] d) => first = d));
+            rd.TextureGetDataAsync(v.T1, 0, Callable.From((byte[] d) => { if (first is not null) GD.Print(SmokeCover.Line(SmokeCover.Measure(first, d, w, h, CompositeOpacity))); }));
+        }
         if (Timed) rd.CaptureTimestamp(v.Index == 0 ? "< Smoke Layer" : "< Smoke Layer Mirror");
     }
 
@@ -728,6 +737,14 @@ public partial class SmokeLayer : Node3D
     private static readonly bool DepthPass = System.Environment.GetEnvironmentVariable("I76_SMOKE_DEPTH_PASS") != "0";
     /// <summary>With I76_FRAME_PROFILE=1 (and --gpu-profile), the layer's passes are timed on their own (FrameProfiler's gpu.smoke).</summary>
     private static readonly bool Timed = System.Environment.GetEnvironmentVariable("I76_FRAME_PROFILE") == "1";
+    private static int _coverFrame;
+
+    /// <summary>The opacity the composite lays over the scene for a layer pixel (its colour and distance targets), as smoke_layer.gdshader has it.</summary>
+    private static float CompositeOpacity(System.Numerics.Vector4 c0, System.Numerics.Vector4 c1)
+    {
+        float a = c0.W, c = MathF.Max(CapNow, 1e-3f), r = a / c, r2 = r * r;
+        return a < 0.002f ? 0f : a / MathF.Pow(1f + r2 * r2 * r2, 1f / 6f);
+    }
     private static long _statFrames, _statPuffs;
     private static int _statMost;
     private static double _statCover;
@@ -926,7 +943,7 @@ public partial class SmokeLayer : Node3D
         var fmt = new RDTextureFormat
         {
             Width = (uint)size.X, Height = (uint)size.Y, Format = RenderingDevice.DataFormat.R16G16B16A16Sfloat,
-            UsageBits = RenderingDevice.TextureUsageBits.ColorAttachmentBit | RenderingDevice.TextureUsageBits.SamplingBit,
+            UsageBits = RenderingDevice.TextureUsageBits.ColorAttachmentBit | RenderingDevice.TextureUsageBits.SamplingBit | (Stats ? RenderingDevice.TextureUsageBits.CanCopyFromBit : 0),
         };
         v.T0 = rd.TextureCreate(fmt, new RDTextureView());
         v.T1 = rd.TextureCreate(fmt, new RDTextureView());

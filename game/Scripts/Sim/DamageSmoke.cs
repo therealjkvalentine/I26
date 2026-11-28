@@ -609,13 +609,13 @@ public partial class DamageSmoke : Node3D
     /// density and life from <paramref name="g"/>; it grows and fades out over its life (SmokeFade) and ends with it under Long too. Never a
     /// slot still showing: when the pool has none free the puff is not made (the pool retires its oldest ahead of the ring).
     /// </summary>
-    public static void GunPuff(System.Numerics.Vector3 at, System.Numerics.Vector3 vel, GunSmoke.Puff g)
+    public static bool GunPuff(System.Numerics.Vector3 at, System.Numerics.Vector3 vel, GunSmoke.Puff g)
     {
-        if (Current is not { _ready: true, _modern: true } s) return;
+        if (Current is not { _ready: true, _modern: true } s) return false;
         int pool = SmokeHaze.On ? CapM : SmokeLinger.Pool(CapBase);
         s._mnext %= pool;
         for (int tries = 0; tries < 256 && s._mp[s._mnext].Live; tries++) s._mnext = (s._mnext + 1) % pool;
-        if (s._mp[s._mnext].Live) return;
+        if (s._mp[s._mnext].Live) return false;
         ref var p = ref s._mp[s._mnext];
         s._mnext = (s._mnext + 1) % pool;
         float r1 = (float)s._rng.NextDouble(), r2 = (float)s._rng.NextDouble(), r3 = (float)s._rng.NextDouble();
@@ -625,6 +625,7 @@ public partial class DamageSmoke : Node3D
             Life = g.Life * (0.85f + 0.3f * r1), Start = g.Start, End = g.Final * (0.85f + 0.3f * r2) / SmokeFade.Grow, Dens = g.Dens, Dark = 0f, Seed = r3, Lift = 0f,
         };
         p.Span = p.Life;   // its own life is its curve's: it fades with it and never hands over
+        return true;
     }
 
     /// <summary>
