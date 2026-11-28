@@ -1555,7 +1555,7 @@ public sealed class ShellSettings
     public bool Reflections { get; set; }
     /// <summary>The port's own: Graphic Detail's Smoke Lighting (SmokeLightingRow), the modern look's smoke and dust lit by the sun's colour and direction and the sky's; [port] smoke_lighting, written only when on. Off unless the player chose.</summary>
     public bool SmokeLighting { get; set; }
-    /// <summary>The port's own, without a row (the Developer panel): the light the modern look's lamps, flashes and fires throw (ThrownLight); [port] thrown_light="bright" the light as before the key, written only then. Original (the original's: none by day, none on the ground from a flash) unless the player chose.</summary>
+    /// <summary>The port's own, without a row (the Developer panel): the light the modern look's lamps, flashes and fires throw (ThrownLight); [port] thrown_light="bright" the light as before the key, written only then. Original unless the player chose (the lamps by the scene's darkness, none by day; the flashes as the original's: none on the ground).</summary>
     public bool ThrownLightBright { get; set; }
     /// <summary>The port's own: Graphic Detail's Gun Smoke (GunSmokeRow), the modern look's smoke from firing guns (GunSmoke); [port] gun_smoke off, light or heavy, written when not the default (heavy).</summary>
     public I76.Game.Sim.GunSmoke.Level GunSmoke { get; set; } = I76.Game.Sim.GunSmoke.Default;

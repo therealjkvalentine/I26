@@ -60,13 +60,13 @@ public class ThrownLightTests
         {
             // daylight: nothing, at every full-day preset (06:00 dawn and the 21:00 dusk excepted)
             foreach (int i in new[] { 3, 4, 5, 6 }) Assert.Equal(0f, ThrownLight.Lamp(Day, floor, bright: false, GroundOf(p[i])));
-            // night: the stated share of Bright's night strength, a third to a half
-            foreach (int i in new[] { 0, 1 }) Assert.Equal(ThrownLight.NightShare, ThrownLight.Lamp(Night, floor, bright: false, GroundOf(p[i])));
-            Assert.InRange(ThrownLight.NightShare / ThrownLight.Lamp(Night, floor, bright: true, 0f), 1f / 3f, 0.5f);
+            // night: the stated share of Bright's night energy, 0.3 (on the screen a third of Bright's added light: measured at T06)
+            foreach (int i in new[] { 0, 1 }) Assert.Equal(0.3f, ThrownLight.Lamp(Night, floor, bright: false, GroundOf(p[i])));
+            Assert.Equal(0.3f, ThrownLight.NightShare / ThrownLight.Lamp(Night, floor, bright: true, 0f));
             // dawn and dusk: faint, the dusk fainter than the dawn
             float dawn = ThrownLight.Lamp(Dawn, floor, bright: false, GroundOf(p[2])), dusk = ThrownLight.Lamp(Day, floor, bright: false, GroundOf(p[7]));
-            Assert.Equal(0.30f, dawn, 2);
-            Assert.Equal(0.14f, dusk, 2);
+            Assert.Equal(0.22f, dawn, 2);
+            Assert.Equal(0.10f, dusk, 2);
             Assert.True(dusk < dawn && dawn < ThrownLight.NightShare);
         }
         // one rule: darker never throws less

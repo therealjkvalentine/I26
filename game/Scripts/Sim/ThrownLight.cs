@@ -15,7 +15,7 @@ namespace I76.Game.Sim;
 /// (<see cref="DayTrace"/> of their night strength, set on the screen as the lamps' light is, LampStrength.GainFor, so every
 /// Lighting choice shows it alike), and only on objects; at night they light the cars and the scenery at their full strength but not the
 /// ground. The lamps (headlamps, brake and tail lamps) differ from the original, which throws nothing red: every one throws a share of
-/// Bright's light by the scene's darkness (<see cref="Lamp"/>): none in daylight, faint at dawn and dusk, at night 0.4 of Bright. Bright is the modern
+/// Bright's light by the scene's darkness (<see cref="Lamp"/>): none in daylight, faint at dawn and dusk, at night 0.3 of Bright. Bright is the modern
 /// look's light as it was before the key: the headlamps a fifth by day, the rear lamps' red pool and wash, the muzzle flash's day trace
 /// and every explosion's and fire's light at full strength by day and night on the ground too. The 1997 look draws none of it either way.
 /// </para>
@@ -38,12 +38,12 @@ public static class ThrownLight
     public static bool Night(float daylight) => daylight <= 0f;
 
     /// <summary>The default's lamps at night: this share of Bright's night strength (headlamp beams, the rear lamps' pool and wash alike).</summary>
-    public const float NightShare = 0.4f;
+    public const float NightShare = 0.3f;
 
     /// <summary>
     /// The scene's light on flat ground (Daylight.Ground: the preset's sun or moon intensity times its height) at and under which the
     /// default's lamps throw <see cref="NightShare"/> (both night presets: 0.081 and 0.011), and at and over which they throw nothing
-    /// (every full-day preset: 0.342 at 18:00 to 0.985 at noon). Between, the share falls evenly: dawn (06:00, 0.162) 0.30, dusk (21:00, 0.259) 0.14.
+    /// (every full-day preset: 0.342 at 18:00 to 0.985 at noon). Between, the share falls evenly: dawn (06:00, 0.162) 0.22, dusk (21:00, 0.259) 0.10.
     /// </summary>
     public const float NightGround = 0.1f, DayGround = 0.34f;
 
