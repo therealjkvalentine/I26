@@ -5,8 +5,8 @@ namespace I76.Formats.Fsm;
 public readonly record struct FsmInstruction(int Index, int Offset, uint Op, string Mnemonic, string Operand);
 
 /// <summary>
-/// The FSM mission-script bytecode disassembler, a port of the reference reader
-/// (docs/formats/fsm-scripting.md). Every instruction
+/// The FSM mission-script bytecode disassembler, a port of the reference reader.
+/// Every instruction
 /// is a u32 opcode and a u32 operand.
 /// </summary>
 public static class FsmDisassembler

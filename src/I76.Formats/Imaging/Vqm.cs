@@ -19,8 +19,8 @@ public sealed class Codebook
 }
 
 /// <summary>
-/// A .vqm vector-quantised image, a port of the reference reader
-/// (docs/formats/vqm-image.md): u16 codes per 4×4 block; bit 15 marks a solid
+/// A .vqm vector-quantised image, a port of the reference reader:
+/// u16 codes per 4×4 block; bit 15 marks a solid
 /// block whose colour is the low byte.
 /// </summary>
 public sealed class VqmImage

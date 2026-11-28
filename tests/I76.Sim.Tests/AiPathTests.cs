@@ -156,9 +156,9 @@ public class AiPathTests
     /// <summary>
     /// The same run with the semi left to its escorts, at 20 Hz on the stock install: the escort s07fd01, 4 to 8 m beside the semi,
     /// fires its 7.62 turret at the player (from 34 s) through the semi and kills it at 41.7 s. That is the original's rule: its gun
-    /// gate's friendly scan (0x418920..0x418c3b in ai_ShouldFireWeapon 0x418200) takes each friend's closest approach to the
+    /// gate's friendly scan (the computer driver's fire decision) takes each friend's closest approach to the
     /// friend's position (the object's +0x40), not its body, and holds within 2 m (8 m when the friend is 8 m or more away on the
-    /// ground); the round's sweep (physics_SweepSegment 0x435830) skips only the shooter's own colliders, so a long friend's body away
+    /// ground); the round's sweep skips only the shooter's own colliders, so a long friend's body away
     /// from its position takes the rounds. At 24, 30 and 60 Hz the escorts' line differs and the semi lives. Since upstream's sphere
     /// parts (a car meets a sign's parts with its own box grown by the part's radius) the 20 Hz line differs too: 146 of the escorts'
     /// rounds hit the semi and it lives to 90 s. The rule is what is held: the rounds go through it, and a death is the escorts'.

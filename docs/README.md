@@ -1,5 +1,10 @@
 # Documentation index
 
+**I26 is an unofficial, fan-made engine for Interstate '76.** It is not affiliated with, endorsed by or sponsored by Activision
+or Microsoft. Interstate '76 and related names are trademarks of their respective owners. I26 contains none of the game's
+data: to play, you need your own purchased copy of the game ([sold by GOG](https://www.gog.com/en/game/interstate76)). It is
+made with affection for the original team's work.
+
 Start with [architecture.md](architecture.md) for how the code is laid out, then
 [deviations.md](deviations.md) for every place where this game deliberately differs from the
 original. Working on the code: see [../AGENTS.md](../AGENTS.md) and [../CONTRIBUTING.md](../CONTRIBUTING.md);

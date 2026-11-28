@@ -63,7 +63,7 @@ public class NightLookTests
     [InlineData(4, 3, 0, false)]   // 0x16: lit
     [InlineData(4, 7, 0, true)]    // 0x56: 0xff
     [InlineData(0, 1, 0, true)]    // a row of 0 is taken as 4
-    [InlineData(5, 5, 2, true)]    // translucent: 0x428fc0, 0xff
+    [InlineData(5, 5, 2, true)]    // translucent: 0xff
     [InlineData(1, 1, 0, false)]   // mode 0xe3
     public void FacesTheEngineDrawsUnlit(byte row, byte flags, byte translucent, bool unlit) =>
         Assert.Equal(unlit, FaceLight.Unlit(row, flags, translucent));

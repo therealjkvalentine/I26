@@ -39,7 +39,7 @@ public sealed class GeoFace
 }
 
 /// <summary>
-/// A .geo mesh member, a port of the reference reader (docs/formats/geo-mesh.md). Faces are polygons with per-face-vertex UVs.
+/// A .geo mesh member, a port of the reference reader. Faces are polygons with per-face-vertex UVs.
 /// </summary>
 public sealed class GeoMesh
 {

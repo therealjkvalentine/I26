@@ -1,6 +1,6 @@
 # Getting started on the play fork
 
-This repository is the private integration of a patch stack ahead of upstream I26. Read upstream's
+This repository is the public integration fork: a patch stack ahead of upstream I26. Read upstream's
 [DEVELOPMENT.md](../DEVELOPMENT.md), [AGENTS.md](../AGENTS.md) and [CHARTER.md](../CHARTER.md) first; this page adds
 only what is specific to the fork: how it is organised, how to build a playtest build on Windows or macOS in a few
 minutes, and how a change travels from a branch to upstream.
@@ -12,8 +12,9 @@ minutes, and how a change travels from a branch to upstream.
 | `main` (called `play` until pass 19) | upstream `master` + every topic branch in `tools/play-branches.txt`, merged in that order, plus the fork's own bookkeeping: this page, `docs/play-tracker.md` (every change with its evidence and PR order), `tools/play-branches.txt` (the merge order) and `tools/sync-play.ps1`. Build and play this one. Code changes never go on it by hand (they go on a topic branch); the bookkeeping files are edited on it directly. Upstream's master is merged into it by hand when upstream moves (pass 19 onward). |
 | `fix/*`, `feat/*`, `perf/*` | one logical change each, branched from upstream `master`, PR-shaped: a test, a CHANGELOG bullet, a `docs/deviations.md` row for a deliberate difference, one squashed commit whose body says what the original does and how it was checked. These are what go upstream, one at a time. |
 
-Remotes, by convention: `origin` is upstream (read-only; set its push URL to something invalid), `play` is this
-repository, and a public fork of upstream is used only for the single branch of a pull request being opened.
+Remotes, by convention: `origin` is upstream (read-only; set its push URL to something invalid), `fork` is this public
+fork (its `main` is what players and visitors see), and `play` is a private copy that topic branches are pushed to while
+they are worked on. A pull request upstream is opened from the single branch pushed to `fork`.
 
 ## Prerequisites (any OS)
 
@@ -110,7 +111,7 @@ Expected on `fix/test-suite-on-this-install` (2026-11-05, Windows 10, two played
 | Sim | 1189 / 4 | 1191 / 0 |
 | Net | 462 / 2 | 464 / 0 |
 
-The six failures left with the install are `play`'s own: deterministic, the same on a pristine GOG copy, passing on master
+The six failures left with the install are `main`'s own: deterministic, the same on a pristine GOG copy, passing on master
 (or play-only tests): Sim AiBlockedAheadTests.TheT02OpeningLetsTheCameraGoWhenTheOriginalDoes,
 AiPathTests.TheMilkToastSemiDoesNotCircle(20), AiStuckTests.AStoppedCarWithItsTargetAlongsideTurnsOnIt(-5, 0),
 CheckpointTests.ARetryFromTheObjectivesCheckpointIsTheStateItWasTakenIn; Net
@@ -120,18 +121,18 @@ suspect alone three times before calling it. Windows Developer Mode removes the 
 
 ## Making a change
 
-1. `git worktree add ../wt/<name> -b fix/<name> origin/master` (one worktree per branch; never commit to `play`).
+1. `git worktree add ../wt/<name> -b fix/<name> origin/master` (one worktree per branch; never commit code to `main`).
 2. Code, a test, a CHANGELOG bullet under `## Unreleased` (`### Fixed` or `### New`), a deviations row if it is a
    deliberate difference. The original's behaviour is the default; a difference goes behind an option.
 3. One squashed commit: title in the present tense; body with what the original does and how that is known (in words,
    no reverse-engineering artefacts), what was wrong, what changes; a `Checked:` paragraph with the commands run and
    their counts. Nothing in the repository or a commit names a person, a machine, a private path or an address.
 4. `git push play <branch>`; add the branch to `tools/play-branches.txt` on `main` in its place in the order and a
-   row to `docs/play-tracker.md`; run `tools/sync-play.ps1` from the `play` worktree (PowerShell 5.1 or 7;
+   row to `docs/play-tracker.md`; run `tools/sync-play.ps1` from the `main` worktree (PowerShell 5.1 or 7;
    `-NoPush -NoRebase` for a dry run). Conflicts in CHANGELOG.md and the docs tables are unioned automatically; others
    are listed.
 5. Opening a pull request upstream: push that one branch to the public fork and open it; when it merges, the sync
-   script drops it from `play` by itself. What is ready to offer, in what order and against which upstream commit is
+   script drops it from `main` by itself. What is ready to offer, in what order and against which upstream commit is
    [upstream-handoff.md](upstream-handoff.md) (the living page for upstream's lead: every branch with its evidence,
    size and merge state, and a "Pull-request readiness" section); the first ten pull requests are written out, title,
    description and commands, in [upstream-handoff-first-prs.md](upstream-handoff-first-prs.md).

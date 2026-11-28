@@ -1,7 +1,7 @@
 namespace I76.Game.Sim;
 
 /// <summary>
-/// The modern look's weapon and special labels: the name embossed in a label-tape font (Impact Label Reversed, game/Fonts)
+/// The modern look's weapon and special labels: the name embossed in a label-tape font (Share Tech Mono, game/Fonts/ShareTechMono)
 /// on the plate's own tape, in place of the plate's painted letters. The 1997 look keeps the painted plates. Engine-free:
 /// the cockpit panels hand in the plate's texels and take the label's back.
 /// </summary>
@@ -114,9 +114,9 @@ public static class DymoLabels
     }
 
     /// <summary>
-    /// The share of the font's gap between letters taken out (<see cref="DymoFont.MeanGap"/>): the font is a typewriter's,
-    /// its letters set about 0.6 em apart with some 0.2 em between them, which at the plates' 8-pixel capitals spread a
-    /// name across the whole tape where the painted plates' letters sit closer.
+    /// The share of the font's gap between letters taken out (<see cref="DymoFont.MeanGap"/>): the font is monospaced,
+    /// its letters set 0.5 em apart with some 0.17 em between them, which at the plates' 8-pixel capitals spreads a name
+    /// wider than the painted plates' letters, which sit closer.
     /// </summary>
     public const float Tracking = 0.3f;
 
@@ -186,7 +186,7 @@ public static class DymoLabels
             {
                 try { return _font = new DymoFont(System.IO.File.ReadAllBytes(alt)); } catch (Exception) { _font = null; }
             }
-            using var st = typeof(DymoLabels).Assembly.GetManifestResourceStream("ImpactLabelReversed.ttf");
+            using var st = typeof(DymoLabels).Assembly.GetManifestResourceStream("DymoLabelFont.ttf");
             if (st is null) return null;
             using var ms = new System.IO.MemoryStream();
             st.CopyTo(ms);

@@ -15,7 +15,7 @@ public sealed record ZfsEntry(string Name, int Offset, int StoredSize, uint Flag
 }
 
 /// <summary>
-/// I76.ZFS, a port of the reference reader (docs/formats/zfs-archive.md). Thread-safe:
+/// I76.ZFS, a port of the reference reader. Thread-safe:
 /// every read opens its own view of the file.
 /// </summary>
 public sealed class ZfsArchive

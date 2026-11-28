@@ -1,8 +1,8 @@
 namespace I76.Formats.Imaging;
 
 /// <summary>
-/// A .tmt texture-material table, a port of the reference reader
-/// (docs/formats/tmt-material.md): a 64-byte header, then 8-byte names.
+/// A .tmt texture-material table, a port of the reference reader:
+/// a 64-byte header, then 8-byte names.
 /// </summary>
 public sealed class TmtMaterial
 {

@@ -46,8 +46,8 @@ public sealed record FsmTables(
     int PayloadSize);
 
 /// <summary>
-/// A mission .msn (a BWD2 file), a port of the reference reader
-/// (docs/formats/mission-files.md). Missions are read from the install's
+/// A mission .msn (a BWD2 file), a port of the reference reader.
+/// Missions are read from the install's
 /// miss16/ (or miss8/) directory, not from I76.ZFS.
 /// </summary>
 public sealed class MissionFile

@@ -9,7 +9,7 @@ letters-only faces fit as they are; the tiled faces (the tape drawn into each gl
 
 | Face | Folder | Author | Licence (as published) | Source | Glyphs |
 | --- | --- | --- | --- | --- | --- |
-| Impact Label / Reversed | `impact_label` | Tension Type | Tension Type free font licence (the face in use) | https://www.dafont.com/impact-label.font | letters only (Reversed), embossed |
+| Impact Label / Reversed | `impact_label` | Tension Type | Tension Type free font licence (the face used until it was replaced by Share Tech Mono, OFL: its licence forbids derivative works and bundling for profit without permission) | https://www.dafont.com/impact-label.font | letters only (Reversed), embossed |
 | Impact Label SWL / Reversed | `impact_label_swl` | Tension Type | free for personal use | https://www.dafont.com/impact-label-swl.font | letters only (Reversed), embossed, wider |
 | Embossing Tape 1, 2, 3 | `embossing_tape` | Brian Kent (Aenigma) | 100% free | https://www.dafont.com/embossing-tape.font | letters only, embossed creases; no "/", 3 has no "-" |
 | Secret Files, I, II, II Italic | `secret_files` | Iconian Fonts (Daniel Zadorozny) | free for personal use | https://www.dafont.com/secret-files.font | label-gun forms; I/II with tape-edge rules |

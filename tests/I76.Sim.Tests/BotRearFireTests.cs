@@ -12,7 +12,7 @@ namespace I76.Sim.Tests;
 /// <summary>
 /// A network melee's bots use every mounted weapon by its own facing (upstream #199): on the way somewhere (a race, a regen pad,
 /// capture the flag) a bot fires its rear gun at an enemy on its tail and lays its dropper in front of it, as the original's computer
-/// drivers judge every weapon against their target (ai_FireWeapons); a teammate behind it gets neither. The bot's fire decision
+/// drivers judge every weapon against their target; a teammate behind it gets neither. The bot's fire decision
 /// (<see cref="MeleeGame.Shoot"/>) is called directly on cars placed by hand, on M01 with a fixed seed.
 /// </summary>
 public class BotRearFireTests(ITestOutputHelper output)

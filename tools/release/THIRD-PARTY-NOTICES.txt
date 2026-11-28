@@ -14,13 +14,12 @@ Free art (CC0, public domain dedication; no attribution required, given anyway)
   Visualization Studio, "CGI Moon Kit" (LRO / LROC colour map),
   https://svs.gsfc.nasa.gov/4720. NASA imagery, public domain.
 
-Font (Tension Type Free Font licence, not the project's licence)
-- Impact Label Reversed, (c) 2011 Tension Type: the cockpit's weapon labels in
-  the modern look. https://www.fontspace.com/impact-label-font-f9163
-  Free to use; redistributed unmodified with its licence, which is in
-  "Impact Label Licence.txt" in this folder.
-
-Font (SIL Open Font License 1.1, not the project's licence)
+Fonts (SIL Open Font License 1.1, not the project's licence)
+- Share Tech Mono, Copyright (c) 2012 Carrois Type Design, Ralph du Carrois,
+  with Reserved Font Name 'Share': the cockpit's weapon and special labels in
+  the modern look. https://github.com/google/fonts (ofl/sharetechmono).
+  Redistributed unmodified; the licence is in "Share Tech Mono OFL.txt" in
+  this folder.
 - Roboto Bold, Copyright 2011 The Roboto Project Authors: the cockpit's
   ammunition counter digits in the modern look.
   https://github.com/googlefonts/roboto-3-classic. Redistributed unmodified;

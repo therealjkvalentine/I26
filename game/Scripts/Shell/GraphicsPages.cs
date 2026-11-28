@@ -267,7 +267,7 @@ public static class GraphicsLayout
 
 /// <summary>
 /// Visibility Range: the original's row, over the port's [port] draw_distance. The original's values are Near, Med. and Far
-/// (grxdet1.map's third item, its value names at 0x5a60e0; options byte +0xa): Near clipped at 150 m, Med. and Far both at the
+/// (grxdet1.map's third item; options byte +0xa): Near clipped at 150 m, Med. and Far both at the
 /// mission's own far distance (600 in every mission). The port has that 600 m clip, shown as Far, and its own 20 km, Max*; no Near.
 /// With no key the value follows the look, and the row shows the look's.
 /// </summary>

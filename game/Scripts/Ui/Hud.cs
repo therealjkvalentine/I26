@@ -159,7 +159,7 @@ public partial class Hud : CanvasLayer
         // the handset is one of the external instruments: in the chase view only
         // with Ext. Instrum. Disp. on; in the cockpit always, as the 1997 build drew it there
         bool shown = InCockpit?.Invoke() == true || ExtInstruments?.Invoke() != false;
-        // a line that starts with the binoculars up does not raise it (HandsetGate: the original's 0x423861)
+        // a line that starts with the binoculars up does not raise it (HandsetGate: as the original's)
         object? line = h?.Cb.Current is { Speaker: { } sp } l && sp == h.Player ? l : Transmitting?.Invoke() == true ? HandsetGate.Microphone : null;
         bool binoculars = InCockpit?.Invoke() == true && Pit?.Invoke() is { Binoculars: true };
         bool talking = _handsetGate.Raised(line, binoculars) && Cutscene?.Invoke() != true && shown;

@@ -58,7 +58,7 @@ The plan that follows from it is [loadtime-plan.md](loadtime-plan.md). The metho
 ## The retail card
 
 The retail game shows `addon\loadscr.pcx` ("SOMEWHERE IN THE SOUTHWEST...") while it loads the mission, then plays the
-briefing (re/subsystems/mission.md: the load, then the intro movie at 0x40371c). Its time is its load's on the machine; the
+briefing (the load, then the intro movie). Its time is its load's on the machine; the
 box-spec machine is the lab's emulated P166.
 
 - **Rig.** `i76-uncap-lab/emu` par runner (`tools/par/parrun.py`, headless 86Box 6.0 on a private desktop): Pentium 166,

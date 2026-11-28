@@ -68,7 +68,7 @@ public sealed record VehicleStates(int PerGroup, (SceneNode Node, int Type)?[] S
 
 /// <summary>
 /// The BWD2 chunked definition files (.sdf .vcf .vtf .wdf .vdf .gdf .xdf .cdf),
-/// a port of the reference reader (docs/formats/bwd2-definitions.md). Also the
+/// a port of the reference reader. Also the
 /// container of mission .msn files.
 /// </summary>
 public sealed class Bwd2File

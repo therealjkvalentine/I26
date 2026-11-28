@@ -204,7 +204,7 @@
   "name": "I26 4:3",
   "version": "0.0.3",
   "min_engine": "1.1",
-  "licence": "non-commercial; derived from Interstate '76 art, requires an owned copy of the game",
+  "licence": "non-commercial; derived from Interstate '76 art, made from the builder's own copy for their own use, not for redistribution",
   "aspect": "4:3 (the original's menu pictures, upscaled; no widescreen)"
  },
  "attribution": [
@@ -342,7 +342,7 @@
    "name": "I26 4:3 Nitro Pack pages",
    "version": "0.0.1",
    "for": "the nitro/ folder of the I26 4:3 menu pack (0.0.3 or later)",
-   "licence": "non-commercial; derived from Interstate '76 Nitro Pack art, requires an owned copy of the game"
+   "licence": "non-commercial; derived from Interstate '76 Nitro Pack art, made from the builder's own copy for their own use, not for redistribution"
   }
  }
 }

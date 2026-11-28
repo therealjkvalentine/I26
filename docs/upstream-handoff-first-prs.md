@@ -62,8 +62,6 @@ Fixes #141.
 Checked: dotnet test tests/I76.Sim.Tests --filter SuspensionStart: 9 passed (SuspensionStartTests, new), on master 8edea2a. Against the original under the patch kit, a placed car's travel matches within 2.5 cm (n = 2).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -87,8 +85,6 @@ Fixes the cut-scene part of #140.
 Checked: dotnet test tests/I76.Sim.Tests --filter ScriptCamera: 4 passed (one new), on master 8edea2a. The headless counts above; a live capture of the t01 cut in the 1997 look.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -110,8 +106,6 @@ The placing path of camPosObj / camTransObj / camTransDir and camPosDir now clea
 Checked: dotnet test tests/I76.Sim.Tests --filter ScriptCamera: 3 passed, on master 8edea2a; the new test fails on master. The full tests/I76.Sim.Tests run on the branch had 31 failures, every one in the Windows baseline list (BrakeTests, FrameRateTraceTests, MortarRangeTests, ...), none touching the script camera.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -135,8 +129,6 @@ Fixes #128.
 Checked: dotnet test tests/I76.Formats.Tests --filter MissionMusic: 19 passed (the sequence tests changed to the wrap), on master 8edea2a.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -158,8 +150,6 @@ The puffs now spawn off the sim's pose, keep their previous tick's position and 
 Checked: dotnet test tests/I76.Game.Tests --filter SmokeWindow: 4 passed (new), on master 8edea2a. T01, own car at health 0.3, cockpit, 1997 look, about 40 m/s, 30 fps, 61 frame pairs: sky pixels changing by more than 12 levels between frames 26.3 % before, 3.4 % with the 1 m cut alone, 17.0 % with the interpolation alone, 0.31 % with both (two runs, identical; no smoke: 0.31 %).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -183,8 +173,6 @@ Fixes the six-wheeler part of #124 (the tank's wheels are its body's pose, as in
 Checked: dotnet test tests/I76.Sim.Tests --filter MiddleWheel: 4 passed, on master 8edea2a (at rest on flat ground all six wheels stand at rest travel with the ground under them; over a ridge under the middle axle only the middle wheels move and the body stays on the corners; in flight the middle pair droops to its limit; every stock six-wheeler of both installs parks on all six); the first three fail on the old code. The full tests/I76.Sim.Tests run on the branch with both installs: 31 failures, all in the Windows baseline list. Not compared with the original's six-wheeler wheel offsets.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -206,8 +194,6 @@ The prediction now runs such a weapon's timers and ammo silently (Combat.ShotsAr
 Checked: dotnet test tests/I76.Net.Tests --filter CombatEffects: 15 passed, on master 8edea2a. The new ADamagedWeaponsShotsAreTheServers: a healthy gun drawn at once, then at 20 %: 23 fired by the server, 0 drawn at once, 23 server shots drawn, 0 taken back, 23 adopted; with the rule switched off the same test draws 37 at once and takes 22 back.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -229,8 +215,6 @@ The generation is now read from the snapshot's own car. Nothing visible changes 
 Checked: dotnet test tests/I76.Net.Tests --filter ARespawnTakesNoShotsBack: 1 passed (20 shots in the first life, 0 taken back), on master 8edea2a; on master's OwnShots the same test fails with 20 taken back.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -252,8 +236,6 @@ Both now show the lowest of the last ten samples (PingWindow, one sample a secon
 Checked: dotnet test tests/I76.Net.Tests --filter PingWindow: 2 passed, on master 8edea2a (a lossy series modelled on the measured one reads 62-66 ms throughout; a slower link shows after ten samples). Not run over a real lossy link.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```
 
@@ -277,7 +259,5 @@ Fixes #106.
 Checked: dotnet test tests/I76.Game.Tests --filter FlyCameraMouse: 2 passed, on master 8edea2a (FlyCameraMouseTests, new). Reproduced on a listen host (--host-listen --arena m01, Esc, Control Configuration, right click on Map, windowed on Windows): before, the cursor log showed "Captured -> Visible" on the press and no prompt; after, the "Press any key or button..." prompt opens, Z binds to Map, no capture logged. Single-player melee (--melee --mission m01 --drive) worked before and after.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/<session>
 EOF
 ```

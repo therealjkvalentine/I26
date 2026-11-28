@@ -30,7 +30,7 @@ public class HostMigrationTests(ITestOutputHelper output)
         Assert.Null(JoinRequest.Read(ref r).Rejoin);
 
         w.Clear();
-        var info = new SuccessorInfo(3, "Bob", [new IPEndPoint(IPAddress.Parse("10.0.0.7"), 51234), new IPEndPoint(IPAddress.Loopback, 51234)], 77, 99, "Host");
+        var info = new SuccessorInfo(3, "Bob", [new IPEndPoint(IPAddress.Parse("192.0.2.7"), 51234), new IPEndPoint(IPAddress.Loopback, 51234)], 77, 99, "Host");
         info.Write(w);
         r = new NetReader(w.ToArray());
         Assert.Equal(MsgType.Successor, (MsgType)r.U8());

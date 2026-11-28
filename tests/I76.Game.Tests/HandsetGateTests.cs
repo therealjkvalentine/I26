@@ -20,7 +20,7 @@ public class HandsetGateTests
         var g = new HandsetGate();
         var line = new object();
         Assert.False(g.Raised(line, binoculars: true));
-        // lowering them mid-line does not bring it up: only a line's start raises it (0x423861)
+        // lowering them mid-line does not bring it up: only a line's start raises it
         Assert.False(g.Raised(line, binoculars: false));
     }
 
@@ -39,7 +39,7 @@ public class HandsetGateTests
         var g = new HandsetGate();
         object a = new(), b = new();
         Assert.False(g.Raised(a, binoculars: true));
-        Assert.True(g.Raised(b, binoculars: false));   // the next line (0x4239c8) with the mask off
+        Assert.True(g.Raised(b, binoculars: false));   // the next line in the queue with the mask off
         Assert.False(g.Raised(HandsetGate.Microphone, binoculars: true));
     }
 }

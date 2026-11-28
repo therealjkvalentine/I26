@@ -2,8 +2,8 @@ namespace I76.Game.Boot;
 
 /// <summary>
 /// Whether a mission start plays its briefing while the world builds ([port] briefing_while_loading, docs/deviations.md). The
-/// original loads the whole mission behind its loading card, then plays the WRLD briefing, then starts (re/subsystems/mission.md:
-/// the movie at 0x40371c after the load). Here, as upstream's 0.12 does, the card comes up, holds a while ([port] briefing_card_hold,
+/// original loads the whole mission behind its loading card, then plays the WRLD briefing, then starts (the
+/// movie after the load). Here, as upstream's 0.12 does, the card comes up, holds a while ([port] briefing_card_hold,
 /// <see cref="DefaultCardHold"/>; upstream's <see cref="UpstreamCardHold"/>) with the build already going behind it, goes to black
 /// and the briefing plays while the build goes on; a skip before the mission is ready is kept under "PLEASE STAND BY" (StandByTag)
 /// and the mission starts by itself when it is. The port's: no press skips while the build's thread works (the card, or the line

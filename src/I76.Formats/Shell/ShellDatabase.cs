@@ -1,7 +1,7 @@
 namespace I76.Formats.Shell;
 
 /// <summary>
-/// DATABASE.MW2, the front-end shell's resource pack (docs/formats/mw2-database.md):
+/// DATABASE.MW2, the front-end shell's resource pack:
 /// 83 records addressed by number only. 1–32 are LZSS-packed PCX
 /// backgrounds, 33–64 sprite banks, 65–71 bitmap fonts, 72–82 sounds and
 /// 83 the credits text.

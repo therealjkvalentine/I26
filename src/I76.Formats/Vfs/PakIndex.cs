@@ -5,8 +5,8 @@ namespace I76.Formats.Vfs;
 public sealed record PakMember(string Name, int Offset, int Size);
 
 /// <summary>
-/// The .pix/.pak pairs nested in I76.ZFS, a port of the reference reader
-/// (docs/formats/pak-container.md). A .pak is a flat concatenation of member
+/// The .pix/.pak pairs nested in I76.ZFS, a port of the reference reader.
+/// A .pak is a flat concatenation of member
 /// files and its .pix is a text index into it.
 /// </summary>
 public static class PakIndex

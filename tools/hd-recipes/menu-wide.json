@@ -6,7 +6,7 @@
   "date": "2026-11-25",
   "min_engine": "1.2",
   "aspect": "16:9 and 21:9 sides for the 4:3 menu pack's pages (the 4:3 page itself is the 4:3 pack's, untouched)",
-  "licence": "non-commercial; derived from Interstate '76 art, requires an owned copy of the game; the sides were drawn by an image model (Gemini 3 Pro Image, Google) from the 4:3 pages",
+  "licence": "non-commercial; derived from Interstate '76 art, made from the builder's own copy for their own use, not for redistribution; the sides were drawn by an image model (Gemini 3 Pro Image, Google) from the 4:3 pages",
   "models": [
    "gemini-3-pro-image (Google; the sides, as masters)",
    "4xTextures_GTAV_rgt-s_dither (Philip Hofmann, CC-BY-4.0; the sides re-upscaled)"
@@ -15,8 +15,8 @@
    "I26 Wide: the sides of the 4:3 menu pack's pages for 16:9 and 21:9 windows.",
    "The sides were drawn by Gemini 3 Pro Image (Google), given each 4:3 page; its outputs carry Google's SynthID watermark.",
    "They were re-upscaled through 4xTextures_GTAV_rgt-s_dither by Philip Hofmann (CC BY 4.0, https://openmodeldb.info/models/4x-Textures-GTAV-rgt-s-dither), the 4:3 pack's own model.",
-   "Derived from Interstate '76 art: non-commercial, for owners of the game, with I26.",
-   "Recipe: tools/hd-recipes/menu-wide.json in the I26 fork's repository; the masters are in this pack's release."
+   "Derived from Interstate '76 art: non-commercial, made from your own copy for your own use with I26, not for redistribution.",
+   "Recipe: tools/hd-recipes/menu-wide.json in the I26 fork's repository; the masters are your own (tools/menu-wide.py regenerate, with your own key), not distributed."
   ]
  },
  "height": 1920,

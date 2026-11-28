@@ -2,9 +2,11 @@
 
 &nbsp;
 
-This is a reimplementation of the classic game Interstate 76 in Godot engine.
+I26 is an engine for the classic game Interstate '76, built on the Godot engine: it plays the original game from your own copy, with a modern look and, at the press of a key, the 1997 one.
 
-[![I26 - Interstate '76 remastered (video)](https://img.youtube.com/vi/ph6Zrzbycx0/maxresdefault.jpg)](https://www.youtube.com/watch?v=ph6Zrzbycx0)
+**I26 is an unofficial, fan-made engine for Interstate '76.** It is not affiliated with, endorsed by or sponsored by Activision or Microsoft. Interstate '76 and related names are trademarks of their respective owners. I26 contains none of the game's data: to play, you need your own purchased copy of the game ([sold by GOG](https://www.gog.com/en/game/interstate76)). It is made with affection for the original team's work.
+
+[![I26 gameplay video](https://img.youtube.com/vi/ph6Zrzbycx0/maxresdefault.jpg)](https://www.youtube.com/watch?v=ph6Zrzbycx0)
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/G4Q128JK2B)
 
@@ -53,9 +55,10 @@ upstream's builds cannot export textures yet), Python 3.10+, this repository, an
 (`--export-textures`), runs `tools/upscale-textures.py` over them (the model 4xTextures_GTAV_rgt-s_dither by Philip Hofmann,
 CC-BY-4.0, downloaded once; colour matched back to the original; BC7 `.dds` with mipmaps; resumes if stopped) and then
 `tools/text-redraws.py` (the smallest painted lettering set again from free SIL OFL fonts), printing each command as it goes.
-The doc also gives the full recipe of the packs shared in testing: the cockpit by family, the alpha step, seams, the 8x pack of
+The doc also gives the full recipe: the cockpit by family, the alpha step, seams, the 8x pack of
 the cockpit and the cars (`tex-world-8x/`, 2.9 GB, no frame-time cost) and the menu art's tools, with every model's source and
-licence (two are non-commercial: a pack made with them is for your own use).
+licence (two are non-commercial). A pack is derived from the art of your own copy: it is for your own use, not for
+redistribution, and I26 does not host or link packs.
 
 Graphic Detail then has **World Textures** (1997 or 4x, on its World page) and **Car & Dash Textures** (1997, 4x, or 8x with an 8x
 pack) rows ([docs/playing.md](docs/playing.md), HD textures); 1997 on both (shell.cfg's `[port] world_textures=1997` and
@@ -64,8 +67,6 @@ pack) rows ([docs/playing.md](docs/playing.md), HD textures); 1997 on both (shel
 # Source code
 I26 is free software under the [GNU GPL v3](LICENSE). To build it, run the tests or contribute, see [DEVELOPMENT.md](DEVELOPMENT.md); [docs/playing.md](docs/playing.md) has the details for players (how the game finds your install, settings and saves, controls, custom maps, system requirements and status).
 This is the play fork: [docs/fork-deltas.md](docs/fork-deltas.md) lists what it changes against upstream, by area.
-
-I26 contains no game data. It is an unofficial fan project and it needs your own legal copy of Interstate 76.
 
 # Credits
 Thanks to the Interstate 76 community for testing, ideas, and supporting this project.

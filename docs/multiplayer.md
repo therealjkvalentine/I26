@@ -553,7 +553,7 @@ but `Combat.IsBot` makes its weapons fire as an AI car's, with no missile lock h
   second, or beyond it within 8 m and 150 m, or within 12 m of the target.
 - *On the way somewhere a bot shoots what it passes* (`MeleeGame.Shoot`: the race, a regen pad, capture the flag): the nearest enemy within reach ahead (in a race 45 m and
   26 degrees of the nose) with every weapon, the nearest within that reach and 37 degrees of straight back with its rear-facing weapons (a rear gun, a turret turned round),
-  and the nearest behind it at all with its droppers, each weapon judged by the AI's own fire decision by its own facing (the original's `ai_FireWeapons` asks every
+  and the nearest behind it at all with its droppers, each weapon judged by the AI's own fire decision by its own facing (the original's computer drivers ask every
   mounted weapon; a dropper drops when the car behind is about to drive over its spot, `Combat.AiDrop`). The radar keeps the target ahead when there is one.
   An attacking bot's droppers go through the same decision against its target, as the original's computer drivers' do.
 - *Droppers are held* (`HoldWeapon`, `MeleeGame.BotHoldsWeapon`): none in the game's first 10 s (the start grid's bunch), none under 10 m/s (a bot in a pinch would lay them
@@ -1946,7 +1946,7 @@ runs one `SessionBrowser` per address book entry (`ServerBrowser`, above).
 **The LAN search asks each network's own broadcast address too** (`Discovery.SubnetBroadcasts`, `SessionBrowser.SearchLan`). Until
 then it asked 255.255.255.255 alone (LiteNetLib's `SendBroadcast`). That limited broadcast leaves by one interface only (on Windows
 the one ranked first, which a virtual switch or a VPN adapter can be), and not every machine answers it. Measured on a home network
-with three machines: a Mac hosting a game answered a query to its own address and one to 192.168.1.255, from two Windows machines,
+with three machines: a Mac hosting a game answered a query to its own address and one to its network's broadcast address, from two Windows machines,
 and none to 255.255.255.255, which a Windows host beside it answered; so neither Windows machine listed the Mac's game, on this build
 and on the day before's alike. The search now also sends the same query, as a plain unconnected message, to the broadcast address of
 every IPv4 network the machine is on (the interface up, not loopback or link-local, with a mask shorter than /31), looked up again
