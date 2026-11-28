@@ -178,7 +178,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         if (Run.Phase == "choose") _offers = Run.Offers(RemixNodes.Builtin(), Shell.Install.IsNitro);
         _sel = 0;
         // the modern look: the region's lines and rings at the window's resolution (the 1997 look: the frame's pixels)
-        if (!Shell.Faithful && Mood == "choose") MapLayers();
+        if (!Shell.Faithful && Mood == "choose") { MapLayers(); RoguetripBackdrop.Settle(Dir, 1500); }
         Repaint();
         if (stale) { AskStale(); return; }
         if (Notice is { Length: > 0 } n) Shell.Modal(new NoticePopup { Sprite = 17, Ok = new Rect2I(119, 61, 42, 16), Text = n, Closed = Repaint });
@@ -191,21 +191,21 @@ public sealed partial class RoguetripScreen : ShellScreen
         if (_layer is not null) return;
         _layer = new RoguetripMapLayer
         {
-            Plan = () => Mood == "choose" ? _plan : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen, OnAtlas = () => _atlasShown,
+            Plan = () => Mood == "choose" ? _plan : null, Covered = () => !Backdrop && (Shell.ModalOpen || Shell.OverlayOpen), OnAtlas = () => _atlasShown,
         };
         Shell.AddLayerOverFrame(_layer);
         // the player's road map behind the whole window, the frame's paper see-through over it (RoguetripBackdrop)
         _atlasLayer = new RoguetripBackdropLayer
         {
             Picture = () => Backdrop ? RoguetripBackdrop.Texture(Dir) : null,
-            Papers = () => Mood == "choose" && _offers.Count > 0 && _page is not null ? [RoguetripLayout.ScrapBox] : [],
+            Papers = () => Mood == "choose" && _offers.Count > 0 && _page is { } pg ? [pg.Paper] : [],
             Words = () => [new RoguetripLayout.Box(240, 8, 160, 26), new RoguetripLayout.Box(24, 443, Take.Position.X - 50, 26)],
         };
         Shell.AddLayer(_atlasLayer, underFrame: true);
         // the experiment: the job's map in marker on brown paper (I76_ROGUE_MARKER=1)
         if (RoguetripMarkerMap.On)
         {
-            _markerLayer = new RoguetripMarkerLayer { Data = () => Mood == "choose" ? _marker : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen, Lee = RoguetripMarkerLayer.LoadLee(Shell.Install) };
+            _markerLayer = new RoguetripMarkerLayer { Data = () => Mood == "choose" ? _marker : null, Covered = () => !Backdrop && (Shell.ModalOpen || Shell.OverlayOpen), Lee = RoguetripMarkerLayer.LoadLee(Shell.Install) };
             Shell.AddLayerOverFrame(_markerLayer);
         }
     }
@@ -216,6 +216,17 @@ public sealed partial class RoguetripScreen : ShellScreen
     /// <summary>The road map is the choice's background (the modern look, once it is read): the frame's paper is see-through over it.</summary>
     private bool Backdrop => Mood == "choose" && _atlasShown && !Shell.Faithful;
     public override bool TransparentFrame => Backdrop;
+    public override bool FrameKeepsDrawn => Backdrop;
+
+    /// <summary>
+    /// Over the road map the region's drawing (and the marker experiment's scrap) go under the see-through frame, so a pop-up covers them
+    /// as it covers the map; on the paper sheet they are over it and hide while a pop-up is up, as before.
+    /// </summary>
+    private void PlaceMapLayers()
+    {
+        if (_layer is not null) Shell.PlaceLayer(_layer, Backdrop);
+        if (_markerLayer is not null) Shell.PlaceLayer(_markerLayer, Backdrop);
+    }
 
     public override void Leave()
     {
@@ -283,6 +294,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         // the drawn map unless the atlas is ready: absent, still being read (a second or two the first time) or unreadable, it stands alone
         _atlasState = AtlasNow();
         bool atlas = _atlasShown = RoguetripLayout.AtlasShown(_atlasState);
+        PlaceMapLayers();
         // the map fills the sheet; the shown offer's scrap lies over its east side (no word goes under it)
         _plan = RoguetripLayout.Region(reg, RoguetripLayout.View, _offers.Select(o => o.Map).ToList(), _sel, Run.Legs.Select(l => l.Map).ToList(), Run.Map,
             t => _map.Measure(t) * RoguetripLayout.MapScale, RoguetripLayout.MapCell, atlas, _offers.Count > 0 ? RoguetripLayout.ScrapBox : null, _slipOut);
@@ -419,7 +431,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         if (_sheet is null) return;
         var sb = page.SketchBox;
         int bx = R(sb.X), by = R(sb.Y);
-        var box = RoguetripLayout.ScrapBox;
+        var box = page.Paper;
         var scrap = new Rect2I(R(box.X) - bx, R(box.Y) - by, R(box.W), R(box.H));
         _marker = null;
         if (_markerLayer is not null && MarkerPlan(offer, page) is { } mp)
@@ -456,7 +468,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         try
         {
             if (RoguetripLayout.Sketch(new GameInstall(Shell.Install.Root!), Run.Spec(offer), (int)sb.W, (int)sb.H) is not { } d) return null;
-            var area = RoguetripLayout.PageArea;
+            var area = page.Paper.Grow(-RoguetripLayout.MapMargin + 4);
             return RoguetripMarkerMap.Make(d.Sketch, d.Marks, d.Routes, d.Landmarks, (int)sb.W, (int)sb.H, offer.Seed, new RoguetripLayout.Box(area.X - sb.X, area.Y - sb.Y, area.W, area.H),
                 new RoguetripLayout.Box(page.Slip.X - sb.X, page.Slip.Y - sb.Y, page.Slip.W, page.Slip.H), t => _map.Measure(t) * RoguetripLayout.JobScale * 1.15f, RoguetripLayout.JobCell * 1.2f);
         }
@@ -664,11 +676,24 @@ public sealed partial class RoguetripScreen : ShellScreen
                         _ => 0, RoguetripLayout.MapCell, false, RoguetripLayout.ScrapBox);
                     var forbid = pre.Offers.Select(o => new RoguetripLayout.Box(o.X - o.Radius - 2, o.Y - o.Radius - 2, 2 * o.Radius + 4, 2 * o.Radius + 4)).Concat(pre.Dots.Where(d => d.Kind != "town").Select(d => new RoguetripLayout.Box(d.X - 5, d.Y - 5, 10, 10))).ToList();
                     var forbidRoutes = pre.Segments.Where(sg => sg.Kind is RoguetripLayout.Ink.Run or RoguetripLayout.Ink.Approach or RoguetripLayout.Ink.Leader).ToList();
-                    _page = RoguetripLayout.Page(RoguetripLayout.PageArea, Map, OfferTitle(offer, sel), count, offer.Flavour, Notes(), run,
-                        t => _hand.Measure(t), t => _small.Measure(t), NotepadBeside, Frame.Modern ? RoguetripLayout.RunScale : 1,
-                        TallInPage ? null : RoguetripLayout.WidePage, forbid, forbidRoutes, RoguetripLayout.PadLeft(Notepad));
+                    // round fourteen: the job's map on its own scrap, the notepad under it with the notes in sections (RoguetripLayout.Column);
+                    // the modern look only (its notes are set smaller; the 1997 look's bitmap hands keep round thirteen's page, the slip laid
+                    // on the map); I76_ROGUE_NOTEPAD=beside or I76_ROGUE_TALL=page: that page in the modern look too, for comparing
+                    if (NotepadBeside || TallInPage || !Frame.Modern)
+                        _page = RoguetripLayout.Page(RoguetripLayout.PageArea, Map, OfferTitle(offer, sel), count, offer.Flavour, Notes(), run,
+                            t => _hand.Measure(t), t => _small.Measure(t), NotepadBeside, Frame.Modern ? RoguetripLayout.RunScale : 1,
+                            TallInPage ? null : RoguetripLayout.WidePage, forbid, forbidRoutes, RoguetripLayout.PadLeft(Notepad));
+                    else
+                    {
+                        var sections = Sections(offer);
+                        var style = RoguetripLayout.NotesStyle.Modern;
+                        Func<string, float> big = t => _hand.Measure(t), small = t => _small.Measure(t);
+                        _page = RoguetripLayout.Column(RoguetripLayout.ScrapBox, Map,
+                            w => RoguetripLayout.NotesText(w, OfferTitle(offer, sel), count, sections, run, big, small, style, RoguetripLayout.PadLeft(Notepad)),
+                            big, small, RoguetripLayout.WidePage, forbid, forbidRoutes);
+                    }
                     if (_page.Overflow.Count > 0) GD.PrintErr($"roguetrip: the offer's page overflows: {string.Join(" | ", _page.Overflow)}");
-                    if (!_page.Slip.Within(RoguetripLayout.PageArea)) _slipOut = _page.Slip;
+                    if (!_page.Slip.Within(RoguetripLayout.ScrapBox)) _slipOut = _page.Slip;
                 }
                 DrawRegion();
                 if (shown is null) { _page = null; Centre(_hand, 200, "No jobs on the road from here."); }
@@ -677,18 +702,22 @@ public sealed partial class RoguetripScreen : ShellScreen
                     DrawOfferPage(shown, _page);
                     // written on the slip: in the form's hand, the title in its big hand (over the pictures, kept whole under them); the run's
                     // line smaller (the modern look: the hand fitted to a smaller box; the 1997 look has no smaller hand)
+                    // (the modern look sets the hand at the line's own size; a section's label in the red pencil)
                     int handInk = ShellFrame.InkOf(_small, ShellFrame.OverlayInk);
+                    byte labelInk = Frame.Nearest(RoguetripMapLayer.RedPencil);
                     foreach (var l in _page.Lines)
                     {
-                        if (l.Run && Frame.Modern && handInk >= 0)
-                        {
-                            float rs = RoguetripLayout.RunScale;
-                            Frame.Caption(new Rect2I(R(l.X), R(l.Y + 1), (int)MathF.Ceiling(_small.Measure(l.Text) * rs), (int)MathF.Round(_small.Height * rs)), l.Text, (byte)handInk);
-                        }
-                        else Frame.Text(l.Big ? _hand : _small, R(l.X), R(l.Y), l.Text, ShellFrame.OverlayInk);
+                        var f = l.Big ? _hand : _small;
+                        float rs = l.Scale != 1 ? l.Scale : l.Run && Frame.Modern ? RoguetripLayout.RunScale : 1;
+                        if (Frame.Modern && handInk >= 0 && rs != 1)
+                            Frame.Caption(new Rect2I(R(l.X), R(l.Y + 1), (int)MathF.Ceiling(f.Measure(l.Text) * rs), (int)MathF.Round(f.Height * rs)), l.Text, l.Label ? labelInk : (byte)handInk, keep: true);
+                        else Frame.Text(f, R(l.X), R(l.Y), l.Text, l.Label ? Solid(f, labelInk) : ShellFrame.OverlayInk);
                     }
                     var (ct, cx, cy) = _page.Count;
-                    Frame.Text(_small, R(cx), R(cy), ct, Solid(_small, Frame.Nearest(RoguetripMapLayer.RedPencil)));
+                    // ("1 of 3" at the header's size)
+                    float cs = _page.Lines.FirstOrDefault(l => l.Run).Scale;
+                    if (Frame.Modern && cs > 0 && cs != 1) Frame.Caption(new Rect2I(R(cx), R(cy + 1), (int)MathF.Ceiling(_small.Measure(ct) * cs), (int)MathF.Round(_small.Height * cs)), ct, labelInk, keep: true);
+                    else Frame.Text(_small, R(cx), R(cy), ct, Solid(_small, labelInk));
                 }
                 // the help in the sheet's foot, left of the buttons (as round six had it under the sheet)
                 int hy = 444;
@@ -785,6 +814,25 @@ public sealed partial class RoguetripScreen : ShellScreen
     public static string OfferTitle(RunOffer o, int i) => $"{i + 1}. {o.Name.ToUpperInvariant()}: {RemixRun.JobWord(o.Template)}, {o.Challenge:0.0}";
 
     /// <summary>The chosen offer's notes (where its places are, in words): the first two, whole.</summary>
+    /// <summary>
+    /// An offer's notes in sections (round fourteen): what the job is, the job's other objectives shown from the start, then its notes as
+    /// the director labelled them (TextSpec.Brief: the places, the convoy, the way out, its rating, the traffic), in that order.
+    /// </summary>
+    public static List<(string Label, string Text)> Sections(RunOffer offer, RemixSpec? spec)
+    {
+        var o = new List<(string, string)> { ("Job", offer.Flavour) };
+        if (spec is null) return o;
+        o.AddRange(spec.Text.Objectives.Skip(1).Where(x => !x.StartsWith("(hidden)", StringComparison.Ordinal)).Select(x => ("Also", x)));
+        o.AddRange(spec.Text.Brief.Select(n => (n.Label, n.Text)));
+        return o;
+    }
+
+    private List<(string Label, string Text)> Sections(RunOffer offer)
+    {
+        try { return Sections(offer, Run.Spec(offer)); }
+        catch (RemixError) { return Sections(offer, null); }
+    }
+
     private List<string> Notes()
     {
         if (_offers.Count == 0) return [];

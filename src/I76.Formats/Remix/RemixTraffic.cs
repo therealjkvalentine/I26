@@ -117,7 +117,7 @@ public static class RemixTraffic
             };
             spec.Traffic.Add(new TrafficSpec { Car = car, Route = place, Speed = slow ? 16 : 20 + r.Next(9), Delay = 8 + 35 * (k / Math.Max(1, routes.Count)) + 12 * (k % Math.Max(1, routes.Count)) + r.Next(10) });
         }
-        spec.Text.Notes.Add($"Civilians on {(roads.Count == 1 ? roads[0] : "the roads")}: pick your shots.");
+        RemixDirector.Prose(spec, "Traffic", $"Civilians on {(roads.Count == 1 ? roads[0] : "the roads")}: pick your shots.");
     }
 
     /// <summary>

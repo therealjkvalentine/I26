@@ -648,6 +648,22 @@ for the mission detail map and notes/objectives".
   page's foot for the slip (none of 157 rolled offers: the drawing is also tried at 88 % and 76 % of the page, pushed aside, to free a column). Up and Down, Left and Right, 1-3, a click on a ring or the pad's focus on one
   change the offer shown; Enter or TAKE THE JOB takes it. In co-op the guest's page follows the host's highlight and says the host
   chooses. `I76_ROGUE_NOTEPAD=beside` lays every page out the other way (the slip always in its band under a smaller map), for comparing.
+- **Round fourteen: the map's scrap and the notepad apart (the modern look).** The owner: "can we get smaller fonts and some organized
+  readable formatting on the notes page, and please have the mission map drawn centered on the space on the beige paper? also the scrap
+  of beige paper does not have to go under the notepad it can be its own item same width as before just ending under the notepad height
+  wise". The offer's column (334-608 x 46-428; `RoguetripLayout.Column`) holds the notepad at its foot, the column's width (it may stand
+  out to the left over the region's lower part, off its rings, trip maps and the run's road, where that gives the map more room), and the
+  scrap above it, the same width, ending 6 px above the notepad, each with its shadow; the job's map is drawn as large as fits the
+  scrap's inside (a 10 px margin), its drawing (ink, rings, words) centred there. The notes (`RoguetripLayout.NotesText`) are set
+  smaller in the same hand (the header 0.66 of the small hand, the title 0.8 of the big hand, the rest 0.8, a little more leading) and
+  in sections: the run's line as a small header with "1 of 3" at its right, the title on its own, then JOB (what the job is), ALSO (its
+  other objectives shown from the start), and the director's notes each under its own label (PICKUP, TARGET, GOAL, START, CONVOY,
+  ESCORT, DEFEND, the keeper's name SKEETER or TAURUS for the hideout or the way out, RATING: the job's number and challenge, TRAFFIC),
+  each label in capitals in the red pencil in a column of its own and its words wrapped beside it, a little space between sections.
+  The labels come from the director (`TextSpec.Brief`, made with the notes: each note's label and words; presentation only, not saved
+  with the job: the notes, the mission and the builder's version are unchanged). Held by `RoguetripColumnTests` over 500 rolled jobs:
+  every word kept in order, no line on another or off the notepad, the scrap above the notepad and apart, the map's drawing inside the
+  scrap and centred. The 1997 look keeps the page above (its hands are bitmaps, which do not set smaller), as do the two comparison hooks.
 - **The job's map, lettered once for all three views** (the page above, the loading card and the map, M): one routine places its words
   (`RoguetripLayout.JobMarks`; `MissionPicture.LabelPlan` for the card and the map). Marks within a ring's width of each other share
   one ring ("START / HOME"; a long set of words each on its own round it); each word goes beside its ring (right, left, above, below,
@@ -696,6 +712,12 @@ paper shows through; the product matched to the palette), as before. Either way 
 of paper (the rings' insides cleared) so they read over its roads, and the region's own lines, towns and words are left to the picture.
 Until it is ready (being read), and without it or when it cannot be read, the drawn map on the paper sheet shows; the screen draws itself
 again the moment it is ready. Nothing of a map ships: the picture is the player's, in the user folder.
+
+**Pop-ups over the road map.** With the map behind the frame, the frame's paper is see-through where it is the sheet's colour; what a
+pop-up draws stays opaque even in those colours (`ShellScreen.FrameKeepsDrawn`; a run menu showed the map through its paper), and the
+region's drawing and the marker experiment's scrap go under the frame (`Shell.PlaceLayer`), so a pop-up covers them as it covers the map
+instead of their hiding while it is up. The notepad's smaller lines are kept where a pop-up covers part of one (drawn in what is left of
+it, as the scrap is), not dropped whole.
 
 **The job map in marker (an experiment, `I76_ROGUE_MARKER=1`).** The original's trip missions show their map (M) as a sketch in marker
 on a scrap of brown paper held in the hand (zmap6t01..t17): a few roads as strokes, paved ones outlined, dirt ones dashed, a trail
