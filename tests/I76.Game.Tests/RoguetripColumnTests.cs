@@ -99,26 +99,33 @@ public class RoguetripColumnTests(ITestOutputHelper output)
         var big = db.Font(L.TitleFont);
         var map = db.Font(L.MapFont);
         var all = Jobs().Select(j => (j, Spec: j.Run.Spec(j.Offer))).ToList();
-        var pick = all.OrderByDescending(x => RoguetripScreen.Sections(x.j.Offer, x.Spec).Sum(s => s.Text.Length)).Take(12)
-            .Concat(all.Where((_, i) => i % 25 == 0)).ToList();
-        int pages = 0, out_ = 0;
+        // every job's notepad and scrap; the job map drawn (and its centring checked) for the longest notes and a spread of the rest
+        var full = all.Select((x, i) => (x, i)).OrderByDescending(t => RoguetripScreen.Sections(t.x.j.Offer, t.x.Spec).Sum(s => s.Text.Length)).Take(12).Select(t => t.i)
+            .Concat(all.Select((_, i) => i).Where(i => i % 25 == 0)).ToHashSet();
+        int pages = 0, out_ = 0, mapped = 0;
+        var levels = new int[L.NotesLevels];
         float minPaper = float.MaxValue, worstOff = 0;
-        foreach (var ((run, o, sel, count), spec) in pick)
+        foreach (var (((run, o, sel, count), spec), index) in all.Select((x, i) => (x, i)))
         {
             var made = new Dictionary<(int, int), (I76.Formats.Mission.ArenaSketch Sketch, L.MarkPlan Marks)?>();
-            (I76.Formats.Mission.ArenaSketch Sketch, L.MarkPlan Marks)? Map(int w, int h) =>
+            (I76.Formats.Mission.ArenaSketch Sketch, L.MarkPlan Marks)? Map(int w, int h) => !full.Contains(index) ? null :
                 made.TryGetValue((w, h), out var m) ? m : made[(w, h)] = L.JobMap(TestInstall.Install, spec, w, h, t => map.Measure(t) * L.JobScale, L.JobCell, L.JobRing);
             var offers = run.Offers(RemixNodes.Builtin());
             var pre = L.Region(RemixRegion.Builtin(), L.View, offers.Select(x => x.Map).ToList(), sel, run.Legs.Select(l => l.Map).ToList(), run.Map, _ => 0, L.MapCell, false, L.ScrapBox);
             var forbid = pre.Offers.Select(x => new L.Box(x.X - x.Radius - 2, x.Y - x.Radius - 2, 2 * x.Radius + 4, 2 * x.Radius + 4)).Concat(pre.Dots.Where(d => d.Kind != "town").Select(d => new L.Box(d.X - 5, d.Y - 5, 10, 10))).ToList();
             var forbidRoutes = pre.Segments.Where(sg => sg.Kind is L.Ink.Run or L.Ink.Approach or L.Ink.Leader).ToList();
             var sec = RoguetripScreen.Sections(o, spec);
-            foreach (var (style, pad) in new[] { (L.NotesStyle.Modern, L.PadLeft(true)) })
+            foreach (float pad in new[] { L.PadLeft(true) })
             {
-                var page = L.Column(L.ScrapBox, Map, w => L.NotesText(w, RoguetripScreen.OfferTitle(o, sel), $"{sel + 1} of {count}", sec, RunLine(run), t => big.Measure(t), t => small.Measure(t), style, pad),
-                    t => big.Measure(t), t => small.Measure(t), L.WidePage, forbid, forbidRoutes);
-                string what = $"run {run.Number} offer {sel + 1} ({o.Map} {o.Template}) scale {style.Body}";
+                string title = RoguetripScreen.OfferTitle(o, sel);
+                var page = L.Column(L.ScrapBox, Map, (w, lv) => L.NotesText(w, title, $"{sel + 1} of {count}", L.Kept(sec, lv), RunLine(run), t => big.Measure(t), t => small.Measure(t), L.NotesLevel(lv).Style, pad),
+                    t => big.Measure(t), t => small.Measure(t), L.WidePage, forbid, forbidRoutes, L.NotesLevels);
+                string what = $"run {run.Number} offer {sel + 1} ({o.Map} {o.Template}) level {page.Level}";
                 Assert.True(page.Overflow.Count == 0, $"{what}: {string.Join(" | ", page.Overflow)}");
+                levels[page.Level]++;
+                // every word of the sections the level keeps, in order (a dropped section only at the last two levels)
+                Assert.Equal(string.Join(" ", new[] { RunLine(run), title }.Concat(L.Kept(sec, page.Level).SelectMany(x => new[] { x.Label.ToUpperInvariant(), x.Text })).SelectMany(t => t.Split(' ', StringSplitOptions.RemoveEmptyEntries))),
+                    string.Join(" ", page.Lines.Select(l => l.Text)));
                 // the scrap above the notepad, apart; the scrap the column's width; both inside the column, or the notepad out over the region
                 Assert.True(page.Paper.Bottom <= page.Slip.Y, $"{what}: the scrap reaches under the notepad");
                 Assert.Equal(L.ScrapBox.W, page.Paper.W);
@@ -142,11 +149,46 @@ public class RoguetripColumnTests(ITestOutputHelper output)
                     float offX = MathF.Abs(c.X + c.W / 2 - (inside.X + inside.W / 2)), offY = MathF.Abs(c.Y + c.H / 2 - (inside.Y + inside.H / 2));
                     Assert.True(offX <= 1 && offY <= 1, $"{what}: the map's drawing off the middle by {offX:0.0}, {offY:0.0}");
                     worstOff = Math.Max(worstOff, Math.Max(offX, offY));
+                    mapped++;
                 }
                 minPaper = Math.Min(minPaper, page.Paper.H);
                 pages++;
             }
         }
-        output.WriteLine($"{pages} columns: the scrap at least {minPaper:0} px high; {out_} notepads out over the region; the map's drawing off the middle by {worstOff:0.0} px at most");
+        output.WriteLine($"{pages} columns: the scrap at least {minPaper:0} px high; {out_} notepads out over the region; the map's drawing (of {mapped}) off the middle by {worstOff:0.0} px at most");
+        output.WriteLine($"remedies: {string.Join(", ", levels.Select((n, i) => $"level {i} ({(i == 0 ? "none" : i == 1 ? "tighter" : i == 2 ? "smaller" : i == 3 ? "no RATING" : "no RATING, no TRAFFIC")}) {n}"))}");
+    }
+
+    /// <summary>
+    /// The remedies in order on a column too short for the longest notes of the 500 (run 290689 offer 1 under builder v13): each level
+    /// is no taller than the one before, a section is left out only at the last two (RATING, then TRAFFIC), and the first level that fits
+    /// is the one used, the scrap keeping its least height.
+    /// </summary>
+    [InstallFact]
+    public void LongNotesTakeTheRemediesInOrder()
+    {
+        var db = Db();
+        var small = db.Font(L.TextFont);
+        var big = db.Font(L.TitleFont);
+        var (run, o, sel, count) = Jobs().OrderByDescending(j => RoguetripScreen.Sections(j.Offer, j.Run.Spec(j.Offer)).Sum(x => x.Text.Length)).First();
+        var sec = RoguetripScreen.Sections(o, run.Spec(o));
+        (List<L.SlipLine> Lines, float H, (string, float, float) Count) Text(float w, int lv) => L.NotesText(w, RoguetripScreen.OfferTitle(o, sel), $"{sel + 1} of {count}",
+            L.Kept(sec, lv), RunLine(run), t => big.Measure(t), t => small.Measure(t), L.NotesLevel(lv).Style, L.PadLeft(true));
+        float prev = float.MaxValue;
+        for (int lv = 0; lv < L.NotesLevels; lv++)
+        {
+            float h = Text(L.ScrapBox.W, lv).H;
+            Assert.True(h <= prev + 0.01f, $"level {lv}: {h:0} px, taller than the level before ({prev:0})");
+            prev = h;
+            Assert.All(sec.Except(L.Kept(sec, lv)), x => Assert.Contains(x.Label, new[] { "Rating", "Traffic" }));
+            if (lv < 3) Assert.Equal(sec.Count, L.Kept(sec, lv).Count);
+        }
+        // a column only as tall as the scrap's least height and the level-2 notes: the first fitting level is used, not more
+        float need = Text(L.ScrapBox.W, 2).H;
+        var column = new L.Box(L.ScrapBox.X, L.ScrapBox.Bottom - need - L.MinPaperH - L.PaperGap, L.ScrapBox.W, need + L.MinPaperH + L.PaperGap);
+        var page = L.Column(column, (_, _) => null, Text, t => big.Measure(t), t => small.Measure(t), null, null, null, L.NotesLevels);
+        output.WriteLine($"run {run.Number} offer {sel + 1}: level heights {string.Join(", ", Enumerable.Range(0, L.NotesLevels).Select(lv => Text(L.ScrapBox.W, lv).H.ToString("0")))} px; the short column takes level {page.Level}");
+        Assert.True(page.Level <= 2 && page.Overflow.Count == 0, $"level {page.Level}: {string.Join(" | ", page.Overflow)}");
+        Assert.True(page.Paper.H >= L.MinPaperH - 0.01f && page.Paper.Bottom <= page.Slip.Y);
     }
 }
