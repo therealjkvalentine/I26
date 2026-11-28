@@ -197,8 +197,10 @@ actor; nothing with a script role of its own (a new gate, a moving object) is pl
 ### The map, the notepad and the radio line
 
 The marks file carries `NOTE` lines (the description's `text.notes`: where the places are, in words, and a rolled job's number and
-challenge): they are written under the objectives on the notepad and along the map's foot. A remix opens on the notepad half a
-second into the mission (once no cut-scene holds the view): any key closes it. As each objective opens its line is lettered across
+challenge): they are written under the objectives on the notepad and along the map's foot. A RANDOM JOB remix opens on the notepad
+half a second into the mission (once no cut-scene holds the view): any key closes it. A roguetrip's job does not (the owner: "dont need
+to open the notepad at the start of the mission anymore now that we have it in the selection and loading screens"): the offer screen's
+notepad and the loading card carry the same words, and the notepad key opens it as in any mission (`RemixStart`). As each objective opens its line is lettered across
 the top of the screen for eight seconds over the note sound (`RemixRadioLine`), besides the step's clip. The map picture is kept
 per stem, look and build stamp: RANDOM JOB rebuilds `xjob` for every roll, and a picture kept by the stem alone had shown the first
 job's map for every later roll in the same run (the owner's convoy "marked east, started west").

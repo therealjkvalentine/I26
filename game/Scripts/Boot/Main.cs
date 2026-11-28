@@ -748,7 +748,7 @@ public partial class Main : Node3D
 			if (words is not null && words.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(name), out var w) && GodotObject.IsInstanceValid(line)) line.Say(w);
 		};
 		// (a capture of the spoken lines runs on without the notepad's key)
-		if (System.Environment.GetEnvironmentVariable("I76_REMIX_VOICE_SHOTS") is not { Length: > 0 }) OpenPicture(MissionPicture.Kind.Notepad);
+		if (I76.Game.Ui.RemixStart.OpensNotepad(_launch is { Roguetrip: true }, System.Environment.GetEnvironmentVariable("I76_REMIX_VOICE_SHOTS") is { Length: > 0 })) OpenPicture(MissionPicture.Kind.Notepad);
 	}
 
 	/// <summary>A spoken line on the air (docs/remix-missions.md "Spoken lines"): its words lettered under the objective's, with who says it, whether or not its audio was built.</summary>

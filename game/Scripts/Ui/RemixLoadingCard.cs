@@ -45,15 +45,11 @@ public partial class RemixLoadingCard : Control
             });
         }
         // the notepad's text: the objectives shown at the start, then the notes
+        ObjectiveText? text = null;
         if (GameInstall.InUserMissionDir(Mission + ".npt") is { } npt)
-            try
-            {
-                var text = ObjectiveText.Parse(File.ReadAllText(npt));
-                foreach (var (line, hidden) in text.Objectives) if (!hidden) _lines.Add(RemixBuilder.Plain(line) is var p && p.Length > 0 ? char.ToUpperInvariant(p[0]) + p[1..] : p);
-            }
+            try { text = ObjectiveText.Parse(File.ReadAllText(npt)); }
             catch (IOException) { }
-        _lines.Add("");
-        _lines.AddRange(RemixMarks.For(Mission)?.Notes ?? []);
+        _lines.AddRange(RemixStart.CardLines(text, RemixMarks.For(Mission)?.Notes ?? []));
         Resized += QueueRedraw;
     }
 
