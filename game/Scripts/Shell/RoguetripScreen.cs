@@ -986,12 +986,15 @@ public sealed partial class RoguetripScreen : ShellScreen
     private void Launch(RunOffer offer)
     {
         RemixSpec spec;
+        var took = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             GameInstall.UserMissionDir = Dir;
             spec = Run.Spec(offer);
             RemixBuilder.Build(new GameInstall(Shell.Install.Root!), spec).WriteTo(Dir);
             File.WriteAllText(Path.Combine(Dir, RemixRun.Stem + ".job.yaml"), RemixDirector.ToYaml(spec));
+            // (TAKE THE JOB to the mission's start: this part is before the load profile's click)
+            GD.Print($"remix: ROGUETRIP job built in {took.ElapsedMilliseconds} ms");
         }
         catch (Exception ex) when (ex is RemixError or IOException or UnauthorizedAccessException or InvalidDataException)
         {

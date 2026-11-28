@@ -5201,7 +5201,7 @@ public partial class Main : Node3D
 		private static int _n;
 		// KEY@frame, or KEY@from-to to hold it; KEY may carry modifiers: ctrl+q, alt+x, ctrl+alt+x, shift+f1
 		private readonly List<(int Frame, int Until, Key Key, int Mods)> _keys = (System.Environment.GetEnvironmentVariable("I76_GAME_KEYS") ?? "")
-			.Split(';', System.StringSplitOptions.RemoveEmptyEntries).Select(e => e.Split('@'))
+			.Split([';', '|'], System.StringSplitOptions.RemoveEmptyEntries).Select(e => e.Split('@'))
 			.Where(p => p.Length == 2 && ParseKey(p[0]) is not null)
 			.Select(p => (p[1].Split('-') is [var a, var b] ? (int.Parse(a), int.Parse(b)) : (int.Parse(p[1]), int.Parse(p[1])), ParseKey(p[0])!.Value))
 			.Select(x => (x.Item1.Item1, x.Item1.Item2, x.Value.Key, x.Value.Mods)).ToList();
@@ -5224,7 +5224,7 @@ public partial class Main : Node3D
 
 		// I76_GAME_SHOTS="PATH@frame;...": the window saved at those frames of this clock (several menu pads in one run)
 		private readonly List<(int Frame, string Path)> _shots = (System.Environment.GetEnvironmentVariable("I76_GAME_SHOTS") ?? "")
-			.Split(';', System.StringSplitOptions.RemoveEmptyEntries).Select(e => (At: e.LastIndexOf('@'), Text: e))
+			.Split([';', '|'], System.StringSplitOptions.RemoveEmptyEntries).Select(e => (At: e.LastIndexOf('@'), Text: e))
 			.Where(x => x.At > 0 && int.TryParse(x.Text[(x.At + 1)..], out _)).Select(x => (int.Parse(x.Text[(x.At + 1)..]), x.Text[..x.At])).ToList();
 
 		private static (Key Key, int Mods)? ParseKey(string text)
