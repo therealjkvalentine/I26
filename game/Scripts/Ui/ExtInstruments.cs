@@ -154,7 +154,7 @@ public partial class ExtInstruments : Control
         // the reticles are drawn whatever the head does, the 2D dash only
         if (dash && pit.Reticle() is { } r)
         {
-            if (ReticleArt.Drawn && !pit.Faithful) ReticleArt.DrawFlat(this, origin + new Vector2(r.X, r.Y) * k, k);   // the modern look: the ring as vector geometry (ReticleArt)
+            if (ReticleArt.Drawn && !pit.Faithful) ReticleArt.DrawFlat(this, origin + new Vector2(r.X, r.Y) * k, k, pit.ReticleTint);   // the modern look: the ring as vector geometry (ReticleArt)
             else DrawTextureRect(r.Tex, new Rect2(origin + new Vector2(r.X, r.Y) * k, new Vector2(32, 32) * k), false);
         }
     }

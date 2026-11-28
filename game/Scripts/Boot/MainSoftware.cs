@@ -54,13 +54,14 @@ public partial class Main
         // Motion Blur: the modern look's (the node leaves the 1997 look alone); I76_MOTION_BLUR=0/1 overrides
         I76.Game.Sim.MotionBlur.Setting = EnvSwitch("I76_MOTION_BLUR") ?? s.MotionBlur;
         ApplyClouds(s);   // MainClouds.cs
-        if (_software is null || _cardRamp is null) { SetMsaa(Msaa1997(_mode1997)); return; }
+        if (_software is null || _cardRamp is null) { SetMsaa(Msaa1997(_mode1997)); ApplyHudTone(); return; }
         bool sw = EnvSwitch("I76_SOFTWARE") ?? s.SoftwareRenderer, grade = EnvSwitch("I76_PALETTE_GRADE") ?? s.PaletteGrade;
         int level = s.Graphics[0xc];
         // Lighting's 1997 Sunlit grades toward the 16-bit mission's palette
         _software.Apply(_mode1997, sw, grade, _cardRamp, _sky1997, _builder?.SkyTexture, _env1997, CardCurve(level), level, grade16: _lighting == Lighting.Sunlit);
         SetMsaa(Msaa1997(_mode1997));   // after Apply: the Software renderer draws none
         ApplyFade1997();   // the Software renderer has no fade
+        ApplyHudTone();   // the HUD through the display the look now has
     }
 
     private System.Numerics.Vector2 _bandAt = new(float.NaN, float.NaN);
