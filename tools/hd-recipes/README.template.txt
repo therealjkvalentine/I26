@@ -2,7 +2,8 @@ I26 HD Packs for Interstate '76  -  release {version}
 ====================================================
 
 Optional texture packs for I26 (https://github.com/vahokif/I26), the open-source engine that plays Interstate '76 from your
-own install. The 8x pack needs the 4x pack (on its own it does nothing).
+own install, built on your own machine from your own copy of the game. The 8x pack needs the 4x pack (on its own it does
+nothing).
 
 {archives}
 
@@ -27,6 +28,6 @@ HOW THESE WERE MADE
 
 CREDITS AND LICENCES
   ATTRIBUTION.txt in each archive names every model and font used. Where a model is under a NonCommercial licence the pack
-  is offered non-commercially only: free, never sold, never behind a paywall, subscription or reward scheme.
-  Source art: Interstate '76 (Activision, 1997). Its art belongs to its rights holders; these packs are derived from it and
-  require an owned copy of the game.
+  is for personal, non-commercial use only.
+  Source art: Interstate '76 (Activision, 1997). Its art belongs to its rights holders; these packs are derived from it,
+  made from your own copy for your own use with it, and not for redistribution.

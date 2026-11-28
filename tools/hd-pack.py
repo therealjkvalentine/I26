@@ -354,7 +354,7 @@ def finish(pack, r, version, log, device, extra_fixes=()):
            "built_with": dict(versions(), device=device),
            "steps": log,
            **{k: tools_pj[k] for k in ("text_redraws", "text_fonts", "fixes", "radar_redraw", "hud_redraw", "sign_reletter") if k in tools_pj},
-           "licence": ("non-commercial; " if nc else "") + "derived from Interstate '76 art, requires an owned copy of the game",
+           "licence": ("non-commercial; " if nc else "") + "derived from Interstate '76 art, made from the builder's own copy for their own use, not for redistribution",
            "links": {"upstream": "https://github.com/vahokif/I26", "recipe": "https://github.com/therealjkvalentine/I26/tree/main/tools/hd-recipes"}}
     with open(pj + ".part", "w", encoding="utf-8") as f: json.dump(out, f, indent=2, ensure_ascii=False); f.write("\n")
     os.replace(pj + ".part", pj)
@@ -370,10 +370,9 @@ def finish(pack, r, version, log, device, extra_fixes=()):
     if fonts:
         lines += ["", "Fonts the redrawn lettering was set in (rendered into the pictures; no font file is included):"]
         lines += [f"- {f['font']}: {f['by']}, {f['license']}, {f['source']}" for f in fonts]
-    if nc: lines += ["", "Because a model above is under a NonCommercial licence, this pack is offered NON-COMMERCIALLY only: free, never sold,",
-                     "never behind a paywall, subscription or reward scheme."]
+    if nc: lines += ["", "Because a model above is under a NonCommercial licence, this pack is for personal, NON-COMMERCIAL use only."]
     lines += ["", "Source art: Interstate '76 (Activision, 1997). Its art and movies belong to their rights holders; this pack is derived",
-              "from them and requires an owned copy of the game.", "",
+              "from them, made from your own copy for your own use with it, and not for redistribution.", "",
               f"Made by tools/hd-pack.py {r['name']} from tools/hd-recipes/{r['name']}.json (see pack.json's \"recipe\")."]
     with open(os.path.join(pack, "ATTRIBUTION.txt"), "w", encoding="utf-8", newline="\n") as f: f.write("\n".join(lines) + "\n")
     write_sums(pack)

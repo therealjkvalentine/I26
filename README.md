@@ -55,9 +55,10 @@ upstream's builds cannot export textures yet), Python 3.10+, this repository, an
 (`--export-textures`), runs `tools/upscale-textures.py` over them (the model 4xTextures_GTAV_rgt-s_dither by Philip Hofmann,
 CC-BY-4.0, downloaded once; colour matched back to the original; BC7 `.dds` with mipmaps; resumes if stopped) and then
 `tools/text-redraws.py` (the smallest painted lettering set again from free SIL OFL fonts), printing each command as it goes.
-The doc also gives the full recipe of the packs shared in testing: the cockpit by family, the alpha step, seams, the 8x pack of
+The doc also gives the full recipe: the cockpit by family, the alpha step, seams, the 8x pack of
 the cockpit and the cars (`tex-world-8x/`, 2.9 GB, no frame-time cost) and the menu art's tools, with every model's source and
-licence (two are non-commercial: a pack made with them is for your own use).
+licence (two are non-commercial). A pack is derived from the art of your own copy: it is for your own use, not for
+redistribution, and I26 does not host or link packs.
 
 Graphic Detail then has **World Textures** (1997 or 4x, on its World page) and **Car & Dash Textures** (1997, 4x, or 8x with an 8x
 pack) rows ([docs/playing.md](docs/playing.md), HD textures); 1997 on both (shell.cfg's `[port] world_textures=1997` and

@@ -5,8 +5,12 @@ folder. No pack ships with I26 and no game art is in this repository: the pack i
 install, by an AI upscaler and a few scripts in `tools/`. This page says how, in two routes:
 
 - **Quick**: one 4x pack, the free model only, a handful of commands. This is what most players want.
-- **The full recipe**: what the packs shared in our testing were made with (more models, some of them non-commercial, and
+- **The full recipe**: the project's reference build of the packs (2026.11.23; more models, some of them non-commercial, and
   steps that need the developer tools). Optional; every step on top of the quick route is a refinement.
+
+**What a pack is, and what you may do with it.** A pack is something you build: it is made from the art of your own copy
+of the game and is derived from it, so it is for your own use with that copy, not for redistribution. I26 does not host,
+link or hand out packs, and nothing on this page points to one; every file name below is one your own build makes.
 
 ## What you need
 
@@ -78,7 +82,7 @@ It prints each command before it runs it (`--dry-run` prints them and stops), so
 3. Set the smallest painted lettering again from free fonts: `python tools/text-redraws.py i26-hd-work/export` (the
    speedometer's figures, licence plates, badges, signs; CPU only; the model's own files are kept in the pack's
    `.text-base/`, `--restore` puts them back).
-4. Optional, as the shared packs have it: the cockpit radar drawn again over the pack's frames (`pip install scipy` first):
+4. Optional, as the full recipe has it: the cockpit radar drawn again over the pack's frames (`pip install scipy` first):
    `python tools/radar-redraw.py pack i26-hd-work/export PACK`, PACK the pack's folder
    ([The cockpit radar redrawn](#the-cockpit-radar-redrawn-step-13-of-the-recipe)).
 5. Optional, likewise: the damage panel's wires drawn again and a light wear on it and the weapon counters:
@@ -102,9 +106,9 @@ game started with `-- --log`, its log (`logs/godot.log` in the user folder) has 
 Set both rows to **1997**, or press F12 for the 1997 look (which always draws the originals), or rename the
 `tex-world-4x` folder. Deleting the folder removes the pack for good (make it again with the same commands).
 
-## The full recipe the shared packs use
+## The full recipe
 
-The quick route runs one model over everything. The packs shared in our testing (release 2026.11.23) took more steps, each
+The quick route runs one model over everything. The reference build (2026.11.23) took more steps, each
 written down below in the order they were really run. Nothing in them was painted by hand: every step is a command or a
 small spec in this repository, and the models are pinned by their SHA-256 in `tools/hd-recipes/models.json`, one list for
 the world and the menu packs (the tools refuse a model file of the same name with another hash). What was manual is which
@@ -128,22 +132,23 @@ the export) have not changed. `--list-steps` and `--dry-run` show what it would 
 
 To change one texture, edit its spec or list and rebuild it alone: `python tools/hd-pack.py world-4x --install DIR --only
 hb_1bdf1` runs every step that names it, for it only, in the pack already built. `python tools/hd-pack.py verify
-i26-hd-packs/tex-world-4x --against I26-HD-Textures-4x-2026.11.23.zip` compares a pack with a release, file by file
+i26-hd-packs/tex-world-4x --against EARLIER-BUILD.zip` compares a pack with an earlier build of your own, file by file
 (identical, the same top level, or the decoded pictures' PSNR), by the step that last wrote each, and writes the list;
-`python tools/hd-pack.py release OUT --version 2026.12.01 i26-hd-packs/tex-world-4x i26-hd-packs/tex-world-8x` zips the
-packs as the releases are (`--notes FILE` for the README's "what changed").
+`python tools/hd-pack.py release OUT --version 2026.12.01 i26-hd-packs/tex-world-4x i26-hd-packs/tex-world-8x` zips your
+packs with their README, hashes and credits, for your own backup (`--notes FILE` for the README's "what changed").
 
 **Extra things the full recipe needs**
 
 - `pip install scipy` (`--cells`, `--paint-masks`, `--paint-cut`, `menu-rules.py`, `radar-redraw.py`), and `potracer resvg-py` for `flat-art.py`.
-- `pip install opencv-python-headless` for the barn doors' braces only (the release's inpaint; see step 12).
+- `pip install opencv-python-headless` for the barn doors' braces only (the reference build's inpaint; see step 12).
 - Windows' Arial (`arial.ttf`, `arialbd.ttf`; on Linux or macOS `I26_ARIAL_DIR` naming a folder with them) for step 15,
   the military signs, as for the menu pack's lettering.
 - The developer tools' command line, `i76` below (`tex-seams`, `key-edge`, `cat`, `bg`): it is not in the release zips. Install
   the .NET 8 SDK and run it from the repository as `dotnet run --project tools/I76.Cli -- --install DIR COMMAND ...`.
 - The models below, downloaded by hand into `--models-dir` (default `~/.cache/i26/models`; a missing one stops the run and
-  names its source). Two are **non-commercial**: a pack made with them is for your own use, not for sale or a paid
-  bundle. `pack.json` and `ATTRIBUTION.txt` list every model a pack used.
+  names its source). Two are **non-commercial** (CC-BY-NC-SA-4.0): their licences forbid commercial use, and a pack made
+  with them is to be treated as bound by that, for your own personal, non-commercial use only (on top of being derived from
+  the game's art, which already keeps it to your own use). `pack.json` and `ATTRIBUTION.txt` list every model a pack used.
 
 | Model file | By | Licence | Where from | Used for |
 | --- | --- | --- | --- | --- |
@@ -160,7 +165,7 @@ because the tool skips a texture already in `--out`):
 
 1. **Export** as in the quick route (palette `t01.act`): 6,563 PNGs and `bottom-up.txt`.
 2. **The 8x masters**: every texture up to 640 texels through 4xTextures_GTAV, then 2xHDCube_Compact, kept at 8x as PNGs, not
-   colour matched (about 5 GB; a work folder, never shipped). The release ran the first model over the whole picture for the
+   colour matched (about 5 GB; a work folder, never shipped). The reference build ran the first model over the whole picture for the
    textures up to 512 texels and in 128-texel tiles for the 53 larger ones, the second in 256-texel tiles, all in full
    precision:
    `upscale-textures.py SRC --masters-out MASTERS --model M/4xTextures_GTAV_rgt-s_dither.pth --then 2xHDCube_Compact.pth --models-dir M --tile 0 --then-tile 256 --precision fp32 --max-size 512`,
@@ -182,13 +187,13 @@ because the tool skips a texture already in `--out`):
    the counter window is then the original's texels enlarged without a model (a `from-original` fix, step 10's tool). This
    replaced three of the seam list's textures (`fg_1pmt1`, `fn_1pmf1`, `fs_1pmf1`).
 8. **The damage panel's sprite sheets a cell at a time**: `i76 --install DIR cat vpit_1.elt > vpit_1.elt`, then
-   `upscale-textures.py SRC --families --cells vpit_1.elt --panels PACK --only "zsye,zsye320" --max-size 640` (the release ran
+   `upscale-textures.py SRC --families --cells vpit_1.elt --panels PACK --only "zsye,zsye320" --max-size 640` (the reference build ran
    `zsye` on the CPU).
 9. **The steering wheel's and the arms' frames**: `key-edge` as in step 6 for `zswls*,zhl45*,zhr45*,zsl45*,zsr45*` (270),
    then `--recut FIELDS --recut-edge 0.9`.
 10. **Lettering and the other fixes**: `text-redraws.py SRC --pack PACK`: the 113 lettered textures set again from free fonts
-   (the specs in `tools/text-redraws/`; specs accepted since the release, such as the road signs of
-   [Fixing a lettered texture](#fixing-a-lettered-texture), letter more, so a rebuild differs from the release on those),
+   (the specs in `tools/text-redraws/`; specs accepted since the reference build, such as the road signs of
+   [Fixing a lettered texture](#fixing-a-lettered-texture), letter more, so a rebuild differs from the reference build on those),
    and the three fixes that are specs of the same tool: the pumps' counters
    (`from-original`), the barn doors' braces (`bands`: `hb_1bdf1`, `hj_1bdf1`, drawn as straight bands fitted to the
    original) and the factory forecourt's border (`border-recolour`: `ca_1lt_6`, a colour slip in the original's outer texels).
@@ -199,10 +204,10 @@ because the tool skips a texture already in `--out`):
    two-tone masks; the Dover's keep their largest piece and its red lamps are found by colour), `i76 --install DIR key-edge
    FIELDS 4 --masks MASKS STEM STEM.detail ...`, `upscale-textures.py SRC --paint-cut FIELDS --out PACK --only
    "cp11*,fd11*,xb11*,dl1?*"`.
-12. **Mip chains**: the tools write each file's full chain from its top level. The release's files were made before that
-   (their chains rewritten later by `dds-mips.py --fix`, the top levels kept), so a rebuild matches the release's top levels,
+12. **Mip chains**: the tools write each file's full chain from its top level. The reference build's files were made before that
+   (their chains rewritten later by `dds-mips.py --fix`, the top levels kept), so a rebuild matches the reference build's top levels,
    not every smaller level. `python tools/dds-mips.py PACK --fix` repairs a pack made before November 2026.
-13. **The radar** (after the release, 2026-11-26), last: `radar-redraw.py pack SRC PACK` draws the radar's 62 frames again
+13. **The radar** (after the reference build, 2026-11-26), last: `radar-redraw.py pack SRC PACK` draws the radar's 62 frames again
    over the pack's own (style B, the lock-range labels) and writes the range plate's and contact lamp's sheets from them,
    which go with them: [The cockpit radar redrawn](#the-cockpit-radar-redrawn-step-13-of-the-recipe). CPU only, about a
    minute.
@@ -236,15 +241,15 @@ The first is the graphics card part (about 15 minutes on a GTX 1080 Ti), the sec
 
 The menus' own pictures at 4x (the pages and forms, the Esc pads, the pop-ups and blueprint sprites, the loading cards and
 the mission maps) are a separate pack, `tex-menu/`, which stock I26 0.12.1 and later already read. It is made from your
-install by one tool and a recipe, `tools/hd-recipes/menu.json`, which lists every step in the order the shared pack
-(release 2026.11.23, "I26 4:3" 0.0.3) was made.
+install by one tool and a recipe, `tools/hd-recipes/menu.json`, which lists every step in the order the reference build
+(2026.11.23, "I26 4:3" 0.0.3) was made.
 
 **What it needs, on top of the quick route's:** the .NET 8 SDK (for the export, `tools/I76.Cli`), `pip install scipy
 opencv-python-headless scikit-image potracer resvg-py`, the models `4xTextures_GTAV_rgt-s_dither.pth` (the quick route's) and
 `RealESRGAN_x4plus_anime_6B.pth` (by Xintao Wang et al., BSD-3-Clause, 18 MB: the fire photo inside the mission select
 page's logo); the tool downloads each into `--models-dir` and checks its SHA-256 against `tools/hd-recipes/models.json`
 (the recipe names the files, the pins are there), and **Windows' Arial** (`arial.ttf`, `arialbd.ttf`,
-`ariali.ttf` in the system's Fonts folder): the pages' printed words are set again in it, as in the shared pack. Arial is
+`ariali.ttf` in the system's Fonts folder): the pages' printed words are set again in it, as in the reference build. Arial is
 not free to share, so it is not in this repository; on Linux or macOS set `I26_ARIAL_DIR` to a folder with those three files
 from a Windows copy you own, or the lettering step stops and says so. The mission maps also need the world export the quick
 route makes (`i26-hd-work/export`).
@@ -289,10 +294,10 @@ no model for a picture whose input is unchanged, and every step that names the p
 (`erase`, `text`, ... above) plus the menu's: `retype`, `reset` (a line fitted to the original's print), `key-marks` and
 `title`, described at the top of `tools/menu_lettering.py`.
 
-**Checking a build against a release:** `menu-pack.py verify i26-hd-work\menu --against i76-hd-menus-i26-4x3-2026.11.23.zip
---report verify.txt` lists every file as identical, same (45 dB or more against the release's picture), look (35-45 dB),
+**Checking a build against an earlier one:** `menu-pack.py verify i26-hd-work\menu --against EARLIER-BUILD.zip
+--report verify.txt` lists every file as identical, same (45 dB or more against the earlier build's picture), look (35-45 dB),
 different, missing or extra, with the worst twenty. The pack is not identical to the byte: the model's output differs in
-the last bit between graphics cards and library versions, and lossy WebP re-encodes that; the recipe keeps the release's
+the last bit between graphics cards and library versions, and lossy WebP re-encodes that; the recipe keeps the reference build's
 lossy quality 95 so the comparison is like for like (`"encodings"` in the recipe; lossless is the option if you would
 rather have a larger pack that does not depend on the encoder's version).
 
@@ -311,8 +316,7 @@ recipe's `"nitro"` section makes that folder, with the same model, tiles, colour
 ```
 
 `--base-export` is the base game's export (above): a Nitro sprite whose picture (size and texels) is one of the base game's is
-the base pack's finished file (`--base-pack`: a built `tex-menu` folder or a release zip such as
-`i76-hd-menus-i26-4x3-2026.11.23.zip`), copied under its Nitro name, so the blueprints keep their traced lines. The rest goes
+the base pack's finished file (`--base-pack`: a built `tex-menu` folder or a zip of one), copied under its Nitro name, so the blueprints keep their traced lines. The rest goes
 through the steps `menu-pack.py list-steps` shows under `nitro`: **base** (the model over the 14 pages Nitro redrew and the
 sprites it added), **reuse**, **small-text**, **lineart**, **lettering** (`tools/text-redraws/menu/nitro/`: each spec keeps the
 base page's runs where Nitro prints the same words in the same place, and adds Nitro's own), **rules** and **finish**. The
@@ -340,7 +344,7 @@ Tad's card on its brown: each row's outer four columns repeated out, no file), a
 mean colour of the outer four columns in sixteen bands). A window takes the narrowest layer that fills it (16:10 and 16:9 the
 16:9 layer, 21:9 and wider the 21:9), and the pack's sides are used only over the page they were made for: a page of another
 4:3 menu pack whose edges differ by more than 8 levels is shown at 4:3 (a rebuilt "I26 4:3" pack, a level or two off the
-release, is widened). Strips rather than whole wide pages: the 16:9 layer is 7 MB where its pages whole would be about 70, and
+reference build, is widened). Strips rather than whole wide pages: the 16:9 layer is 7 MB where its pages whole would be about 70, and
 the middle of a wide page can never be anything but the 4:3 pack's.
 
 **How it is made.** Per page the recipe `tools/hd-recipes/menu-wide.json` says which of four ways (`class`):
@@ -367,15 +371,15 @@ the middle of a wide page can never be anything but the 4:3 pack's.
 - `pad`: as above. `skip`: no wide version (record 17, a 408x406 picture at the frame's top left, which no screen shows).
 
 **What is not regenerable.** The model calls cannot be repeated byte for byte: the models take no seed and change under the
-same name, so asking again gives another picture. The pack's release therefore keeps the masters (the model's own outputs,
-with their SHA-256 in the recipe) as its source, and the recipe keeps everything else: per page the class, the model id as
+same name, so asking again gives another picture. The masters (the model's own outputs, with their SHA-256 in the recipe) are therefore the
+pack's source; they are not distributed: you make your own with `menu-wide.py regenerate` and your own key, and the recipe keeps everything else: per page the class, the model id as
 called, the date, the canvas and the prompt exactly as sent, the variant picked and why, the affine that aligns the master
 (found once, then pinned), and the seam, upscaler, membrane and fingerprint settings. From the masters and the 4:3 pack the
 pack is rebuilt exactly:
 
 ```powershell
-.venv\Scripts\python tools\menu-wide.py build --pack43 i76-hd-menus-i26-4x3-2026.11.23.zip --pack43 i26-hd-work\nitro\tex-menu --masters MASTERS --out i26-hd-work\wide
-.venv\Scripts\python tools\menu-wide.py verify i26-hd-work\wide --pack43 i76-hd-menus-i26-4x3-2026.11.23.zip --pack43 i26-hd-work\nitro\tex-menu
+.venv\Scripts\python tools\menu-wide.py build --pack43 i26-hd-work\menu\tex-menu --pack43 i26-hd-work\nitro\tex-menu --masters MASTERS --out i26-hd-work\wide
+.venv\Scripts\python tools\menu-wide.py verify i26-hd-work\wide --pack43 i26-hd-work\menu\tex-menu --pack43 i26-hd-work\nitro\tex-menu
 ```
 
 (the second `--pack43` is the Nitro pages' folder when they are not inside the first). `verify` composes every wide page as the
@@ -387,9 +391,9 @@ variants beside the masters; it changes nothing else. Point the page's `master` 
 model. The pack's `pack.json` names the 4:3 pack it was made over, and `ATTRIBUTION.txt` the models (the sides carry Google's
 SynthID watermark).
 
-**Install.** Copy `i76-hd-menus-i26-wide-DATE.zip` as it is into the I26 user folder, beside the menu pack (do not extract it):
+**Install.** Copy the `i76-hd-menus-i26-wide-DATE.zip` you built as it is into the I26 user folder, beside the menu pack (do not extract it):
 I26 reads its `tex-menu-wide/` folder in place, or the same folder extracted there. It needs the 4:3 menu pack (the "I26 4:3"
-release, with its Nitro pages for the Nitro Pack's own forms); on its own it does nothing. Uninstall: delete the zip.
+build, with its Nitro pages for the Nitro Pack's own forms); on its own it does nothing. Uninstall: delete the zip.
 
 The older single tools still work on a pack you already have, in place, each keeping the files it replaces
 (`.rules-prev/`, `.flat-prev/`, `.text-base/`) and putting them back with `--restore`: `menu-maps.py SRC`, `menu-rules.py
@@ -433,7 +437,7 @@ batches, and you read the words and approve each one from a contact sheet. Every
    upscale: a model's output, filtered back down, is the original near enough. The measures therefore catch mistakes
    and the sheet decides.
 5. **Review**: `python tools/draft-text-redraws.py sheet BATCH [--prev EARLIER_BATCH]` writes `BATCH/index.html` and `BATCH/sheet-NN.png`. Each
-   card shows the original, the released pack and the redraw, with the words and the measures. Approve, reject or keep
+   card shows the original, the reference build and the redraw, with the words and the measures. Approve, reject or keep
    each one, then save `decisions.json`. For a second round, copy the families to rework into a new batch folder with
    the owner's note and what changed on each (`"owner"` and `"change"` in its `batch.json`); `--prev` then adds the
    earlier round's redraw beside the new one, with that note.
@@ -563,7 +567,7 @@ the pack's `.radar-base/` and starts from those when it runs again, so a second 
 `radar_redraw` (the tool's and the spec's SHA-256, the style, the label set, the scale) and B612 to `text_fonts` in
 `pack.json`, B612's line to `ATTRIBUTION.txt` (in the file's own style), and makes `FILES.sha256` again when the pack has
 one. `--out DIR` writes the 67 files (the 64 and the sweep's three) with the amended `pack.json` and `ATTRIBUTION.txt` into DIR and leaves the pack as it
-was: the way to redraw a pack you already have (yours, or one unzipped from a release) without building it again. A
+was: the way to redraw a pack you already have (yours, or one of your own earlier builds unzipped) without building it again. A
 pack whose `pack.json` names a radar redraw already and that has no `.radar-base/` (a pack the staged files of an earlier
 round were copied into) is refused, since its frames are a redraw; `--base DIR` names a folder holding the upscale's own
 frames (a backup made before installing) to start from.
@@ -594,7 +598,7 @@ stepped frames: at a step's own angle the scope is the stepped frame of that ste
 anti-aliased rim texel. Style A (the graticule under the beam) writes no layers. Older packs have none, and the game keeps
 the stepped frames for them.
 
-**The radar for a pack you already have.** The packs released as 2026.11.23 predate this step. With the export of the
+**The radar for a pack you already have.** Packs built from the 2026.11.23 recipe predate this step. With the export of the
 quick route (or `hd-pack.py`'s work folder) and Python with `numpy scipy pillow etcpak`, in PowerShell:
 
     .venv\Scripts\python tools\radar-redraw.py pack i26-hd-work\export "$env:APPDATA\I26\tex-world-8x" --out radar-8x
@@ -602,9 +606,9 @@ quick route (or `hd-pack.py`'s work folder) and Python with `numpy scipy pillow 
 
 then, with the game closed, copy each folder's files over the pack's: `Copy-Item -Force radar-8x\* "$env:APPDATA\I26\tex-world-8x\"`
 and the same for `radar-4x` (Linux: `cp radar-8x/* ~/.local/share/I26/tex-world-8x/`). Each takes about a minute. Without `--out` the pack is changed
-in place (the frames it had kept in `.radar-base/`). For a release archive: unzip it, run `pack` on the unzipped
+in place (the frames it had kept in `.radar-base/`). For a zipped build: unzip it, run `pack` on the unzipped
 `tex-world-4x` (or `-8x`) in place, which also makes its `FILES.sha256` again, and zip it with `hd-pack.py release`.
-`hd-pack.py verify` against the 2026.11.23 archives lists the 64 radar files as changed by the `radar` step (and the sweep's three as new).
+`hd-pack.py verify` against a 2026.11.23 build lists the 64 radar files as changed by the `radar` step (and the sweep's three as new).
 
 The other commands, for working on the redraw:
 
