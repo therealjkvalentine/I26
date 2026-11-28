@@ -45,7 +45,10 @@ public sealed partial class NetMeleeServer
             if (c.Inventory is { Length: > 0 } json && TripInventory.Load(json, RtParts, Host.Vfs) is { } kept) return kept;
             if (Host.Vfs.TryRead(carFile) is not { } vcf) return null;
             var vfs = Host.Vfs;
-            return TripInventory.FromCar(TripCar.FromVcf(vcf, n => VehicleFactory.EngineCompId(vfs, n)), RtParts, vfs);
+            var made = TripInventory.FromCar(TripCar.FromVcf(vcf, n => VehicleFactory.EngineCompId(vfs, n)), RtParts, vfs);
+            // a new garage: the run's spares in this player's van (docs/remix-missions.md "Spares"), by the run's number and the player's name
+            RemixSpares.Stock(made, Roguetrip?.Run.Number ?? 0, c.Name);
+            return made;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or KeyNotFoundException or ArgumentException or FormatException)
         {
