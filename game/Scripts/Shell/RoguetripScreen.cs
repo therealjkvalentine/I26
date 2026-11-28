@@ -197,7 +197,16 @@ public sealed partial class RoguetripScreen : ShellScreen
             Words = () => [new RoguetripLayout.Box(240, 8, 160, 26), new RoguetripLayout.Box(24, 443, Take.Position.X - 50, 26)],
         };
         Shell.AddLayer(_atlasLayer, underFrame: true);
+        // the experiment: the job's map in marker on brown paper (I76_ROGUE_MARKER=1)
+        if (RoguetripMarkerMap.On)
+        {
+            _markerLayer = new RoguetripMarkerLayer { Data = () => Mood == "choose" ? _marker : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen, Lee = RoguetripMarkerLayer.LoadLee(Shell.Install) };
+            Shell.AddLayerOverFrame(_markerLayer);
+        }
     }
+
+    private RoguetripMarkerLayer? _markerLayer;
+    private (RoguetripMarkerMap.Plan, RoguetripLayout.Box, RoguetripLayout.Box)? _marker;
 
     /// <summary>The road map is the choice's background (the modern look, once it is read): the frame's paper is see-through over it.</summary>
     private bool Backdrop => Mood == "choose" && _atlasShown && !Shell.Faithful;
@@ -209,6 +218,8 @@ public sealed partial class RoguetripScreen : ShellScreen
         _layer = null;
         _atlasLayer?.QueueFree();
         _atlasLayer = null;
+        _markerLayer?.QueueFree();
+        _markerLayer = null;
     }
 
     private RoguetripBackdropLayer? _atlasLayer;
@@ -405,7 +416,10 @@ public sealed partial class RoguetripScreen : ShellScreen
         int bx = R(sb.X), by = R(sb.Y);
         var box = RoguetripLayout.ScrapBox;
         var scrap = new Rect2I(R(box.X) - bx, R(box.Y) - by, R(box.W), R(box.H));
-        if (JobMapAt(offer, (int)sb.W, (int)sb.H) is { } m)
+        _marker = null;
+        if (_markerLayer is not null && MarkerPlan(offer, page) is { } mp)
+            _marker = (mp, box, sb);
+        else if (JobMapAt(offer, (int)sb.W, (int)sb.H) is { } m)
             ArenaSketches.DrawScrap(Frame, _sheet.Pixels, ScrapPaperAt, $"roguetrip-page:{offer.Seed}:{page.Band}", m.Sketch, bx, by, scrap, "", 0, 0, LegendCap, RoguetripMapLayer.Ink,
                 (k, aliased) => JobInk(m.Sketch, m.Marks, k, aliased, RoguetripLayout.JobCap), turn: 0.3f, keep: true);
         else if ((_blank ??= BlankSketch()) is { } blank)
@@ -428,6 +442,20 @@ public sealed partial class RoguetripScreen : ShellScreen
         ArenaSketches.DrawScrap(Frame, _sheet.Pixels, ScrapPaperAt, $"roguetrip-slip:{offer.Seed}:{w}x{h}:{page.Band}", pad, R(sl.X), R(sl.Y), new Rect2I(0, 0, w, h), "", 0, 0, LegendCap,
             RoguetripMapLayer.Ink, (k, aliased) => SlipInk(w, h, rules, k, aliased), turn: 0.15f, keep: true);
         ArenaSketches.ScrapPaper = keepPaper;
+    }
+
+    /// <summary>The experiment's marker map of the offer's job (RoguetripMarkerMap), its corner enlarged into the paper the slip leaves; null when it cannot be drawn.</summary>
+    private RoguetripMarkerMap.Plan? MarkerPlan(RunOffer offer, RoguetripLayout.PagePlan page)
+    {
+        var sb = page.SketchBox;
+        try
+        {
+            if (RoguetripLayout.Sketch(new GameInstall(Shell.Install.Root!), Run.Spec(offer), (int)sb.W, (int)sb.H) is not { } d) return null;
+            var area = RoguetripLayout.PageArea;
+            return RoguetripMarkerMap.Make(d.Sketch, d.Marks, d.Routes, d.Landmarks, (int)sb.W, (int)sb.H, offer.Seed, new RoguetripLayout.Box(area.X - sb.X, area.Y - sb.Y, area.W, area.H),
+                new RoguetripLayout.Box(page.Slip.X - sb.X, page.Slip.Y - sb.Y, page.Slip.W, page.Slip.H), t => _map.Measure(t) * RoguetripLayout.JobScale * 1.15f, RoguetripLayout.JobCell * 1.2f);
+        }
+        catch (Exception ex) when (ex is RemixError or IOException or InvalidDataException) { GD.PrintErr($"roguetrip: the marker map: {ex.Message}"); return null; }
     }
 
     /// <summary>The offer's notes go on the in-game notepad (the modern look, the install's pad art there); else the drawn slip.</summary>

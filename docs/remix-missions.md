@@ -676,6 +676,19 @@ of paper (the rings' insides cleared) so they read over its roads, and the regio
 Until it is ready (being read), and without it or when it cannot be read, the drawn map on the paper sheet shows; the screen draws itself
 again the moment it is ready. Nothing of a map ships: the picture is the player's, in the user folder.
 
+**The job map in marker (an experiment, `I76_ROGUE_MARKER=1`).** The original's trip missions show their map (M) as a sketch in marker
+on a scrap of brown paper held in the hand (zmap6t01..t17): a few roads as strokes, paved ones outlined, dirt ones dashed, a trail
+dotted in red, a star and "(START)", crosses, small squares for buildings, a north arrow, hand lettering. `RoguetripMarkerMap` draws a
+job's map that way from the job's own data, deterministic from its seed: like a briefing sketch it draws the job's corner (its marks,
+its routes and the two nearest landmarks, a margin round them) enlarged up to 3.5 times into the part of the paper the notepad slip
+leaves free; the roads that come near its places (paved ones within 35 % of that drawing's diagonal, others within 18 %, the nearest
+nine), simplified (Douglas-Peucker, 1.2 % of the diagonal) and cut at the drawing's edge, drawn with a slow wobble; the convoy's road dashed in red marker with an arrow at its end; a star at the start, a house at home, an arrow off the paper at
+an exit, a cross at every other mark; up to two landmarks as a few small squares with their name where it fits; a north arrow in a free
+corner; the marks' words laid out afresh at that size by the drawn map's routine (none on another word or a sign, off the strokes where
+they can be), in the notepad's hand (Lee) in red-brown marker. The paper is made
+here (kraft brown, mottled, creased, darker at its torn edges). The modern look only; the drawn map stays the default until the owner
+chooses.
+
 ### Template `ambush`
 
 The owner: "there are some opportunities for us to be the ones ambushing instead of the creepers". The player starts at a place
