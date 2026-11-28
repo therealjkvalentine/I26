@@ -696,10 +696,17 @@ server's `NetMeleeServer.Roguetrip.cs`; the game's `MainNetRoguetrip.cs`, `Rogue
 
 The owner: "Eventually we could try to remix the audio files to say different things", "would prefer to use audio recorded from the
 same game when possible", lines short and mostly nameless. A generated job's radio moments say new lines recombined from the game's
-own recorded dialogue (Taurus, Jade, and Groove where the stock game has the player speak), rebuilt at run time from the player's
+own recorded dialogue (Taurus, and Groove where the stock game has the player speak; Jade's are kept but not said, below), rebuilt at run time from the player's
 install. The splice work (outside the repository) cut and joined the takes and the owner rated them over five rounds; 116 lines are
 in the table (its round-five set): 104 the owner heard and rated good, 11 rebuilt or reworded since from heard pieces but not heard
 whole ("unheard"), 1 okay.
+
+**Who speaks.** The owner: "jade doesn't talk to groove she's dead so it would be taurus and skeeter talking to him". Every
+generated job is Groove's, so Jade's 19 lines stay in the table but are never said (each marked unused, with the moment it was
+placed for), and no text names her; the radio is Taurus's, with Groove's own reports. The approved set has no Skeeter. Three moments
+then have no line of the table: the fight's opening keeps the stock "Pick your shots." (Taurus), the police coming (a tail's start)
+the stock "Uh oh." (Groove), and the two-minute warning is not said (the 45-second one is). `RemixSpeakersTests` holds it, and checks
+every base map's kept library routines (leaving the map, taunts, hit chatter) for a clip of hers: there is none.
 
 **What is in the repository** (`src/I76.Formats/Remix/Voice/lines.json`, embedded; `RemixVoice`): each line's text (ours: the
 sentence we composed, lettered on screen), its voice and rating, the radio moments it may be said at and what must be true of the job
