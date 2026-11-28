@@ -410,6 +410,17 @@ public sealed partial class EscapeMenu : Control
                 else if (m == 9) { Settings.SkipIntro = _snap.SkipIntro; it.Value = Settings.SkipIntro ? 1 : 0; }
             },
         });
+        // Spliced Voices: Roguetrip's spoken lines and briefings (the shell's row): from the next job, as its lines are built when it loads
+        _play.Items.Add(new Item
+        {
+            Flags = Check, Label = PlayOptionsScreen.SplicedVoiceRow, Pair = 39, N = 2,
+            Cb = (it, m) =>
+            {
+                if (m == 6) it.Value = Settings.SplicedVoice ? 1 : 0;
+                else if (m == 8) { Settings.SplicedVoice = it.Value != 0; _snap.SplicedVoice = Settings.SplicedVoice; I76.Game.Assets.RemixVoiceBank.Enabled = Settings.SplicedVoice; }
+                else if (m == 9) { Settings.SplicedVoice = _snap.SplicedVoice; it.Value = Settings.SplicedVoice ? 1 : 0; I76.Game.Assets.RemixVoiceBank.Enabled = Settings.SplicedVoice; }
+            },
+        });
         // every row in the list, its place from 1 in the order added
         int place = 1;
         foreach (var it in _play.Items) { it.Pair = place++; it.Scrolls = true; }

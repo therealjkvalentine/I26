@@ -883,6 +883,12 @@ then have no line of the table: the fight's opening keeps the stock "Pick your s
 the stock "Uh oh." (Groove), and the two-minute warning is not said (the 45-second one is). `RemixSpeakersTests` holds it, and checks
 every base map's kept library routines (leaving the map, taunts, hit chatter) for a clip of hers: there is none.
 
+**Off by default.** Play Options' Spliced Voices (shell.cfg `[port] spliced_voice`, written only when "on"; the Esc menu's Play Options
+has it too) decides whether these lines and the briefings are built and played: off, nothing spliced is rendered and each line is
+lettered only, as when its clip is missing; the stock clips the original plays are untouched. The simulation's timing is the table's
+either way (`SplicedVoiceTests` holds the state hash of a briefed job equal on and off), so co-op machines with different settings stay
+in step; each player's setting is his own, with nothing on the wire.
+
 **What is in the repository** (`src/I76.Formats/Remix/Voice/lines.json`, embedded; `RemixVoice`): each line's text (ours: the
 sentence we composed, lettered on screen), its voice and rating, the radio moments it may be said at and what must be true of the job
 for it (its needs), and its recipe in numbers only: per piece the source clip's stem and game (`i76`, `nitro`), the cut's start and
