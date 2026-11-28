@@ -385,7 +385,15 @@ public sealed class TextSpec
     public List<string> Deaths { get; set; } = [];
     /// <summary>Notes added under the objectives on the notepad: where the places are, in words (the director writes them).</summary>
     public List<string> Notes { get; set; } = [];
+    /// <summary>
+    /// The same notes as labelled lines, for the offer page's notepad (ROGUETRIP's choice: a label and its words, in the order written).
+    /// Presentation only: made with <see cref="Notes"/>, not saved with the job, nothing in the mission reads it.
+    /// </summary>
+    [YamlIgnore] public List<NoteLine> Brief { get; set; } = [];
 }
+
+/// <summary>A labelled line of a job's notes ("Hideout" and "the riverbed just north of the bridge, 1 km south of the start.").</summary>
+public sealed record NoteLine(string Label, string Text);
 
 /// <summary>A radio moment of a generated job, what was true of the job then, and the spoken line chosen (null: none fitted).</summary>
 public sealed record VoiceChoice(string Moment, IReadOnlyCollection<string> Facts, string? Line);

@@ -332,7 +332,8 @@ public static class RemixDirector
                 spec.Radio.Reinforce.Add(Problem);
                 spec.Radio.Win.Add(TookLong);
                 spec.Text.Objectives.AddRange([$"{job}: grab the goods {Crew()} left at the pickup.", $"(hidden)Bring them to {k}, and hurry!", $"(hidden)Don't lead anybody to {k}."]);
-                spec.Text.Notes.AddRange([$"Pickup: {Where(pickup.At, pickup.Called)}.", $"{k}: {homeCalled}."]);
+                Note(spec, "Pickup", $"{Where(pickup.At, pickup.Called)}.");
+                Note(spec, k, $"{homeCalled}.");
                 spec.Text.Deaths.AddRange(["You were killed before you got to the pickup.", $"You were killed bringing the goods to {k}.", $"You were killed with {Crew()} right behind you."]);
                 spec.Text.Failures.AddRange([Deaths0, left, "Too slow. The deal's off."]);
                 break;
@@ -395,7 +396,7 @@ public static class RemixDirector
                 string sc = $"{safe.Called}, {Distance(hide.At, safe.At)} {Compass(hide.At, safe.At)} of {k1}";
                 spec.Text.Objectives.AddRange([$"{job}: {police} and the law are on your tail. Shake them.", $"(hidden)Get to {k1} without leading anybody in.",
                     watched ? $"(hidden){k1}'s being watched. Make for {k2} at {sc}." : $"(hidden)Somebody talked. See off {Crew()} and lie low with {k1}."]);
-                spec.Text.Notes.Add($"{k1}: {Where(hide.At, hide.Called)}.");
+                Note(spec, k1, $"{Where(hide.At, hide.Called)}.");
                 spec.Text.Deaths.AddRange([$"{police} caught up with you.", $"You were killed on the way to {k1}.", watched ? $"You were killed on the way to {k2}." : $"You were killed at {k1}'s."]);
                 spec.Text.Failures.AddRange([Deaths0, left, $"Too slow. {k1} had to clear out.", "You led them right to us."]);
                 break;
@@ -469,7 +470,7 @@ public static class RemixDirector
                 spec.Radio.Win.Add(LastOfThem);
                 string what = LeadCalled[li];
                 spec.Text.Objectives.AddRange([$"{job}: {gang}'s {what} is pulling out. Stop it before it gets away.", "(hidden)Take out its escorts.", $"(hidden)Get back to {backWords}, with nobody on your tail."]);
-                spec.Text.Notes.AddRange([$"The {what}: parked {Distance(start.At, park)} {Compass(start.At, park)} of the start; it runs {toward}, {Distance(park, exit)} off."]);
+                Prose(spec, "Convoy", $"The {what}: parked {Distance(start.At, park)} {Compass(start.At, park)} of the start; it runs {toward}, {Distance(park, exit)} off.");
                 spec.Text.Deaths.AddRange([$"You were killed before you could stop the {what}.", $"{gang}'s escorts got you.", "You were killed on the way back."]);
                 spec.Text.Failures.AddRange([Deaths0, left, "They got away. Too late now."]);
                 break;
@@ -556,7 +557,8 @@ public static class RemixDirector
                 spec.Radio.Reinforce.Add(Bandits);
                 spec.Radio.Win.Add(LastOfThem);
                 spec.Text.Objectives.AddRange([$"{job}: {gang}'s {what} comes along the road below you; it'll pass in about {(passIn < 90 ? "a minute" : $"{(int)Math.Round(passIn / 60.0)} minutes")}. Hit it before it gets through.", "(hidden)Take out its escorts.", $"(hidden)Get away to {awayWords}, with nobody on your tail."]);
-                spec.Text.Notes.AddRange([$"You wait at {start.Called}. The {what} comes from the {Compass(pts[iA], park)}, {Distance(pts[iA], park)} up the road, and runs on {Compass(pts[iA], exit)}.", $"{ka}: {(away is null ? "where you waited" : Where(away.At, away.Called))}."]);
+                Prose(spec, "Start", $"You wait at {start.Called}. The {what} comes from the {Compass(pts[iA], park)}, {Distance(pts[iA], park)} up the road, and runs on {Compass(pts[iA], exit)}.");
+                Note(spec, ka, $"{(away is null ? "where you waited" : Where(away.At, away.Called))}.");
                 spec.Text.Deaths.AddRange([$"You were killed before you could stop the {what}.", $"{gang}'s escorts got you.", "You were killed getting away."]);
                 spec.Text.Failures.AddRange([Deaths0, left, "They got through. The ambush is blown."]);
                 break;
@@ -624,7 +626,8 @@ public static class RemixDirector
                 spec.Radio.Win.Add(Clean);
                 string midWords = $"{Distance(start.At, mid)} {Compass(start.At, mid)} of the start";
                 spec.Text.Objectives.AddRange([$"{job}: see the {what} halfway, {midWords}. {gang} wants it.", $"(hidden)Get the {what} to {route.Called}.", "(hidden)See it in: nobody on its tail."]);
-                spec.Text.Notes.AddRange([$"The {what}: just ahead of you. It drives only while you stay with it.", $"Goal: {Where(goal, route.Called)}."]);
+                Prose(spec, "Escort", $"The {what}: just ahead of you. It drives only while you stay with it.");
+                Note(spec, "Goal", $"{Where(goal, route.Called)}.");
                 spec.Text.Deaths.AddRange([$"You were killed before the {what} got halfway.", $"You were killed with the {what} still on the road.", $"{Crew()} got you at the end of the road."]);
                 spec.Text.Failures.AddRange([Deaths0, left, $"The {what} is wrecked. The job's off."]);
                 break;
@@ -714,7 +717,8 @@ public static class RemixDirector
                 spec.Radio.Reinforce.Add(Bandits);
                 spec.Radio.Win.Add(TookLong);
                 spec.Text.Objectives.AddRange([$"{job}: hit {gang}'s {what}.", $"(hidden)Take out every last one of them.", $"(hidden)Get out to {kr} at {(outNode?.Called ?? "where you started")} before they close the roads."]);
-                spec.Text.Notes.AddRange([$"Target: {Where(tg.At, tg.Called)}.", $"{kr}: {escCalled}; {secs} s once the last one falls."]);
+                Note(spec, "Target", $"{Where(tg.At, tg.Called)}.");
+                Note(spec, kr, $"{escCalled}; {secs} s once the last one falls.");
                 spec.Text.Deaths.AddRange([$"You were killed on the way to {gang}'s {what}.", $"You were killed in the middle of the hit.", "You were killed on the way out."]);
                 spec.Text.Failures.AddRange([Deaths0, left, "Too slow. They closed the roads."]);
                 break;
@@ -769,7 +773,7 @@ public static class RemixDirector
                 spec.Radio.Win.AddRange([LastOfThem, Clean]);
                 string called = cl.Called.Length > 0 ? cl.Called : "the place";
                 spec.Text.Objectives.AddRange([$"{job}: get to {called} before {Crew()} does.", $"Keep {called} standing.", $"Take out every one of {gang}'s raiders."]);
-                spec.Text.Notes.Add($"{char.ToUpperInvariant(called[0])}{called[1..]}: {Distance(start.At, cl.At)} {Compass(start.At, cl.At)} of the start.");
+                Prose(spec, "Defend", $"{char.ToUpperInvariant(called[0])}{called[1..]}: {Distance(start.At, cl.At)} {Compass(start.At, cl.At)} of the start.");
                 spec.Text.Deaths.AddRange([$"You were killed on the way to {called}.", $"You were killed defending {called}.", $"You were killed before the last of {gang}'s raiders fell."]);
                 spec.Text.Failures.AddRange([Deaths0, left, $"Nothing left of {called} to save.", "Too late. The raiders got there first."]);
                 break;
@@ -793,7 +797,7 @@ public static class RemixDirector
             var g = grow.OrderBy(x => x.Count()).ThenBy(x => grow.IndexOf(x)).First();
             g.Add();
         }
-        spec.Text.Notes.Add($"{job}: {map.Base.ToUpperInvariant()}, challenge {Scored() / RemixChallenge.Spanner:0.0} (Back to Spanner 1.0).");
+        Prose(spec, "Rating", $"{job}: {map.Base.ToUpperInvariant()}, challenge {Scored() / RemixChallenge.Spanner:0.0} (Back to Spanner 1.0).");
         // civilian traffic on the map's paved routes in some jobs (docs/remix-missions.md "Civilian traffic"; a stream of its own)
         RemixTraffic.Plan(spec, map, seed);
         spec.Landmarks.AddRange(Landmarks(map, spec));
@@ -1001,6 +1005,20 @@ public static class RemixDirector
         + new SerializerBuilder().WithNamingConvention(UnderscoredNamingConvention.Instance)
             .ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitNull | DefaultValuesHandling.OmitEmptyCollections).DisableAliases()
             .Build().Serialize(spec);
+
+    /// <summary>A note "Label: words." for the notepad, and the same as a labelled line for the offer page (TextSpec.Brief).</summary>
+    public static void Note(RemixSpec spec, string label, string text)
+    {
+        spec.Text.Notes.Add($"{label}: {text}");
+        spec.Text.Brief.Add(new NoteLine(label, text));
+    }
+
+    /// <summary>A note written as a sentence on the notepad, filed under a label on the offer page.</summary>
+    public static void Prose(RemixSpec spec, string label, string text)
+    {
+        spec.Text.Notes.Add(text);
+        spec.Text.Brief.Add(new NoteLine(label, text));
+    }
 
     // ---- words for places ----
 
