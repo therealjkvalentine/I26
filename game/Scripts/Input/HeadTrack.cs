@@ -108,9 +108,9 @@ public sealed class HeadLook
     public const double Timeout = 0.5;
     /// <summary>Seconds of the blend in or out.</summary>
     public const double Ease = 0.15;
-    /// <summary>The sensitivity's steps (the Controls sheet) and default. The full look (the reach) comes at a head turn of reach ÷ sensitivity past the still zone: 180 ÷ 7, about 26°, the earlier layer's full comfortable turn.</summary>
+    /// <summary>The sensitivity's steps (the Controls sheet) and default. The full look (the reach) comes at a head turn of reach ÷ sensitivity past the still zone: 180 ÷ 6, 30° (the owner asked for about 15 % less turn than 7 gave).</summary>
     public static readonly float[] Sensitivities = [1, 1.5f, 2, 2.5f, 3, 4, 5, 6, 7, 8, 10];
-    public const float DefaultSensitivity = 7;
+    public const float DefaultSensitivity = 6;
     /// <summary>Head Track Reach's steps (degrees of view each side at the full head turn) and default: 80 is the pad's free look, 160 the original's rear glance, 180 straight back.</summary>
     public static readonly int[] Reaches = [80, 120, 160, 180];
     public const int DefaultReach = 180;

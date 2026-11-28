@@ -534,7 +534,7 @@ reach 80 and sensitivity 3 is the head tracking of earlier versions, which a sen
 when opentrack stops the view eases back ahead. If the view turns the wrong way, invert that axis in opentrack's Options > Output.
 Analog needs the 3D dash (F1). Both outputs give the same angles: FreeTrack's shared memory (FT_SharedMem) holds radians with yaw
 and pitch the other way round and millimetres, which the game turns back into the UDP output's degrees and centimetres, so a
-profile that turns the view right over UDP does so over FreeTrack too. shell.cfg `[port]`: `head_track` (off / analog / digital), `head_track_sensitivity` (7), `head_track_reach` (180), `head_track_centre`
+profile that turns the view right over UDP does so over FreeTrack too. shell.cfg `[port]`: `head_track` (off / analog / digital), `head_track_sensitivity` (6), `head_track_reach` (180), `head_track_centre`
 (snap),
 `head_track_port` (4242), `head_track_bind` (127.0.0.1; 0.0.0.0 to take a tracker on another machine) and
 `head_track_position` (true moves the eye with your head, up to 10 cm; off) and `head_track_source` (`auto`, the default: the
