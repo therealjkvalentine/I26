@@ -644,14 +644,19 @@ public partial class CombatView : Node3D
         }
     }
 
-    private readonly Dictionary<Weapon, double> _lastGunPuff = [];
-
-    /// <summary>A gun's smoke puff ([port] gun_smoke): at most one every GunSmoke.Puff.Every seconds a gun, at the muzzle.</summary>
-    private void GunPuff(ShotFired s, GunSmoke.Puff gp)
+    /// <summary>
+    /// A gun's smoke ([port] gun_smoke): a puff at the muzzle for every round the shot fired (RoundsOf), from the shot event its sound and
+    /// flash come from; a tick's batched rounds are spaced back by the gun's interval, each older by it and left where the muzzle was then.
+    /// </summary>
+    private void GunPuff(ShotFired s, GunSmoke.Puff gp, int rounds)
     {
-        if (_lastGunPuff.TryGetValue(s.Weapon, out var last) && _t - last < gp.Every) return;
-        _lastGunPuff[s.Weapon] = _t;
-        if (DamageSmoke.GunPuff(s.Muzzle + s.Forward * 0.4f, GunSmoke.Start(s.Shooter.Vel, s.Forward), gp)) _gunStat.Puffs++;
+        float interval = s.Weapon.Def.Rate > 0 ? 1f / s.Weapon.Def.Rate : 0f;
+        var vel = GunSmoke.Start(s.Shooter.Vel, s.Forward);
+        for (int k = 0; k < rounds; k++)
+        {
+            float age = k * interval;
+            if (DamageSmoke.GunPuff(s.Muzzle + s.Forward * 0.4f - s.Shooter.Vel * age, vel, gp, age)) _gunStat.Puffs++;
+        }
     }
 
     /// <summary>
@@ -966,10 +971,14 @@ public partial class CombatView : Node3D
                             _evenFlashes.Add((_t + System.Math.Max(0, s.Lead - (Alpha?.Invoke() ?? 1f) * SimClock.Tick), s, ml));
                         else Animate(ml, s.Muzzle + s.Forward * 0.3f, CarOf?.Invoke(s.Shooter), s.Weapon.MuzzlePos + s.Weapon.MuzzleRot.Forward * 0.3f);
                     }
-                    // [port] gun_smoke: the guns' smoke through the smoke layer, from the cockpit too (GunSmoke)
-                    if (SmokeStats && MuzzleLook(s.Weapon.Def.MuzzleFlash) is not null && s.Weapon.Def.Kind is 1 or 6 or 0x12)
-                    { _gunStat.Shots++; _gunStat.Rounds += RoundsOf(s); if (s.Weapon.Def.Kind == 6) _gunStat.Cannon++; }
-                    if (IsModern && MuzzleLook(s.Weapon.Def.MuzzleFlash) is not null && GunSmoke.For(s.Weapon.Def.Kind, GunSmoke.Now) is { } gp) GunPuff(s, gp);
+                    // [port] gun_smoke: a puff a round through the smoke layer, from the cockpit too (GunSmoke)
+                    if (MuzzleLook(s.Weapon.Def.MuzzleFlash) is not null && s.Weapon.Def.Kind is 1 or 6 or 0x12)
+                    {
+                        var gp = IsModern ? GunSmoke.For(s.Weapon.Def.Kind, GunSmoke.Now) : null;
+                        int nr = gp is not null || SmokeStats ? RoundsOf(s) : 1;
+                        if (SmokeStats) { _gunStat.Shots++; _gunStat.Rounds += nr; if (s.Weapon.Def.Kind == 6) _gunStat.Cannon++; }
+                        if (gp is { } gq) GunPuff(s, gq, nr);
+                    }
                     if (IsModern && !IsDropped(s.Weapon.Def.Kind) && s.Weapon.Def.Class != 5 && G(s.Muzzle).DistanceTo(CameraPos()) < 250)
                         MuzzleLight(s);
                     break;

@@ -611,7 +611,7 @@ public partial class DamageSmoke : Node3D
     }
 
     /// <summary>
-    /// A firing gun's puff (GunSmoke): at <paramref name="at"/> (game axes), leaving with <paramref name="vel"/>, light grey-white,
+    /// A firing gun's puff (GunSmoke), one a round: at <paramref name="at"/> (game axes), leaving with <paramref name="vel"/>, light grey-white,
     /// its size, density and life from <paramref name="g"/>, <paramref name="age"/> s old already (a round fired earlier in the frame). Its life
     /// is Smoke Linger's as every smoke's (SmokeLinger.Factor): within 24 s it grows and fades out with it; past that it hangs on in the haze
     /// (HandOver) and merges with its neighbours. Always made: a full pool gives up its faintest puff (Slot).
