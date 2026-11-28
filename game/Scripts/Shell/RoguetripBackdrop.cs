@@ -33,6 +33,15 @@ public static class RoguetripBackdrop
         return _job.IsCompletedSuccessfully && _job.Result is not null ? RoguetripLayout.AtlasState.Ready : RoguetripLayout.AtlasState.Failed;
     }
 
+    /// <summary>
+    /// Waits a little for the map to be read (a kept fit is a fraction of a second; a first fit from the scan takes longer and is not
+    /// waited for): the screen's first drawing then has it, also under a pop-up that comes up at once (the run menu, the stale run's question).
+    /// </summary>
+    public static void Settle(string dir, int ms)
+    {
+        if (State(dir) == RoguetripLayout.AtlasState.Loading) _job?.Wait(ms);
+    }
+
     public static ImageTexture? Texture(string dir)
     {
         if (State(dir) != RoguetripLayout.AtlasState.Ready) return null;

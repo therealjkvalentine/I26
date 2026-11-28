@@ -353,7 +353,15 @@ public partial class ShellTextLayer : Control
             else if (g.Caption is { } text)
             {
                 var t = g.Label ? ShellGlyphs.Label(text, g.Box.Size.X, g.Box.Size.Y) : ShellGlyphs.Caption(text, g.Box.Size.X, g.Box.Size.Y);
-                if (t is not null) DrawTextureRectRegion(t, dest, Sub(new Rect2(Vector2.Zero, t.GetSize())), ink);
+                if (t is null) continue;
+                // a kept line drawn over in places (a pop-up over the notepad): only the parts left
+                if (g.Parts is { } cparts)
+                {
+                    var k = t.GetSize() / box.Size;
+                    foreach (var p in cparts)
+                        DrawTextureRectRegion(t, new Rect2(off + (Vector2)p.Position * s, (Vector2)p.Size * s), new Rect2(((Vector2)p.Position - box.Position) * k, (Vector2)p.Size * k), ink);
+                }
+                else DrawTextureRectRegion(t, dest, Sub(new Rect2(Vector2.Zero, t.GetSize())), ink);
             }
             else if (g.Font is { } f && ShellGlyphs.For(f) is { } atlas && atlas.Cells.TryGetValue(g.Ch, out var src))
                 DrawTextureRectRegion(atlas.Texture, dest, Sub(src), ink);

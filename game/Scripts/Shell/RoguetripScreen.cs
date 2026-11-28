@@ -178,7 +178,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         if (Run.Phase == "choose") _offers = Run.Offers(RemixNodes.Builtin(), Shell.Install.IsNitro);
         _sel = 0;
         // the modern look: the region's lines and rings at the window's resolution (the 1997 look: the frame's pixels)
-        if (!Shell.Faithful && Mood == "choose") MapLayers();
+        if (!Shell.Faithful && Mood == "choose") { MapLayers(); RoguetripBackdrop.Settle(Dir, 1500); }
         Repaint();
         if (stale) { AskStale(); return; }
         if (Notice is { Length: > 0 } n) Shell.Modal(new NoticePopup { Sprite = 17, Ok = new Rect2I(119, 61, 42, 16), Text = n, Closed = Repaint });
@@ -191,7 +191,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         if (_layer is not null) return;
         _layer = new RoguetripMapLayer
         {
-            Plan = () => Mood == "choose" ? _plan : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen, OnAtlas = () => _atlasShown,
+            Plan = () => Mood == "choose" ? _plan : null, Covered = () => !Backdrop && (Shell.ModalOpen || Shell.OverlayOpen), OnAtlas = () => _atlasShown,
         };
         Shell.AddLayerOverFrame(_layer);
         // the player's road map behind the whole window, the frame's paper see-through over it (RoguetripBackdrop)
@@ -205,7 +205,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         // the experiment: the job's map in marker on brown paper (I76_ROGUE_MARKER=1)
         if (RoguetripMarkerMap.On)
         {
-            _markerLayer = new RoguetripMarkerLayer { Data = () => Mood == "choose" ? _marker : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen, Lee = RoguetripMarkerLayer.LoadLee(Shell.Install) };
+            _markerLayer = new RoguetripMarkerLayer { Data = () => Mood == "choose" ? _marker : null, Covered = () => !Backdrop && (Shell.ModalOpen || Shell.OverlayOpen), Lee = RoguetripMarkerLayer.LoadLee(Shell.Install) };
             Shell.AddLayerOverFrame(_markerLayer);
         }
     }
@@ -216,6 +216,18 @@ public sealed partial class RoguetripScreen : ShellScreen
     /// <summary>The road map is the choice's background (the modern look, once it is read): the frame's paper is see-through over it.</summary>
     private bool Backdrop => Mood == "choose" && _atlasShown && !Shell.Faithful;
     public override bool TransparentFrame => Backdrop;
+    public override bool FrameKeepsDrawn => Backdrop;
+
+    /// <summary>
+    /// Over the road map the region's drawing (and the marker experiment's scrap) go under the see-through frame, so a pop-up covers them
+    /// as it covers the map; on the paper sheet they are over it and hide while a pop-up is up, as before.
+    /// </summary>
+    private void PlaceMapLayers()
+    {
+        if (_layer is not null) Shell.PlaceLayer(_layer, Backdrop);
+        if (_markerLayer is not null) Shell.PlaceLayer(_markerLayer, Backdrop);
+    }
+
     public override void Leave()
     {
         _layer?.QueueFree();
@@ -282,6 +294,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         // the drawn map unless the atlas is ready: absent, still being read (a second or two the first time) or unreadable, it stands alone
         _atlasState = AtlasNow();
         bool atlas = _atlasShown = RoguetripLayout.AtlasShown(_atlasState);
+        PlaceMapLayers();
         // the map fills the sheet; the shown offer's scrap lies over its east side (no word goes under it)
         _plan = RoguetripLayout.Region(reg, RoguetripLayout.View, _offers.Select(o => o.Map).ToList(), _sel, Run.Legs.Select(l => l.Map).ToList(), Run.Map,
             t => _map.Measure(t) * RoguetripLayout.MapScale, RoguetripLayout.MapCell, atlas, _offers.Count > 0 ? RoguetripLayout.ScrapBox : null, _slipOut);
@@ -697,13 +710,13 @@ public sealed partial class RoguetripScreen : ShellScreen
                         var f = l.Big ? _hand : _small;
                         float rs = l.Scale != 1 ? l.Scale : l.Run && Frame.Modern ? RoguetripLayout.RunScale : 1;
                         if (Frame.Modern && handInk >= 0 && rs != 1)
-                            Frame.Caption(new Rect2I(R(l.X), R(l.Y + 1), (int)MathF.Ceiling(f.Measure(l.Text) * rs), (int)MathF.Round(f.Height * rs)), l.Text, l.Label ? labelInk : (byte)handInk);
+                            Frame.Caption(new Rect2I(R(l.X), R(l.Y + 1), (int)MathF.Ceiling(f.Measure(l.Text) * rs), (int)MathF.Round(f.Height * rs)), l.Text, l.Label ? labelInk : (byte)handInk, keep: true);
                         else Frame.Text(f, R(l.X), R(l.Y), l.Text, l.Label ? Solid(f, labelInk) : ShellFrame.OverlayInk);
                     }
                     var (ct, cx, cy) = _page.Count;
                     // ("1 of 3" at the header's size)
                     float cs = _page.Lines.FirstOrDefault(l => l.Run).Scale;
-                    if (Frame.Modern && cs > 0 && cs != 1) Frame.Caption(new Rect2I(R(cx), R(cy + 1), (int)MathF.Ceiling(_small.Measure(ct) * cs), (int)MathF.Round(_small.Height * cs)), ct, labelInk);
+                    if (Frame.Modern && cs > 0 && cs != 1) Frame.Caption(new Rect2I(R(cx), R(cy + 1), (int)MathF.Ceiling(_small.Measure(ct) * cs), (int)MathF.Round(_small.Height * cs)), ct, labelInk, keep: true);
                     else Frame.Text(_small, R(cx), R(cy), ct, Solid(_small, labelInk));
                 }
                 // the help in the sheet's foot, left of the buttons (as round six had it under the sheet)

@@ -713,6 +713,12 @@ of paper (the rings' insides cleared) so they read over its roads, and the regio
 Until it is ready (being read), and without it or when it cannot be read, the drawn map on the paper sheet shows; the screen draws itself
 again the moment it is ready. Nothing of a map ships: the picture is the player's, in the user folder.
 
+**Pop-ups over the road map.** With the map behind the frame, the frame's paper is see-through where it is the sheet's colour; what a
+pop-up draws stays opaque even in those colours (`ShellScreen.FrameKeepsDrawn`; a run menu showed the map through its paper), and the
+region's drawing and the marker experiment's scrap go under the frame (`Shell.PlaceLayer`), so a pop-up covers them as it covers the map
+instead of their hiding while it is up. The notepad's smaller lines are kept where a pop-up covers part of one (drawn in what is left of
+it, as the scrap is), not dropped whole.
+
 **The job map in marker (an experiment, `I76_ROGUE_MARKER=1`).** The original's trip missions show their map (M) as a sketch in marker
 on a scrap of brown paper held in the hand (zmap6t01..t17): a few roads as strokes, paved ones outlined, dirt ones dashed, a trail
 dotted in red, a star and "(START)", crosses, small squares for buildings, a north arrow, hand lettering. `RoguetripMarkerMap` draws a

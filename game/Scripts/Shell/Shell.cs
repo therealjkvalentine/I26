@@ -731,6 +731,15 @@ public partial class Shell : CanvasLayer
     }
 
     /// <summary>A layer over the frame but under the text drawn at the window's resolution (the modern look's labels stay on top of it).</summary>
+    /// <summary>A screen's layer moved under the frame or back over it (a layer drawn where the frame is see-through goes under it, so pop-ups cover it).</summary>
+    public void PlaceLayer(Control c, bool underFrame)
+    {
+        if (c.GetParent() != this) return;
+        int view = _view.GetIndex(), at = c.GetIndex();
+        if (underFrame && at > view) MoveChild(c, view);
+        else if (!underFrame && at < view) MoveChild(c, _view.GetIndex() + 1);
+    }
+
     public void AddLayerOverFrame(Control c)
     {
         AddChild(c);
@@ -1056,6 +1065,7 @@ public partial class Shell : CanvasLayer
         // a screen over a 3D view of its own (the garage): the frame is see-through where it is still the background, and opaque where the screen says
         bool seeThrough = _screen is { TransparentFrame: true };
         Frame.Transparent = Upscaled || seeThrough;
+        Frame.KeepDrawn = seeThrough && _screen!.FrameKeepsDrawn;
         Frame.Keep = seeThrough ? _screen!.FrameKeep : Kept(Frame.Record, Frame.Native);
         TrackTip(delta);
         if (Frame.Present() is { } img)
@@ -1101,6 +1111,8 @@ public abstract class ShellScreen
     public virtual void Leave() { }
     /// <summary>The screen has a 3D view under the frame (<see cref="Shell.AddLayer"/>): the frame shows through wherever it is still the background, except where <see cref="FrameKeep"/> says it is not.</summary>
     public virtual bool TransparentFrame => false;
+    /// <summary>With <see cref="TransparentFrame"/>: what the screen and its pop-ups draw stays opaque, even in the background's colours (ShellFrame.KeepDrawn).</summary>
+    public virtual bool FrameKeepsDrawn => false;
     /// <summary>F12 switches the look on this screen (<see cref="Shell.SwitchLook"/>), which then has to redraw its own layers in <see cref="LookChanged"/>.</summary>
     public virtual bool SwitchesLook => false;
     public virtual void LookChanged() { }
