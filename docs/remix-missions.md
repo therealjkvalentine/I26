@@ -1142,3 +1142,50 @@ gear (fitted parts only) is unchanged, so the roster is not.
 
 No wire change. Not seen in the game: the garage after a won first job was not reached in a capture. The stock is tested headless
 (40 runs: 2-4 parts, never every fitted part, 8 or more different stocks).
+
+## Briefings
+
+The owner: "let's please splice audio mission briefing to play over the radio from taurus and skeeter. if you need audio of them
+saying specific things they haven't said yet, lmk i can create some more for you". Builder v15 (13 and 14 are other lanes').
+
+**What a briefing says.** Each generated job opens with a spoken briefing over the radio, in the order the notes give it: an opener,
+the job ("Don't let that truck get away.", "You got creepers on your tail.", "Stay with the van."), where its place is ("It's north
+of here.") and how far ("It's not far.", "About a mile."), what to watch for ("Watch for civilians."), the clock ("You better
+hurry."), the way out, and a sign-off ("Over."). Taurus gives the job; the way out is said by whoever waits there: Taurus ("I'll be
+waiting west of here.", "Then get on back."), or Skeeter himself ("I'm south of your 20. I'll wait for you to get here. Over and
+out."), or Taurus for him ("Skeeter's waiting north of here.") where Skeeter has no phrase for it. Nobody else speaks (Jade is
+dead by Groove's time).
+
+**From the job's own notes** (`RemixBrief.FactsOf`): the template, the target (van, milk truck, bus), the law on a tail, civilians,
+a clock, the place's compass word and distance ("900 m east of the start"), the convoy's approach ("comes from the northwest"), and
+who waits at the way out and where ("Skeeter: ..., 1 km southeast of the start", "where you started"). A diagonal is said as either
+of its halves (within 45 degrees). So a briefing says nothing the notes do not; `RemixBriefTests` holds every compass word said to
+the notes' word for that place over 300 rolled jobs.
+
+**The phrases** (`src/I76.Formats/Remix/Voice/brief.json`, embedded; `tools/remix-brief-table.py` writes it from the splice work's
+briefings outside the repository): our text, the speaker, the grammar's slot and key, a rating, and a numbers-only recipe as the
+spoken lines have (or the id of the spoken line in `lines.json` it is). Built with the same splice pipeline at the same bar: one
+recording session a phrase, the owner's kept and great takes first, no emotional or styled take where a plain one exists, at most
+three joins. No audio, no transcript of an original line.
+
+**Which are said.** Only phrases rated good: today the five phrases that are four lines the owner already rated good (Taurus's "Take out that
+truck.", "Don't let them get away.", "Watch for civilians.", "You better hurry."); the rest wait for the owner's ratings (the review
+page's `briefing-ratings.json`, passed to `tools/remix-brief-table.py`, which writes them into the table). A job whose job sentence no
+good phrase says gets no briefing (its notes, objectives and lettered radio are as before); a phrase that is a line the job says at
+another moment is left out (no line twice). `I76_ROGUE_BRIEF_ALL=1` lets every phrase not rated bad be said, to hear them in a job
+(a dev hook: it changes the rolled jobs' radio, so every machine of a co-op game must have the same).
+
+**A transmission is a spoken line.** A run of one speaker's phrases is one transmission, named by its voice and phrases
+(`rxbt@45_32_72_7_62`: the '@' keeps the name whole in the CB queue, no '.' for the script's sound key). Its recipe is made from the
+table as the job loads: each phrase's pieces laid after the last one's speech a sentence's pause later (0.42 s, Taurus's own median),
+the phrase's level folded in, the whole limited at its peak as a line is, and one CB treatment with its squelch bursts (seeded by the
+name). The transmissions go first in the start's radio, so they play as the job opens, as the start's stock lines did, before them:
+the CB queue, the ducking, the lettering ("Taurus: ..."), co-op (every machine rolls the same job, builds the same names, and letters
+them as the host's radio starts them: no wire change) and the text-only fallback (a missing or differing clip) are the spoken lines'.
+The simulation sees a transmission's length from the table's numbers only (`RemixVoice.Seconds`), so the opening's narration and
+an ambush convoy's timing follow it. The radio has no skip in the original or the port; a briefing is not skippable either.
+
+**Coverage** (300 rolled jobs; complete: the job, where its place is and the way out): with the phrases rated good today none is
+complete (70 jobs get part of one: "Take out that truck."); with every phrase built once the owner approves them, about 180 with the
+Nitro Pack and 170 from the base game alone; the splice work's wish list (lines the owner could generate: "east" and "south" for
+Taurus, "Lose them.", "Wait here.", "About a mile.", Skeeter's "east" and "north", ...) completes all 300 with its top ten.

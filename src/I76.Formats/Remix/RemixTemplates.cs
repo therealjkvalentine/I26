@@ -310,6 +310,7 @@ public static class RemixTemplates
         // a clip is a sound file's stem, or a cut of one: STEM@START-END, in milliseconds (docs/remix-missions.md "The radio")
         foreach (var clip in clips)
         {
+            if (RemixBrief.Composite(clip) is not null && clip.Length <= 34) continue;   // a briefing's transmission (RemixBrief.Name)
             var stem = Audio.SoundFiles.Cut(clip) is { } cut ? cut.Stem : clip;
             if (clip.Length is 0 or > 34 || stem.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch != '_') || (stem != clip && Audio.SoundFiles.Cut(clip) is null))
                 throw new RemixError($"radio clip '{clip}': a sound file's stem, or STEM@START-END in milliseconds");

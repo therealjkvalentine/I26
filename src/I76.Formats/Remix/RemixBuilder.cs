@@ -41,7 +41,7 @@ public sealed record RemixOutput(string Stem, byte[] Mission, string Text, strin
 public static class RemixBuilder
 {
     /// <summary>The generator's version, in the stamp: a build by another version is made again.</summary>
-    public const int Version = 12;   // 7: the rosters near the player's car and the salvage; 8: the boundaries' margins and the spacing; 9: civilian traffic; 10: the 380 routes of T01, T07, T11 retraced (traffic there); 11: nobody dead on the radio (the lines placed changed); 12: traffic on the maps' own paved roads, Skeeter and Taurus at the friendly places, dead ends dressed, raid trucks pull out, starts 500 m from the enemy, spares (docs/remix-missions.md): run numbers roll other jobs
+    public const int Version = 15;   // 7: the rosters near the player's car and the salvage; 8: the boundaries' margins and the spacing; 9: civilian traffic; 10: the 380 routes of T01, T07, T11 retraced (traffic there); 11: nobody dead on the radio (the lines placed changed); 12: traffic on the maps' own paved roads, Skeeter and Taurus at the friendly places, dead ends dressed, raid trucks pull out, starts 500 m from the enemy, spares; 15 (13 and 14 taken by other lanes): the opening's spoken briefing (docs/remix-missions.md): run numbers roll other jobs
     /// <summary>The stock library's routines lead every mission's code: Interstate '76's 15, the Nitro Pack's 28 (docs/mission-scripts.md).</summary>
     public const int LibraryRoutines = 15, NitroLibraryRoutines = 28;
     public const string PathPrefix = "rx_";
