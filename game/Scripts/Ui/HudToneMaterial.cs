@@ -32,4 +32,23 @@ public static class HudToneMaterial
         RenderingServer.GlobalShaderParameterSet("i76_hud_tone", _texture);
         RenderingServer.GlobalShaderParameterSet("i76_hud_tone_on", true);
     }
+
+    private static ImageTexture? _glassTexture;
+    private static float[]? _glass;
+
+    /// <summary>The mirrors' glass's undoing of the view's display (HudTone.Undo), as the global i76_mirror_tone (unchanged: nothing).</summary>
+    public static void SetGlass(float[] undo)
+    {
+        if (_glass is not null && _glass.AsSpan().SequenceEqual(undo)) return;
+        _glass = (float[])undo.Clone();
+        var img = Image.CreateEmpty(undo.Length, 1, false, Image.Format.Rf);
+        for (int i = 0; i < undo.Length; i++) img.SetPixel(i, 0, new Color(undo[i], 0, 0));
+        if (_glassTexture is null) _glassTexture = ImageTexture.CreateFromImage(img);
+        else _glassTexture.Update(img);
+        RenderingServer.GlobalShaderParameterSet("i76_mirror_tone", _glassTexture);
+        RenderingServer.GlobalShaderParameterSet("i76_mirror_tone_on", true);
+    }
+
+    /// <summary>The table in use for the glass, or null before the first.</summary>
+    public static float[]? Glass => _glass;
 }

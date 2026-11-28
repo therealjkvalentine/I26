@@ -2063,6 +2063,11 @@ public partial class Cockpit : Node
     private static readonly bool MirrorEveryFrame = System.Environment.GetEnvironmentVariable("I76_MIRROR_RATE") == "1";
     private static readonly bool MirrorWorldEnv = System.Environment.GetEnvironmentVariable("I76_MIRROR_SSAO") == "1";
     private static readonly bool MirrorFog = System.Environment.GetEnvironmentVariable("I76_MIRROR_FOG") != "0";
+    /// <summary>I76_MIRROR_DUMP=PATH@N: the rear mirror's render saved as drawn (before the glass shows it), at the mirror's Nth frame.</summary>
+    private static readonly (string Path, long Frame)? MirrorDump = System.Environment.GetEnvironmentVariable("I76_MIRROR_DUMP") is { } mdv && mdv.LastIndexOf('@') is int at and > 0
+        && long.TryParse(mdv[(at + 1)..], out long mdf) ? (mdv[..at], mdf) : null;
+    private bool _mirrorDumped;
+    private long _mirrorCalls;
     private Godot.Environment? _mirrorEnv, _mirrorEnvSource;
     private int _mirrorSync;
 
@@ -2100,6 +2105,7 @@ public partial class Cockpit : Node
                 : MirrorRateRow.Draws(!_faithful && MirrorEveryFrame ? MirrorRate.Full : rate, _mirrorTick) || rearBack ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Disabled;
         OwnCamerasFrame(_mirrorTick, rate);
         Warp();
+        if (MirrorDump is { } md && !_mirrorDumped && ++_mirrorCalls >= md.Frame) { _mirrorDumped = true; _mirrorView.GetTexture().GetImage().SavePng(md.Path); }
         // the world's environment as it is now, about twice a second (the lighting calibration's solve ends after the mirror is made)
         if (_mirrorEnv is not null && _mirrorEnvSource is not null && _mirrorCam.Environment == _mirrorEnv && ++_mirrorSync % 30 == 0)
             SyncMirrorEnvironment(_mirrorEnvSource, _mirrorEnv);

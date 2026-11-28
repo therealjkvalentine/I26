@@ -226,6 +226,14 @@ i76_hud_tone_on={
 "type": "bool",
 "value": false
 }
+i76_mirror_tone={
+"type": "sampler2D",
+"value": ""
+}
+i76_mirror_tone_on={
+"type": "bool",
+"value": false
+}
 i76_retro_count={
 "type": "int",
 "value": 0
