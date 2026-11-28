@@ -408,8 +408,43 @@ public sealed class ShellFrame
     public void Fill(int x, int y, int w, int h, byte index)
     {
         Clip(ref x, ref y, ref w, ref h);
-        for (int r = 0; r < h; r++) { int at = (y + r) * W + x; Take(at, w); Unhide(at, w); Array.Fill(_work, index, at, w); }
+        for (int r = 0; r < h; r++) { int at = (y + r) * W + x; Take(at, w); Unhide(at, w); Array.Fill(_work, index, at, w); Array.Fill(_written, _seq, at, w); }
         _dirty = true;
+    }
+
+    // the text layer's sequence number current when each pixel was last drawn into (Put, Fill): a picture set down before that
+    // pixel was drawn over is not drawn there (a pop-up blitted over a scrap shows over it, however little of the scrap it covers)
+    private readonly long[] _written = new long[W * H];
+
+    /// <summary>
+    /// The parts of a picture still to be drawn: its box less every pixel drawn into the frame since it was set down (a pop-up's,
+    /// its shadow's), as rectangles (rows of the same runs merged). Words set over it later do not cut it: they are drawn over it.
+    /// Restoring the background under it does not cut it either (as before: a restore only takes the pixels from it).
+    /// </summary>
+    private List<Rect2I>? Parts(HdGlyph g)
+    {
+        var box = g.Box.Intersection(new Rect2I(0, 0, W, H));
+        var o = new List<Rect2I>();
+        var open = new List<(int X0, int X1, int Y0)>();
+        bool cut = false;
+        var runs = new List<(int, int)>();
+        for (int y = box.Position.Y; y <= box.End.Y; y++)
+        {
+            runs.Clear();
+            if (y < box.End.Y)
+                for (int x = box.Position.X; x < box.End.X;)
+                {
+                    if (_written[y * W + x] >= g.Seq) { cut = true; x++; continue; }
+                    int x0 = x;
+                    while (x < box.End.X && _written[y * W + x] < g.Seq) x++;
+                    runs.Add((x0, x));
+                }
+            // a run the same as the row above's carries on down; the others close
+            for (int k = open.Count - 1; k >= 0; k--)
+                if (!runs.Contains((open[k].X0, open[k].X1))) { o.Add(new Rect2I(open[k].X0, open[k].Y0, open[k].X1 - open[k].X0, y - open[k].Y0)); open.RemoveAt(k); }
+            foreach (var (a, b) in runs) if (!open.Any(r => r.X0 == a && r.X1 == b)) open.Add((a, b, y));
+        }
+        return cut ? o : null;
     }
 
     // ---- the modern look's text ----------------------------------------------------------------
@@ -436,6 +471,8 @@ public sealed class ShellFrame
         public int Cells, Live;
         /// <summary>The part of the box still the glyph's: the bounds of the pixels it has left (a pop-up over half a word cuts its glyphs).</summary>
         public Rect2I Shown;
+        /// <summary>A picture drawn over in places since it was set down (a pop-up over a scrap): the parts of its box still its own; null: all of <see cref="Shown"/>.</summary>
+        public List<Rect2I>? Parts;
         internal int Id;
         /// <summary>When it was set down: the text layer draws in that order (a reused slot must not put a later picture under an earlier one).</summary>
         internal long Seq;
@@ -460,6 +497,9 @@ public sealed class ShellFrame
             foreach (var g in _glyphs.Where(g => g is { Visible: true }).OrderBy(g => g!.Seq))
             {
                 g!.Shown = g.Live == g.Cells ? g.Box : Owned(g);
+                // a picture keeps its whole box under words set over it, but never shows over what was drawn over it since
+                g.Parts = (g.Picture is not null || g.Keep) && g.Live < g.Cells ? Parts(g) : null;
+                if (g.Parts is not null) g.Shown = g.Box;
                 yield return g;
             }
         }
@@ -566,6 +606,7 @@ public sealed class ShellFrame
 
     private void Put(int i, byte v)
     {
+        _written[i] = _seq;
         if (_owner[i] != 0) Take(i, 1);
         if (_hideOwner[i] != 0) Unhide(i, 1);
         _work[i] = v;
