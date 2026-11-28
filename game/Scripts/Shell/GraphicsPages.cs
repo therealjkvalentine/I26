@@ -8,6 +8,8 @@ public enum GraphicsRow
     Look1997, PaletteGrade, CrashBlur, WorldTextures, CarTextures, Vegetation, AmbientOcclusion, MirrorRate, HoodGloss,
     RenderScale, ShowFps, Renderer, Garage3D, MenuWidth, Haze, Glow, Reflections, SmokeLighting, HeatShimmer, TerrainShadows, MirrorHaze,
     RadarSweep, SmokeLinger, HeatStrength, RoadDetail, MirrorAa, Lighting,
+    /// <summary>The modern look's smoke from the guns ([port] gun_smoke) and where the player's own damage smoke starts in the cockpit ([port] own_smoke).</summary>
+    GunSmoke, OwnSmoke,
     /// <summary>Upstream's rows: the modern look's motion blur ([port] motion_blur) and its clouds ([port] clouds, Flat or Volumetric).</summary>
     MotionBlur, Clouds,
     /// <summary>The preset over the costly rows (QualityPreset): nothing of its own, read back from the rows.</summary>
@@ -43,8 +45,8 @@ public static class GraphicsPages
         [GraphicsRow.Look1997, GraphicsRow.Quality],
         [GraphicsRow.Resolution, GraphicsRow.MonitorBrightness, GraphicsRow.AntiAliasing, GraphicsRow.RenderScale, GraphicsRow.VSync, GraphicsRow.MaxFps, GraphicsRow.ShowFps, GraphicsRow.Renderer, GraphicsRow.MenuWidth],
         [GraphicsRow.VisibilityRange, GraphicsRow.TerrainDetail, GraphicsRow.ShadowDetail, GraphicsRow.TerrainShadows, GraphicsRow.RoadDetail, GraphicsRow.WorldTextures, GraphicsRow.Vegetation, GraphicsRow.AmbientOcclusion, GraphicsRow.Reflections, GraphicsRow.Haze],
-        [GraphicsRow.FieldOfView, GraphicsRow.ExtInstruments, GraphicsRow.Mirrors, GraphicsRow.MirrorRate, GraphicsRow.MirrorHaze, GraphicsRow.MirrorAa, GraphicsRow.RadarSweep, GraphicsRow.CarTextures, GraphicsRow.HoodGloss, GraphicsRow.Garage3D],
-        [GraphicsRow.Lighting, GraphicsRow.Clouds, GraphicsRow.PaletteGrade, GraphicsRow.CrashBlur, GraphicsRow.MotionBlur, GraphicsRow.Glow, GraphicsRow.SmokeLinger, GraphicsRow.SmokeLighting, GraphicsRow.HeatShimmer, GraphicsRow.HeatStrength],
+        [GraphicsRow.FieldOfView, GraphicsRow.ExtInstruments, GraphicsRow.Mirrors, GraphicsRow.MirrorRate, GraphicsRow.MirrorHaze, GraphicsRow.MirrorAa, GraphicsRow.RadarSweep, GraphicsRow.OwnSmoke, GraphicsRow.CarTextures, GraphicsRow.HoodGloss, GraphicsRow.Garage3D],
+        [GraphicsRow.Lighting, GraphicsRow.Clouds, GraphicsRow.PaletteGrade, GraphicsRow.CrashBlur, GraphicsRow.MotionBlur, GraphicsRow.Glow, GraphicsRow.SmokeLinger, GraphicsRow.GunSmoke, GraphicsRow.SmokeLighting, GraphicsRow.HeatShimmer, GraphicsRow.HeatStrength],
     ];
 
     /// <summary>
@@ -185,6 +187,8 @@ public static class GraphicsPages
             case GraphicsRow.MenuWidth: t.MenuWide = f.MenuWide; break;
             case GraphicsRow.SmokeLighting: t.SmokeLighting = f.SmokeLighting; break;
             case GraphicsRow.SmokeLinger: t.SmokeSeconds = f.SmokeSeconds; break;
+            case GraphicsRow.GunSmoke: t.GunSmoke = f.GunSmoke; break;
+            case GraphicsRow.OwnSmoke: t.OwnSmokeEngine = f.OwnSmokeEngine; break;
             case GraphicsRow.HeatShimmer: t.HeatShimmer = f.HeatShimmer; break;
             case GraphicsRow.HeatStrength: t.HeatStrength = f.HeatStrength; break;
             case GraphicsRow.TerrainShadows: t.TerrainShadows = f.TerrainShadows; break;

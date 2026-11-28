@@ -44,9 +44,15 @@ public class OwnSmokeTests
     }
 
     [Fact]
-    public void TheDevPanelOffersBothAndAppliesThemLive()
+    public void TheRowAndThePanelOfferBothAndApplyThemLive()
     {
-        var row = Assert.Single(I76.Game.Ui.DevSettings.All, e => e.Key == "own_smoke");
+        Assert.Equal(I76.Game.Shell.GraphicsPages.CarCockpit, I76.Game.Shell.GraphicsPages.PageOf(I76.Game.Shell.GraphicsRow.OwnSmoke));
+        var st = new ShellSettings();
+        Assert.Equal("Hood" + ShellSettings.PortMark, I76.Game.Shell.OwnSmokeRow.Names[I76.Game.Shell.OwnSmokeRow.Index(st)]);
+        I76.Game.Shell.OwnSmokeRow.Step(st);
+        Assert.True(st.OwnSmokeEngine);
+        foreach (bool look1997 in new[] { false, true }) Assert.NotEmpty(I76.Game.Shell.GraphicsHelp.Text(I76.Game.Shell.GraphicsRow.OwnSmoke, look1997));
+        var row = Assert.Single(I76.Game.Ui.DevSettings.WithRow, e => e.Key == "own_smoke");
         Assert.Equal(I76.Game.Ui.DevWhen.Live, row.When);
         var s = new ShellSettings();
         Assert.Equal(0, row.Get(s));

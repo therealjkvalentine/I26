@@ -204,19 +204,15 @@ public static class DevSettings
             s => { I76.Game.Sim.DashLight.Percent = s.DashLight; I76.Game.Sim.DashLight.Refresh(); }),
         new("headlamp_throw", HeadlampThrowNames, s => Nearest(HeadlampThrowSteps, s.HeadlampThrow), (s, v) => s.HeadlampThrow = HeadlampThrowSteps[v], DevWhen.Live,
             s => I76.Game.Sim.HeadlampThrow.Percent = s.HeadlampThrow),
-        new("gun_smoke", ["off", "light" + M, "heavy" + M], s => (int)s.GunSmoke, (s, v) => s.GunSmoke = (I76.Game.Sim.GunSmoke.Level)v, DevWhen.Live,
-            s => I76.Game.Sim.GunSmoke.Setting = s.GunSmoke),
         new("thrown_light", ["original", "bright" + M], s => s.ThrownLightBright ? 1 : 0, (s, v) => s.ThrownLightBright = v != 0, DevWhen.Live,
             s => I76.Game.Sim.ThrownLight.Bright = s.ThrownLightBright),
         new("muzzle_reach", MuzzleReachNames, s => Nearest(MuzzleReachSteps, s.MuzzleReach), (s, v) => s.MuzzleReach = MuzzleReachSteps[v], DevWhen.Live,
             s => I76.Game.Sim.MuzzleReach.Percent = s.MuzzleReach),
         // the haze's fresh smoke (SmokeStart): live, so the start can be tuned while a wreck burns; the unmarked value is the one before the keys
-        // (Smoke Linger is Graphic Detail's row)
+        // (Smoke Linger, Gun Smoke and Own Smoke are Graphic Detail's rows)
         StartStep("smoke_start_dark", SmokeStartDarkSteps, SmokeStart.BeforeDark, s => s.SmokeStartDark, (s, v) => s.SmokeStartDark = v),
         StartStep("smoke_start_density", SmokeStartDensitySteps, SmokeStart.BeforeDensity, s => s.SmokeStartDensity, (s, v) => s.SmokeStartDensity = v),
         StartStep("smoke_start_width", SmokeStartWidthSteps, SmokeStart.BeforeWidth, s => s.SmokeStartWidth, (s, v) => s.SmokeStartWidth = v),
-        new("own_smoke", [OwnSmoke.Any, OwnSmoke.Engine + M], s => s.OwnSmokeEngine ? 1 : 0, (s, v) => s.OwnSmokeEngine = v != 0, DevWhen.Live,
-            s => OwnSmoke.EngineOnly = s.OwnSmokeEngine),
         new("rumble", ["original", "enhanced" + M], s => s.RumbleMode == I76.Formats.Input.RumbleMode.Enhanced ? 1 : 0,
             (s, v) => s.RumbleMode = v != 0 ? I76.Formats.Input.RumbleMode.Enhanced : I76.Formats.Input.RumbleMode.Original, DevWhen.Live,
             s => ForceFeedback.Mode = s.RumbleMode),
@@ -271,9 +267,13 @@ public static class DevSettings
         new("hood_gloss", [.. Enumerable.Range(I76.Sim.Views.PaintFinish.Min, I76.Sim.Views.PaintFinish.Max + 1).Select(v => v == I76.Sim.Views.PaintFinish.Original ? $"{v}" : $"{v}{M}")],
             s => I76.Sim.Views.PaintFinish.Clamp(s.HoodGloss), (s, v) => s.HoodGloss = v, DevWhen.Live,
             s => I76.Game.Assets.MaterialLibrary.ApplyHoodGloss(s.HoodGloss), Slider: true),
-        // Graphic Detail's Smoke Linger (Effects), live
+        // Graphic Detail's smoke rows (Effects: Smoke Linger, Gun Smoke; Car & Cockpit: Own Smoke), live
         new("smoke_hang", [.. I76.Game.Sim.SmokeLinger.Steps.Select(v => $"{v}{M}")], s => I76.Game.Sim.SmokeLinger.Nearest(s.SmokeSeconds),
             (s, v) => s.SmokeSeconds = I76.Game.Sim.SmokeLinger.Steps[v], DevWhen.Live, s => I76.Game.Sim.SmokeLinger.Seconds = s.SmokeSeconds),
+        new("gun_smoke", ["off", "light" + M, "heavy" + M], s => (int)s.GunSmoke, (s, v) => s.GunSmoke = (I76.Game.Sim.GunSmoke.Level)v, DevWhen.Live,
+            s => I76.Game.Sim.GunSmoke.Setting = s.GunSmoke),
+        new("own_smoke", [OwnSmoke.Any + M, OwnSmoke.Engine + M], s => s.OwnSmokeEngine ? 1 : 0, (s, v) => s.OwnSmokeEngine = v != 0, DevWhen.Live,
+            s => OwnSmoke.EngineOnly = s.OwnSmokeEngine),
     ];
 
     /// <summary>

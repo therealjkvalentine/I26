@@ -99,6 +99,12 @@ public static class GraphicsHelp
         GraphicsRow.SmokeLinger => look1997
             ? "Smoke linger (smoke duration): how long the modern look's smoke hangs in the air. The 1997 look's puffs are the original's."
             : "Smoke linger (smoke duration): how long all smoke hangs in the air: damaged cars, burning wrecks, rocket and mortar trails, explosions and gunfire. Up to 24 s each puff grows and fades out within that time; longer, the smoke starts dense and dark, then slowly widens and thins to a faint haze that drifts with the wind and is gone after about the time shown. 5 min (the most) by default. Overlapping smoke adds up, so a heavy column is near black at its fire. In a long fight the oldest, faintest haze thins out first. Applies at once to new smoke.",
+        GraphicsRow.GunSmoke => look1997
+            ? "Gun smoke: the modern look's smoke from the guns. The 1997 look draws the original's muzzle flash only."
+            : "Gun smoke: a puff of whitish smoke for every round fired by any car's machine guns, cannons and the driver's pistols, in step with the shots, hanging as long as Smoke Linger says. Heavy (the default) is denser and larger than Light; Off leaves a faint whiff at the muzzle only. The original has no gun smoke. Applies at once.",
+        GraphicsRow.OwnSmoke => look1997
+            ? "Own smoke: where your damage smoke starts in the modern look's cockpit view. The 1997 look draws the original's."
+            : "Own smoke: where your own car's damage smoke starts, seen from the driver's seat. Hood (the default) from the engine bay, so it rises in front of the windscreen whatever is damaged; Engine Hit only while the engine is damaged, otherwise from behind the car, where the original starts it and the mirrors show it. Other cars and the chase view are unchanged. Applies at once.",
         GraphicsRow.HeatShimmer => look1997
             ? "Heat shimmer: the modern look's wobbling air over fires and hot roads. Not drawn in the 1997 look."
             : "Heat shimmer: the air wobbles over fires, burning wrecks and flame streams. Fires + Road adds, on hot days only, a shimmer far down the road (from 200 m) on ground that runs nearly flat to your view, strongest on asphalt, and the asphalt's mirage, faded toward the sky's colour; Shimmer Strength sets how strong. The 1997 game has none. About 0.1 ms a frame while something shimmers (3440x1440, 8x, 200 %, an RTX 5090), none when Off. Applies at once.",
@@ -138,8 +144,8 @@ public static class GraphicsHelp
         "",
         "Display: the screen resolution and monitor brightness, anti-aliasing, render scale, VSync and the frame rate limit, the frame counter, the renderer and the menus' width.",
         "World: how far you see, the terrain's detail, the shadows (the cars' and the terrain's), the world's textures, plants, ambient occlusion, reflections and haze.",
-        "Car & Cockpit: the field of view, the external instruments, the mirrors (which, how often drawn, their haze), the car and dash textures, the paint's gloss and the 3D garage.",
-        "Effects: the modern look's palette grade, crash blur, glow, smoke linger, smoke lighting and heat shimmer.",
+        "Car & Cockpit: the field of view, the external instruments, the mirrors (which, how often drawn, their haze), where your own smoke starts, the car and dash textures, the paint's gloss and the 3D garage.",
+        "Effects: the modern look's palette grade, crash blur, glow, smoke linger, gun smoke, smoke lighting and heat shimmer.",
     ];
     public static string Entry(int page) => Entries[page];
 

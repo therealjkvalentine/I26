@@ -790,9 +790,15 @@ public sealed class GraphicsScreen : ScrollingOverlayScreen
             case GraphicsRow.SmokeLighting:
                 Row(r, line, SmokeLightingRow.Label, () => SmokeLightingRow.Names[SmokeLightingRow.Index(st)], () => SmokeLightingRow.Step(st));
                 break;
-            // [port] smoke_hang (SmokeLingerRow): the modern look's; applies in a mission
+            // [port] smoke_hang (SmokeLingerRow), gun_smoke (GunSmokeRow), own_smoke (OwnSmokeRow): the modern look's; apply in a mission
             case GraphicsRow.SmokeLinger:
                 Row(r, line, SmokeLingerRow.Label, () => SmokeLingerRow.Names[SmokeLingerRow.Index(st)], () => SmokeLingerRow.Step(st));
+                break;
+            case GraphicsRow.GunSmoke:
+                Row(r, line, GunSmokeRow.Label, () => GunSmokeRow.Names[GunSmokeRow.Index(st)], () => GunSmokeRow.Step(st));
+                break;
+            case GraphicsRow.OwnSmoke:
+                Row(r, line, OwnSmokeRow.Label, () => OwnSmokeRow.Names[OwnSmokeRow.Index(st)], () => OwnSmokeRow.Step(st));
                 break;
             case GraphicsRow.HeatShimmer:
                 Row(r, line, HeatShimmerRow.Label, () => HeatShimmerRow.Names[HeatShimmerRow.Index(st)], () => HeatShimmerRow.Step(st));

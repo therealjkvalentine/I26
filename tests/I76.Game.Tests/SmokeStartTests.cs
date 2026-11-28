@@ -20,10 +20,11 @@ public class SmokeStartTests
     }
 
     [Fact]
-    public void TheDefaultsAreBlackerDenserNarrowerAndAreNotWritten()
+    public void TheDefaultsAreTheBlackestAndDensestAndAreNotWritten()
     {
         var s = new ShellSettings();
-        Assert.Equal((85, 200, 55), (s.SmokeStartDark, s.SmokeStartDensity, s.SmokeStartWidth));
+        Assert.Equal((90, 250, 55), (s.SmokeStartDark, s.SmokeStartDensity, s.SmokeStartWidth));
+        Assert.Equal((SmokeStart.MaxDark, SmokeStart.MaxDensity), (SmokeStart.DefaultDark, SmokeStart.DefaultDensity));
         Assert.True(SmokeStart.DefaultDark > SmokeStart.BeforeDark && SmokeStart.DefaultDensity > SmokeStart.BeforeDensity && SmokeStart.DefaultWidth < SmokeStart.BeforeWidth);
         Assert.Empty(Cfg(s));
         var other = new ShellSettings { SmokeStartDark = 0, SmokeStartDensity = 135, SmokeStartWidth = 100 };
@@ -35,8 +36,8 @@ public class SmokeStartTests
     }
 
     [Theory]
-    [InlineData(null, 85, 200, 55)]
-    [InlineData("x", 85, 200, 55)]
+    [InlineData(null, 90, 250, 55)]
+    [InlineData("x", 90, 250, 55)]
     [InlineData("-5", 0, 100, 30)]
     [InlineData("9999", 90, 250, 100)]
     public void TheFilesWordsAreClamped(string? word, int dark, int dens, int width)
@@ -81,8 +82,9 @@ public class SmokeStartTests
             Assert.Equal(0.42f * 1.35f, SmokeHaze.StartDens(0.42f), 4);
             OriginalBehavior.Apply(new ShellSettings());
             Assert.Equal(0.95f, SmokeHaze.LongCap, 3);
-            Assert.Equal(1.4f, SmokeHaze.StartDens(0.7f), 4);   // past 1: the puff's edge fills in
-            Assert.Equal(0.85f, SmokeHaze.FreshDark, 4);
+            Assert.Equal(1.75f, SmokeHaze.StartDens(0.7f), 4);   // past 1: the puff's edge fills in
+            Assert.Equal(2f, SmokeHaze.StartDens(0.84f), 4);
+            Assert.Equal(0.9f, SmokeHaze.FreshDark, 4);
             Assert.Equal(0.55f, SmokeHaze.Scatter, 4);
             Assert.Equal(300f - SmokeLinger.HandOverTypical, SmokeHaze.HazeSeconds, 3);
             SmokeLinger.Seconds = 16;
@@ -97,7 +99,7 @@ public class SmokeStartTests
     [Fact]
     public void TheDeveloperPanelHasTheThreeAsLiveSliders()
     {
-        foreach (var (key, dflt) in new[] { ("smoke_start_dark", "85*"), ("smoke_start_density", "200*"), ("smoke_start_width", "55*") })
+        foreach (var (key, dflt) in new[] { ("smoke_start_dark", "90*"), ("smoke_start_density", "250*"), ("smoke_start_width", "55*") })
         {
             var e = Assert.Single(I76.Game.Ui.DevSettings.All, e => e.Key == key);
             Assert.Equal(I76.Game.Ui.DevWhen.Live, e.When);

@@ -8,13 +8,14 @@ namespace I76.Game.Sim;
 /// percent of Normal's density; the layer's cap on a column rises with it), how narrow it starts (<see cref="Width"/>, smoke_start_width,
 /// percent of Normal's size at the source; it widens to its own full size by the end of its life, and the emitters' scatter narrows
 /// with it). The haze's time is Smoke Linger's (SmokeLinger: smoke_fade folded into [port] smoke_hang). The values before these keys
-/// (section IW): dark 0, density 135, width 100. I76_SMOKE_START=dark,density,width overrides the file for a run (a before | after; a fourth number, the old fade, is ignored).
+/// (section IW): dark 0, density 135, width 100. The defaults are the panel's most (dark 90, density 250: the owner tunes down from the
+/// top). I76_SMOKE_START=dark,density,width overrides the file for a run (a before | after; a fourth number, the old fade, is ignored).
 /// Rendering only: nothing reaches the simulation or the wire.
 /// </summary>
 public static class SmokeStart
 {
     public const int MinDark = 0, MaxDark = 90, MinDensity = 100, MaxDensity = 250, MinWidth = 30, MaxWidth = 100;
-    public const int DefaultDark = 85, DefaultDensity = 200, DefaultWidth = 55;
+    public const int DefaultDark = MaxDark, DefaultDensity = MaxDensity, DefaultWidth = 55;
     /// <summary>Section IW's values, before the keys.</summary>
     public const int BeforeDark = 0, BeforeDensity = 135, BeforeWidth = 100;
 

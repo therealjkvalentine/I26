@@ -5,9 +5,10 @@ using Xunit;
 namespace I76.Game.Tests;
 
 /// <summary>
-/// [port] gun_smoke (GunSmoke): the modern look's smoke from firing guns. Light by default; one puff for every round fired, from the shot
-/// event that plays its sound; whiter and thinner than damage smoke, living as long as Smoke Linger says (fading out with its life within
-/// 24 s, hanging on as a slowly spreading haze past it); nothing for weapons that are not guns. Without the engine; the sources are checked to use the rules.
+/// [port] gun_smoke (GunSmoke, Graphic Detail's Gun Smoke): the modern look's smoke from firing guns. Heavy (the most) by default; one puff
+/// for every round fired, from the shot event that plays its sound; whiter and thinner than damage smoke, living as long as Smoke Linger
+/// says (fading out with its life within 24 s, hanging on as a slowly spreading haze past it); nothing for weapons that are not guns.
+/// Without the engine; the sources are checked to use the rules.
 /// </summary>
 [Collection("OriginalBehavior")]   // SmokeLinger.Seconds is a static the settings tests set too
 public class GunSmokeTests
@@ -21,21 +22,31 @@ public class GunSmokeTests
     }
 
     [Fact]
-    public void LightIsTheDefaultAndTheKeyRoundTrips()
+    public void HeavyIsTheDefaultTheRowShowsItAndTheKeyRoundTrips()
     {
-        Assert.Equal(GunSmoke.Level.Light, GunSmoke.Default);
+        Assert.Equal(GunSmoke.Level.Heavy, GunSmoke.Default);
         var s = new ShellSettings();
-        Assert.Equal(GunSmoke.Level.Light, s.GunSmoke);
+        Assert.Equal(GunSmoke.Level.Heavy, s.GunSmoke);
         Assert.False(s.Write(null).HasSectionKey("port", "gun_smoke"));
-        foreach (var lv in new[] { GunSmoke.Level.Off, GunSmoke.Level.Heavy })
+        foreach (var lv in new[] { GunSmoke.Level.Off, GunSmoke.Level.Light })
         {
             var f = new ShellSettings { GunSmoke = lv }.Write(null);
             Assert.Equal(GunSmoke.Words[(int)lv], f.GetValue("port", "gun_smoke").ToString());
             Assert.Equal(lv, ShellSettings.Read(f).GunSmoke);
         }
         Assert.Null(GunSmoke.Parse("thick", null));
-        Assert.Contains(I76.Game.Ui.DevSettings.All, e => e.Key == "gun_smoke" && e.When == I76.Game.Ui.DevWhen.Live);
-        Assert.False(string.IsNullOrEmpty(I76.Game.Ui.DevTips.Of("gun_smoke")));
+        // a row on the Effects page in both looks, not the Developer panel
+        Assert.Equal(GraphicsPages.Effects, GraphicsPages.PageOf(GraphicsRow.GunSmoke));
+        Assert.DoesNotContain(I76.Game.Ui.DevSettings.All, e => e.Key == "gun_smoke");
+        Assert.Equal("Heavy" + ShellSettings.PortMark, GunSmokeRow.Names[GunSmokeRow.Index(s)]);
+        GunSmokeRow.Step(s);
+        Assert.Equal(GunSmoke.Level.Off, s.GunSmoke);
+        var t = new ShellSettings();
+        GraphicsPages.Copy(GraphicsRow.GunSmoke, s, t);
+        Assert.Equal(GunSmoke.Level.Off, t.GunSmoke);
+        GraphicsPages.Reset(t, GraphicsRow.GunSmoke);
+        Assert.Equal(GunSmoke.Level.Heavy, t.GunSmoke);
+        foreach (bool look1997 in new[] { false, true }) Assert.NotEmpty(GraphicsHelp.Text(GraphicsRow.GunSmoke, look1997));
     }
 
     [Fact]
@@ -80,7 +91,7 @@ public class GunSmokeTests
     }
 
     [Fact]
-    public void APuffGrowsAndFadesToNothingAndIsLeftBehind()
+    public void APuffGrowsLivesAsLongAsSmokeLingerAndIsLeftBehind()
     {
         var mg = GunSmoke.For(1, GunSmoke.Level.Light)!.Value;
         float end = mg.Final / SmokeFade.Grow, prev = 0f;
@@ -96,15 +107,13 @@ public class GunSmokeTests
         var v = GunSmoke.Start(new System.Numerics.Vector3(0, 0, 30), new System.Numerics.Vector3(0, 0, 2));
         Assert.Equal(15f + GunSmoke.Push, v.Z, 3);
         Assert.True(MathF.Exp(-GunSmoke.Drag * 0.5f) < 0.3f);
-        // the sources: a gun's puff lives as long as Smoke Linger says (the factor every smoke takes) and past 24 s hangs on in the haze,
-        // spreading slowly from its own size (SmokeHaze.Growth)
-        string dmg = Src("Sim", "DamageSmoke.cs"), cv = Src("Sim", "CombatView.cs");
-        Assert.Contains("float lf = p.Age / p.Span, size = SmokeFade.Size(p.Start, p.End, lf);", dmg);
-        Assert.Contains("return SmokeHaze.On ? (lf, size, p.Dens) : (lf, size, p.Dens * SmokeFade.Out(lf));", dmg);
+        // its life is Smoke Linger's (the same factor as every smoke), and past 24 s the haze takes it on as every puff
+        string dmg = Src("Sim", "DamageSmoke.cs");
         Assert.Contains("p.Span = g.Life * (0.85f + 0.3f * r1) * SmokeLinger.Factor;", dmg);
+        Assert.Contains("p.Life = SmokeHaze.On ? p.Span * SmokeHaze.HandAt : p.Span;", dmg);
+        Assert.Contains("return SmokeHaze.On ? (lf, size, p.Dens) : (lf, size, p.Dens * SmokeFade.Out(lf));", dmg);
         Assert.Contains("if (!hazeOn) { p.Live = false; continue; }", dmg);
-        Assert.Contains("p.K = SmokeHaze.Growth(p.S, p.Dens); p.Mass = p.Mass0 = p.Dens * p.S * p.S;", dmg);
-        Assert.Contains("var gp = IsModern ? GunSmoke.For(s.Weapon.Def.Kind, GunSmoke.Now) : null;", cv);
+        Assert.DoesNotContain("p.Brief) { p.Live = false", dmg);
     }
 
     /// <summary>

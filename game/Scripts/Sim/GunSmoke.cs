@@ -1,8 +1,8 @@
 namespace I76.Game.Sim;
 
 /// <summary>
-/// The modern look's smoke from firing guns ([port] gun_smoke, the Developer panel): off (the look before the key: a faint particle
-/// whiff at the muzzle, outside the cockpit only), light (the default) or heavy: puffs of light grey-white smoke at the muzzle of each
+/// The modern look's smoke from firing guns ([port] gun_smoke, Graphic Detail's Gun Smoke): off (the look before the key: a faint particle
+/// whiff at the muzzle, outside the cockpit only), light or heavy (the fork's default): puffs of light grey-white smoke at the muzzle of each
 /// firing gun on a car, the player's, the computer's and the other players' alike, drawn through the smoke layer with the damage smoke
 /// (DamageSmoke.GunPuff), so the sun and sky light them (Smoke Lighting), the mirrors show them, and they show from the cockpit too. One puff
 /// for every round fired, from the same shot event as the shot's sound and flash (CombatView: a tick's batched machine-gun rounds, one
@@ -20,8 +20,8 @@ public static class GunSmoke
 
     public static readonly string[] Words = ["off", "light", "heavy"];
 
-    /// <summary>The repo default: light (the owner asked for it; unobtrusive in every view checked).</summary>
-    public const Level Default = Level.Light;
+    /// <summary>The fork's default: heavy, the most (the owner tunes down from the top; light was the first default).</summary>
+    public const Level Default = Level.Heavy;
 
     public static Level Setting = Default;
 

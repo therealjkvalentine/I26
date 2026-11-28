@@ -1555,7 +1555,7 @@ public sealed class ShellSettings
     public bool SmokeLighting { get; set; }
     /// <summary>The port's own, without a row (the Developer panel): the light the modern look's lamps, flashes and fires throw (ThrownLight); [port] thrown_light="bright" the light as before the key, written only then. Original (the original's: none by day, none on the ground from a flash) unless the player chose.</summary>
     public bool ThrownLightBright { get; set; }
-    /// <summary>The port's own, without a row (the Developer panel): the modern look's smoke from firing guns (GunSmoke); [port] gun_smoke off, light or heavy, written when not the default (light).</summary>
+    /// <summary>The port's own: Graphic Detail's Gun Smoke (GunSmokeRow), the modern look's smoke from firing guns (GunSmoke); [port] gun_smoke off, light or heavy, written when not the default (heavy).</summary>
     public I76.Game.Sim.GunSmoke.Level GunSmoke { get; set; } = I76.Game.Sim.GunSmoke.Default;
     /// <summary>The port's own: Graphic Detail's Road Detail (RoadDetailRow), the modern look's paved roads with a surface of their own near the camera (World/RoadDetail); [port] road_detail, written only when on. Off unless the player chose.</summary>
     public bool RoadDetail { get; set; }
@@ -2023,7 +2023,7 @@ public sealed class ShellSettings
         if (SmokeSeconds != I76.Game.Sim.SmokeLinger.Default) set("smoke_hang", SmokeSeconds);
     }
 
-    /// <summary>The port's own, without a row: where the player's own damage smoke starts in the modern look's cockpit view (I76.Game.Sim.OwnSmoke; [port] own_smoke, written when engine): false, any, the engine bay whatever is damaged; true, engine, behind the car unless the engine is damaged.</summary>
+    /// <summary>The port's own (Graphic Detail's Own Smoke, OwnSmokeRow): where the player's own damage smoke starts in the modern look's cockpit view (I76.Game.Sim.OwnSmoke; [port] own_smoke, written when engine): false, any, the engine bay whatever is damaged; true, engine, behind the car unless the engine is damaged.</summary>
     public bool OwnSmokeEngine { get; set; }
 
     /// <summary>The port's own, without a row: the haze's fresh smoke (SmokeStart; [port] smoke_start_dark, smoke_start_density, smoke_start_width, each written when not the default; the haze's time is smoke_hang's).</summary>
