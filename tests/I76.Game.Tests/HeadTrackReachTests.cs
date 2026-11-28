@@ -93,7 +93,7 @@ public class HeadTrackReachTests
 
     [Fact] public void AnalogSitsDeadCentreInTheZoneAndFollowsOutside()
     {
-        var h = new HeadLook { Mode = HeadTrackMode.Analog };
+        var h = new HeadLook { Mode = HeadTrackMode.Analog, Sensitivity = Sens };
         Hold(h, 20, 0, 20);
         var o = Hold(h, 1.2, 0.3, 20);                                                              // back inside the zone
         Assert.Equal(0f, o.Yaw);                                                                   // landed exactly
@@ -115,7 +115,7 @@ public class HeadTrackReachTests
     }
     [Fact] public void DigitalLooksRearWhenTurnedRightRound()
     {
-        var h = new HeadLook { Mode = HeadTrackMode.Digital };
+        var h = new HeadLook { Mode = HeadTrackMode.Digital, Sensitivity = Sens };
         h.Feed(new HeadPose(0, 0, 0, 12.5, 0, 0));
         Assert.Equal((false, true, false, false), h.Glances(false));                               // about 42° of view: the right glance
         h.Feed(new HeadPose(0, 0, 0, -24, 0, 0));
