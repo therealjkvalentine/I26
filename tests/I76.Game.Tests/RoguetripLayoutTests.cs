@@ -128,15 +128,18 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
                 var pre = L.Region(RemixRegion.Builtin(), L.View, offers.Select(x => x.Map).ToList(), sel, run.Legs.Select(l => l.Map).ToList(), run.Map, _ => 0, L.MapCell, false, L.ScrapBox);
                 var forbid = pre.Offers.Select(x => new L.Box(x.X - x.Radius - 2, x.Y - x.Radius - 2, 2 * x.Radius + 4, 2 * x.Radius + 4)).Concat(pre.Dots.Where(d => d.Kind != "town").Select(d => new L.Box(d.X - 5, d.Y - 5, 10, 10))).ToList();
                 var forbidRoutes = pre.Segments.Where(sg => sg.Kind is L.Ink.Run or L.Ink.Approach or L.Ink.Leader).ToList();
-                foreach (var (beside, runScale) in new[] { (false, L.RunScale), (false, 1f), (true, 1f) })
+                // (the modern look's notepad: the in-game pad's page, its spiral down the left; the 1997 look's drawn slip; the band)
+                foreach (var (beside, runScale, notepad) in new[] { (false, L.RunScale, true), (false, L.RunScale, false), (false, 1f, false), (true, 1f, false) })
                 {
                     var page = L.Page(L.PageArea, Map, RoguetripScreen.OfferTitle(o, sel), $"{sel + 1} of {offers.Count}", o.Flavour, Notes(spec), runLine,
-                        t => big.Measure(t), t => small.Measure(t), beside, runScale, L.WidePage, forbid, forbidRoutes);
-                    string what = $"run {run.Number} offer {sel + 1} ({o.Map} {o.Template}){(beside ? " beside" : "")} run scale {runScale}";
+                        t => big.Measure(t), t => small.Measure(t), beside, runScale, L.WidePage, forbid, forbidRoutes, L.PadLeft(notepad));
+                    string what = $"run {run.Number} offer {sel + 1} ({o.Map} {o.Template}){(beside ? " beside" : "")} run scale {runScale}{(notepad ? " notepad" : "")}";
+                    // the notepad's writing starts clear of its spiral
+                    if (notepad) Assert.True(page.Lines.All(l => l.X >= page.Slip.X + RoguetripNotepad.Spiral + 2), $"{what}: a line on the spiral");
                     Assert.True(page.Overflow.Count == 0, $"{what}: {string.Join(" | ", page.Overflow)}");
                     Assert.True(page.Slip.Within(L.PageArea) || page.Slip.Within(L.WidePage), $"{what}: the slip leaves the page");
                     Assert.False(forbid.Any(f => f.Intersects(page.Slip)) || forbidRoutes.Any(r => L.Crosses(r, page.Slip)), $"{what}: the slip covers a ring or route of the region");
-                    if (!beside && runScale < 1 && !page.Slip.Within(L.PageArea)) outside++;
+                    if (!beside && runScale < 1 && !notepad && !page.Slip.Within(L.PageArea)) outside++;
                     foreach (var l in page.Lines)
                         Assert.True(new L.Box(l.X, l.Y, (l.Big ? big : small).Measure(l.Text) * (l.Run ? runScale : 1), l.Big ? big.Height : (small.Height - 1) * (l.Run ? runScale : 1)).Within(page.Slip), $"{what}: '{l.Text}' leaves the slip");
                     Assert.True(new L.Box(page.Count.X, page.Count.Y, small.Measure(page.Count.Text), small.Height).Within(page.Slip));
@@ -158,7 +161,7 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
                         if (!beside && m.Sketch.InkBounds() is var (x0, y0, x1, y1)) extremes.Add(((x1 - x0 + 1f) / (y1 - y0 + 1f), $"run {run.Number} offer {sel + 1} {o.Map}"));
                         words += m.Marks.Labels.Count;
                     }
-                    if (!beside && runScale < 1)
+                    if (!beside && runScale < 1 && !notepad)
                     {
                         pages++;
                         if (page.Band) band++;

@@ -614,8 +614,11 @@ for the mission detail map and notes/objectives".
   notepad/details can go on the top of that stuff so you can see the important stuff". The page is a scrap of the sheet's paper (torn
   edges, turned a third of a degree, a shadow: `ArenaSketches.DrawScrap`) carrying **the job's own map as large as the half allows**
   (the whole map's sketch at 260 x 368 px; its marks ringed in red, 6 px, their words in printed capitals 9 px high, clear of each other,
-  of the rings and, where they can be, of the job's routes). On it lies a **notepad slip** (whiter paper in the modern look, ruled in
-  pale blue with a red margin, as the notepad the objectives are read on; `RoguetripLayout.Page`): the run's line small at its head beside "1 of 3" in red,
+  of the rings and, where they can be, of the job's routes). On it lies a **notepad slip** (`RoguetripLayout.Page`): in the modern look the in-game notepad itself, the page of the pad the
+  objectives are read on in a mission (N: ZNPD6101, cut from the player's install at run time, or the HD menu pack's upscale of it;
+  `RoguetripNotepad`): its spiral binding down the left at a fixed size (11 px, repeated ring by ring for a taller slip; the writing
+  starts 16 px in), its paper stretched to the rest with the hand that holds it in the mission painted out, a soft shadow round it; in
+  the 1997 look a drawn slip (the sheet's paper lightened, ruled in pale blue with a red margin): the run's line small at its head beside "1 of 3" in red,
   the title and challenge in the form's big hand, the offer's words, the job's other objectives shown from the start and its notes,
   tightly set, every word whole (the help line is in the sheet's foot, left of the buttons). The slip goes where the map carries nothing that matters: of six widths
   (the page's down to 45 % of it, wrapping longer: a tall map at the page's height leaves a narrow side free) and every place on the page (the corners and edges first, then a 12 px grid), one that covers no ring, no mark's word and no route,

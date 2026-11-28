@@ -413,6 +413,13 @@ public sealed partial class RoguetripScreen : ShellScreen
         // the notepad slip
         var sl = page.Slip;
         int w = (int)MathF.Ceiling(sl.W), h = (int)MathF.Ceiling(sl.H);
+        // the modern look: the in-game notepad's page (RoguetripNotepad), its shadow round it
+        if (Notepad && RoguetripNotepad.Page(Shell, w, h) is { } pad0)
+        {
+            int pm = RoguetripNotepad.Margin;
+            Frame.Picture(new Rect2I(R(sl.X) - pm, R(sl.Y) - pm, w + 2 * pm, h + 2 * pm), pad0, keep: true);
+            return;
+        }
         if (I76.Formats.Mission.ArenaSketch.Build((_, _) => null, [], [System.Numerics.Vector2.Zero], [], w, h) is not { } pad) return;   // (a box of the slip's size; its ink is SlipInk)
         var keepPaper = ArenaSketches.ScrapPaper;
         // whiter paper in the modern look (the 1997 look's palette has no such colours: there it stays the sheet's, lightened)
@@ -422,6 +429,9 @@ public sealed partial class RoguetripScreen : ShellScreen
             RoguetripMapLayer.Ink, (k, aliased) => SlipInk(w, h, rules, k, aliased), turn: 0.15f, keep: true);
         ArenaSketches.ScrapPaper = keepPaper;
     }
+
+    /// <summary>The offer's notes go on the in-game notepad (the modern look, the install's pad art there); else the drawn slip.</summary>
+    private bool Notepad => Frame.Modern && RoguetripNotepad.Available(Shell);
 
     /// <summary>The slip's ruling: a pale blue line under each line of words, a red margin down its left.</summary>
     private static byte[] SlipInk(int w, int h, List<float> rules, int k, bool aliased)
@@ -623,7 +633,7 @@ public sealed partial class RoguetripScreen : ShellScreen
                     var forbidRoutes = pre.Segments.Where(sg => sg.Kind is RoguetripLayout.Ink.Run or RoguetripLayout.Ink.Approach or RoguetripLayout.Ink.Leader).ToList();
                     _page = RoguetripLayout.Page(RoguetripLayout.PageArea, Map, OfferTitle(offer, sel), count, offer.Flavour, Notes(), run,
                         t => _hand.Measure(t), t => _small.Measure(t), NotepadBeside, Frame.Modern ? RoguetripLayout.RunScale : 1,
-                        TallInPage ? null : RoguetripLayout.WidePage, forbid, forbidRoutes);
+                        TallInPage ? null : RoguetripLayout.WidePage, forbid, forbidRoutes, RoguetripLayout.PadLeft(Notepad));
                     if (_page.Overflow.Count > 0) GD.PrintErr($"roguetrip: the offer's page overflows: {string.Join(" | ", _page.Overflow)}");
                     if (!_page.Slip.Within(RoguetripLayout.PageArea)) _slipOut = _page.Slip;
                 }

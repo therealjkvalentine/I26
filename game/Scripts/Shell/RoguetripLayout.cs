@@ -471,6 +471,13 @@ public static class RoguetripLayout
     public const int TitleFont = 0x45;
     public const float TitleLine = 15, SlipLineH = 11.5f;
     private const float SlipPadX = 9, SlipPadTop = 7, SlipPadFoot = 7;
+    /// <summary>
+    /// The left margin of the slip drawn as the in-game notepad (the modern look, <see cref="RoguetripNotepad"/>): its spiral binding
+    /// takes <see cref="RoguetripNotepad.Spiral"/> px of the left side, the writing starts clear of it.
+    /// </summary>
+    public const float NotepadPadLeft = RoguetripNotepad.Spiral + 5;
+    /// <summary>The slip's left margin: the notepad's (its spiral) or the drawn slip's.</summary>
+    public static float PadLeft(bool notepad) => notepad ? NotepadPadLeft : SlipPadX;
 
     /// <summary>A line on the slip: its text, top left, and whether it is in the big hand.</summary>
     public readonly record struct SlipLine(string Text, float X, float Y, bool Big)
@@ -490,21 +497,21 @@ public static class RoguetripLayout
 
     /// <summary>The slip's words for a width: the title (big), the offer's words, the objectives and notes, the run's line, the help.</summary>
     public static (List<SlipLine> Lines, float H, (string Text, float X, float Y) Count) SlipText(float w, string title, string count, string words, IReadOnlyList<string> notes,
-        string run, Func<string, float> big, Func<string, float> small, float runScale = 1)
+        string run, Func<string, float> big, Func<string, float> small, float runScale = 1, float padLeft = SlipPadX)
     {
         var lines = new List<SlipLine>();
-        float inner = w - 2 * SlipPadX, cw = small(count), y = SlipPadTop;
+        float inner = w - padLeft - SlipPadX, cw = small(count), y = SlipPadTop;
         // the run's line as a small header beside the "1 of 3", then the title, the offer's words, its objectives and notes
         Func<string, float> runW = t => small(t) * runScale;
         var head = Wrap(run, inner - cw - 6, runW);
-        if (head.Count > 0) { lines.Add(new SlipLine(head[0], SlipPadX, y, false) { Run = true }); y += SlipLineH * runScale; }
-        foreach (var l in Wrap(string.Join(" ", head.Skip(1)), inner, runW)) { lines.Add(new SlipLine(l, SlipPadX, y, false) { Run = true }); y += SlipLineH * runScale; }
+        if (head.Count > 0) { lines.Add(new SlipLine(head[0], padLeft, y, false) { Run = true }); y += SlipLineH * runScale; }
+        foreach (var l in Wrap(string.Join(" ", head.Skip(1)), inner, runW)) { lines.Add(new SlipLine(l, padLeft, y, false) { Run = true }); y += SlipLineH * runScale; }
         y += 2;
-        foreach (var l in Wrap(title, inner, big)) { lines.Add(new SlipLine(l, SlipPadX, y, true)); y += TitleLine; }
+        foreach (var l in Wrap(title, inner, big)) { lines.Add(new SlipLine(l, padLeft, y, true)); y += TitleLine; }
         y += 1;
-        foreach (var l in Wrap(words, inner, small)) { lines.Add(new SlipLine(l, SlipPadX, y, false)); y += SlipLineH; }
+        foreach (var l in Wrap(words, inner, small)) { lines.Add(new SlipLine(l, padLeft, y, false)); y += SlipLineH; }
         if (notes.Count > 0) y += 3;
-        foreach (var n in notes) foreach (var l in Wrap(n, inner, small)) { lines.Add(new SlipLine(l, SlipPadX, y, false)); y += SlipLineH; }
+        foreach (var n in notes) foreach (var l in Wrap(n, inner, small)) { lines.Add(new SlipLine(l, padLeft, y, false)); y += SlipLineH; }
         // a word wider than the slip (a long name in the big hand): this width will not do
         bool fits = lines.All(l => (l.Big ? big(l.Text) : small(l.Text) * (l.Run ? runScale : 1)) <= inner + 0.01f);
         return (lines, fits ? y + SlipPadFoot : float.MaxValue, (count, w - SlipPadX - cw, SlipPadTop));
@@ -553,15 +560,15 @@ public static class RoguetripLayout
     /// </summary>
     public static PagePlan Page(Box area, Func<int, int, (I76.Formats.Mission.ArenaSketch Sketch, MarkPlan Marks)?> map, string title, string count, string words,
         IReadOnlyList<string> notes, string run, Func<string, float> big, Func<string, float> small, bool beside = false, float runScale = 1,
-        Box? wide = null, IReadOnlyList<Box>? forbid = null, IReadOnlyList<Segment>? forbidRoutes = null)
+        Box? wide = null, IReadOnlyList<Box>? forbid = null, IReadOnlyList<Segment>? forbidRoutes = null, float padLeft = SlipPadX)
     {
         var overflow = new List<string>();
         // down to 45 % of the page: a tall map at the page's height leaves a narrow side free for the slip, wrapped longer
         float[] widths = [area.W, area.W * 0.84f, area.W * 0.7f, area.W * 0.6f, area.W * 0.52f, area.W * 0.45f];
-        (List<SlipLine>, float, (string, float, float)) Text(float w) => SlipText(w, title, count, words, notes, run, big, small, runScale);
+        (List<SlipLine>, float, (string, float, float)) Text(float w) => SlipText(w, title, count, words, notes, run, big, small, runScale, padLeft);
         void Check(List<SlipLine> lines, float w)
         {
-            foreach (var l in lines) if ((l.Big ? big(l.Text) : small(l.Text) * (l.Run ? runScale : 1)) > w - 2 * SlipPadX + 0.01f) overflow.Add(l.Text);
+            foreach (var l in lines) if ((l.Big ? big(l.Text) : small(l.Text) * (l.Run ? runScale : 1)) > w - padLeft - SlipPadX + 0.01f) overflow.Add(l.Text);
         }
         if (!beside)
         {
@@ -605,7 +612,7 @@ public static class RoguetripLayout
             }
             if (chosen is not null)
             {
-                foreach (var l in chosen.Lines) if ((l.Big ? big(l.Text) : small(l.Text) * (l.Run ? runScale : 1)) > chosen.Slip.W - 2 * SlipPadX + 0.01f) overflow.Add(l.Text);
+                foreach (var l in chosen.Lines) if ((l.Big ? big(l.Text) : small(l.Text) * (l.Run ? runScale : 1)) > chosen.Slip.W - padLeft - SlipPadX + 0.01f) overflow.Add(l.Text);
                 return chosen;
             }
         }
