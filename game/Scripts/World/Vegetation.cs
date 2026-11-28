@@ -165,7 +165,7 @@ public partial class VegetationNode : Node3D
             node.AddChild(node._tumble);
         }
         // the plants answer the fighting (shell.cfg [port] brush_impacts): shaken, laid down, scorched
-        node.AddChild(new BrushImpacts { Name = "BrushImpacts", Veg = node, Tint = node._tint });
+        node.AddChild(new BrushImpacts { Name = "BrushImpacts", Veg = node });
         node.SetLevel(level);
         if (gallery is { } g) node.AddGallery(g.X, g.Z, g.Species);
         int verts = meshData.Sum(vs => vs.Sum(p => p[0].VertexCount));
@@ -298,13 +298,10 @@ public partial class VegetationNode : Node3D
     /// The ground's colour into the plants: a pull toward it overall (its colour carries the mission's light, which
     /// the painted plants don't), less light on a dark ground, and more of it as dust at their bases.
     /// </summary>
-    private Color _tint = Colors.White;
-
     private void SetGround(MissionBuilder b)
     {
         var g = GroundLook(b);
         Both("tint", g.Tint);
-        _tint = g.Tint;
         Both("dust", g.Dust);
         Both("saturation", g.Saturation);
         _swardColour = g.Sward;

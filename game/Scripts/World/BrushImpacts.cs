@@ -6,13 +6,13 @@ namespace I76.Game.World;
 
 /// <summary>
 /// The modern look's brush impacts (docs/modern-vegetation.md, Brush impacts; a deviation: the original's few plants are
-/// solid props): the scattered plants answer the fighting. A round striking the ground in a plant's crown throws leaves and
-/// twigs and shakes it; a car driving through lays the plants down away from it, and they rise again over 15 s; a blast
-/// lays them down outward and shakes them; fire (a flame thrower's stream, a fireball, a fire drop, a burning wreck) can
-/// set a leafy plant smoking and now and then burning for a few seconds, leaving it scorched. The plants are bent in the
-/// vegetation shader by a field of cells round the camera (<see cref="BrushField"/>, one 128 x 128 texture, the global
-/// i76_veg_field); the leaves, smoke and flames are short-lived particles, capped. Visual only: nothing the simulation reads.
-/// Hidden with the plants in the 1997 look; off with shell.cfg [port] brush_impacts=off.
+/// solid props): the scattered plants answer the fighting. A round striking the ground in a plant's crown shakes it; a car
+/// driving through lays the plants down away from it, and they rise again over 15 s; a blast lays them down outward and
+/// shakes them; fire (a flame thrower's stream, a fireball, a fire drop, a burning wreck) can set a leafy plant smoking and
+/// now and then burning for a few seconds, leaving it scorched. The plants are bent in the vegetation shader by a field of
+/// cells round the camera (<see cref="BrushField"/>, one 128 x 128 texture, the global i76_veg_field); a burning plant's
+/// smoke, flames and embers are short-lived particles, capped. Nothing is thrown off a plant. Visual only: nothing the
+/// simulation reads. Hidden with the plants in the 1997 look; off with shell.cfg [port] brush_impacts=off.
 /// </summary>
 public partial class BrushImpacts : Node3D
 {
@@ -36,10 +36,8 @@ public partial class BrushImpacts : Node3D
     }
 
     public required VegetationNode Veg { get; init; }
-    /// <summary>The mission's tint on the plants (the vegetation material's), for the leaves.</summary>
-    public Color Tint { get; set; } = Colors.White;
 
-    private const int MaxBursts = 40, BurstsPerFrame = 4, MaxFires = 6, MaxFlaming = 3;
+    private const int MaxFires = 6, MaxFlaming = 3;
     private readonly BrushField _field = new();
     private readonly byte[] _bytes = new byte[BrushField.Size * BrushField.Size * 4];
     private Image _img = null!;
@@ -57,18 +55,14 @@ public partial class BrushImpacts : Node3D
     private List<(int Frame, float X, float Z)>? _fireHook;
     private int _onFrames;
     private long _ticks;
-    private int _burstsThisFrame;
-    private readonly List<(GpuParticles3D P, double Until)> _bursts = [];
-    private readonly Dictionary<ulong, (Vector3 P, double Leaves)> _cars = [];
+    private readonly Dictionary<ulong, Vector3> _cars = [];
     private readonly RandomNumberGenerator _rng = new();
 
-    private ParticleProcessMaterial _leafProc = null!, _strawProc = null!, _twigProc = null!, _smokeProc = null!, _flameProc = null!, _emberProc = null!;
-    private QuadMesh _leafMesh = null!, _smokeMesh = null!, _flameMesh = null!, _emberMesh = null!;
-    private BoxMesh _twigMesh = null!;
-    private ShaderMaterial _leafMat = null!, _smokeMat = null!;
+    private ParticleProcessMaterial _smokeProc = null!, _flameProc = null!, _emberProc = null!;
+    private QuadMesh _smokeMesh = null!, _flameMesh = null!, _emberMesh = null!;
+    private ShaderMaterial _smokeMat = null!;
     private Vector3 _smokeLight = Vector3.One;
     private static readonly StringName LightName = "light";
-    private float _meshSize = -1;
 
     private sealed class Fire
     {
@@ -122,7 +116,7 @@ public partial class BrushImpacts : Node3D
 
     // ---- what the fighting calls (Godot's frame, global) ----
 
-    /// <summary>A round struck the ground at <paramref name="hit"/> travelling along <paramref name="dir"/>.</summary>
+    /// <summary>A round struck the ground at <paramref name="hit"/> travelling along <paramref name="dir"/>: the plant there shaken.</summary>
     public static void Round(Vector3 hit, Vector3 dir, bool heavy) => _current?.OnRound(hit, dir, heavy);
     /// <summary>A blast of the given drawn size (ModernFx's), with fire in it or not.</summary>
     public static void Blast(Vector3 at, float size, float fire) => _current?.OnBlast(at, size, fire);
@@ -130,9 +124,9 @@ public partial class BrushImpacts : Node3D
     public static void Heat(Vector3 at, float radius, float perSecond) => _current?.OnHeat(at, radius, perSecond);
 
     /// <summary>
-    /// The effects' rehearsal behind the loading card (Main.WarmSteps): a burst of leaves, straw and twigs and a burning
-    /// plant's smoke and flames at <paramref name="at"/>, out of sight, so that their particle processes and draw passes are made
-    /// before the first blast among the plants; <see cref="EndWarm"/> takes them away.
+    /// The effects' rehearsal behind the loading card (Main.WarmSteps): a burning plant's smoke, flames and embers at
+    /// <paramref name="at"/>, out of sight, so that their particle processes and draw passes are made before the first
+    /// blast among the plants; <see cref="EndWarm"/> takes them away.
     /// </summary>
     public static void Warm(Vector3 at) => _current?.OnWarm(at);
     public static void EndWarm() => _current?.OnEndWarm();
@@ -142,11 +136,6 @@ public partial class BrushImpacts : Node3D
     private void OnWarm(Vector3 at)
     {
         if (_smokeProc is null || !Enabled) return;
-        int had = _bursts.Count;
-        Leaves(at, Vector3.Up, grass: false, 12, 0.3f, 3, force: true);
-        Leaves(at, Vector3.Up, grass: true, 12, 0.3f, 0, force: true);
-        for (int i = had; i < _bursts.Count; i++) _warm.Add(_bursts[i].P);
-        _bursts.RemoveRange(had, _bursts.Count - had);
         var look = BushFire.For(1.4f, 2f);
         _warm.Add(SmokeEmitter(look, at));
         _warm.Add(FlameEmitter(look, at));
@@ -180,9 +169,6 @@ public partial class BrushImpacts : Node3D
         var way = new System.Numerics.Vector2(dir.X, dir.Z);
         System.Numerics.Vector2? along = way.LengthSquared() > 1e-4f ? System.Numerics.Vector2.Normalize(way) : null;
         _field.Stamp(root.X - _o.X, root.Z - _o.Z, MathF.Max(p.Radius, 0.8f), 0, heavy ? 1f : 0.75f, 0, along);
-        var up = (-dir.Normalized() * 0.6f + Vector3.Up).Normalized();
-        var at = new Vector3(hit.X, MathF.Max(hit.Y, root.Y + 0.1f) + 0.1f, hit.Z);
-        Leaves(at, up, p.Ground, heavy ? 18 : 12, 0.3f, heavy ? 4 : 2);
     }
 
     private void OnBlast(Vector3 at, float size, float fire)
@@ -191,18 +177,6 @@ public partial class BrushImpacts : Node3D
         _blasts++;
         float radius = Mathf.Clamp(size * 2.2f, 4f, 16f);
         _field.Stamp(at.X - _o.X, at.Z - _o.Z, radius, 0.75f, 1f, fire > 0.5f ? 0.5f : 0.25f);
-        Veg.PlantsNear(at, radius, _near, 48);
-        _near.Sort((a, b) => G(a.Root).DistanceSquaredTo(at).CompareTo(G(b.Root).DistanceSquaredTo(at)));
-        int n = 0;
-        foreach (var s in _near)
-        {
-            if (s.Ground && s.Height < 0.3f) continue;
-            var r = G(s.Root);
-            var outward = new Vector3(r.X - at.X, 0, r.Z - at.Z);
-            outward = outward.LengthSquared() > 1e-4f ? outward.Normalized() : Vector3.Zero;
-            Leaves(r + Vector3.Up * s.Height * 0.6f, (outward * 1.2f + Vector3.Up).Normalized(), s.Ground, 12, MathF.Min(s.Radius * 0.6f, 0.8f), 3, force: true);
-            if (++n == 5) break;
-        }
         if (fire > 0.5f)
             for (int k = 0; k < 2; k++) if (_rng.Randf() < 0.5f) Ignite(at, radius * 0.5f, 0.6f);
     }
@@ -222,13 +196,11 @@ public partial class BrushImpacts : Node3D
         using var __fs = I76.Game.Boot.FrameSections.Time(I76.Game.Boot.FrameSections.Sec.Brush);
         _dt = (float)delta;
         _t += delta;
-        _burstsThisFrame = 0;
         bool on = Enabled && Veg.Visible && Veg.IsVisibleInTree() && GetViewport()?.GetCamera3D() is not null;
         if (!on)
         {
             if (_on) { _field.Clear(); RenderingServer.GlobalShaderParameterSet("i76_veg_field_rect", Vector4.Zero); foreach (var f in _fires) End(f, now: true); _fires.Clear(); _cars.Clear(); }
             _on = false;
-            Expire();
             return;
         }
         _on = true;
@@ -249,23 +221,16 @@ public partial class BrushImpacts : Node3D
             _tex.Update(_img);
         }
         RenderingServer.GlobalShaderParameterSet(FieldRectName, new Vector4(_field.MinX + _o.X, _field.MinZ + _o.Z, 1f / (BrushField.Size * BrushField.Cell), 1f));
-        Expire();
         if (Debug) _ticks += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
         if (Debug && ++_frame % 30 == 0)
-            GD.Print($"brush: scorch bytes {_bytes.Where((b, k) => k % 4 == 2 && b > 0).Count()}, lay bytes {_bytes.Where((b, k) => k % 4 == 0 && b > 0).Count()}, car {(CabClip.Count > 0 ? CabClip.Positions[0] : default)} way {(CabClip.Count > 0 ? _field.Direction(CabClip.Positions[0].X - _o.X, CabClip.Positions[0].Z - _o.Z) : default)}; " + $"{_ticks * 1e6 / System.Diagnostics.Stopwatch.Frequency / _frame:0} us a frame, {_field.Active} cells disturbed, {_bursts.Count} bursts, {_fires.Count} fires ({_fires.Count(f => f.Flames is { Emitting: true })} burning), {_rounds} rounds into plants, {_blasts} blasts");
-    }
-
-    private void Expire()
-    {
-        for (int i = _bursts.Count - 1; i >= 0; i--)
-            if (_t >= _bursts[i].Until) { _bursts[i].P.QueueFree(); _bursts.RemoveAt(i); }
+            GD.Print($"brush: scorch bytes {_bytes.Where((b, k) => k % 4 == 2 && b > 0).Count()}, lay bytes {_bytes.Where((b, k) => k % 4 == 0 && b > 0).Count()}, car {(CabClip.Count > 0 ? CabClip.Positions[0] : default)} way {(CabClip.Count > 0 ? _field.Direction(CabClip.Positions[0].X - _o.X, CabClip.Positions[0].Z - _o.Z) : default)}; " + $"{_ticks * 1e6 / System.Diagnostics.Stopwatch.Frequency / _frame:0} us a frame, {_field.Active} cells disturbed, {_fires.Count} fires ({_fires.Count(f => f.Flames is { Emitting: true })} burning), {_rounds} rounds into plants, {_blasts} blasts");
     }
 
     /// <summary>
     /// The cars (CabClip's, this frame) knock the plants down: every plant whose crown the car's footprint reaches starts to
     /// fall at once, along the car's way and out to the side it was struck on, over <see cref="BrushKnock.Seconds"/> (a tenth
-    /// to a fifth of a second at speed, slower and less far for a nudge), with a knock at the plant (<see cref="Knock"/>)
-    /// and, for a shrub at speed, its leaves thrown; the track behind lays the rest down the same way.
+    /// to a fifth of a second at speed, slower and less far for a nudge), with a knock at the plant (<see cref="Knock"/>);
+    /// the track behind lays the rest down the same way.
     /// </summary>
     private void Cars()
     {
@@ -273,11 +238,11 @@ public partial class BrushImpacts : Node3D
         {
             var p = CabClip.Positions[i];
             ulong id = CabClip.Ids[i];
-            if (!_cars.TryGetValue(id, out var prev)) { _cars[id] = (p, 0); continue; }
-            var move = p - prev.P;
+            if (!_cars.TryGetValue(id, out var prev)) { _cars[id] = p; continue; }
+            var move = p - prev;
             move.Y = 0;
             float len = move.Length();
-            _cars[id] = (p, prev.Leaves);
+            _cars[id] = p;
             if (_dt <= 0 || len < 0.5f * _dt || len > 60f * _dt) continue;
             // on the ground: a car in the air passes over
             if (Veg.GroundY(p) is not { } gy || p.Y - gy > 2.2f) continue;
@@ -309,19 +274,13 @@ public partial class BrushImpacts : Node3D
                 _field.Stamp(fx, fz, 0.75f, lay, 0.4f, 0, way, 0, secs);
                 if (!standing) continue;
                 if (s.Height >= 0.35f) Knock(id, r, s, speed);
-                if (speed > 4f && s.Height >= 0.5f && _t - _cars[id].Leaves > 0.2)
-                {
-                    var dir = new Vector3(fwd.X, 0, fwd.Y);
-                    Leaves(r + Vector3.Up * s.Height * 0.5f, (dir * 0.8f + Vector3.Up).Normalized(), s.Ground, 10, MathF.Min(s.Radius * 0.5f, 0.6f), 2);
-                    _cars[id] = (p, _t);
-                }
             }
             if (Trace && i == 0 && Engine.GetFramesDrawn() % 2 == 0)
                 GD.Print(System.FormattableString.Invariant($"brush-trace: t {_t:0.000} speed {speed:0.0} car {p.X:0.00},{p.Z:0.00} plants {_near.Count}"));
             int steps = Math.Max(1, (int)MathF.Ceiling(len / 0.75f));
             for (int k = 1; k <= steps; k++)
             {
-                var q = prev.P + move * (k / (float)steps);
+                var q = prev + move * (k / (float)steps);
                 _field.Stamp(q.X - _o.X, q.Z - _o.Z, 1.9f, lay, 0.4f, 0, fwd, 0.8f, secs);
             }
         }
@@ -563,99 +522,13 @@ public partial class BrushImpacts : Node3D
         if (f.Light is not null) f.Light.LightEnergy = 0;
     }
 
-    // ---- leaves ----
-
-    /// <summary>A burst of leaves (or straw off grass) and a few twigs sprayed along <paramref name="up"/>.</summary>
-    private void Leaves(Vector3 at, Vector3 up, bool grass, int count, float spread, int twigs, bool force = false)
-    {
-        if (!force && _burstsThisFrame >= BurstsPerFrame) return;
-        if (_bursts.Count >= MaxBursts) return;
-        _burstsThisFrame++;
-        if (_meshSize != ModernFx.FxSize)
-        {
-            _meshSize = ModernFx.FxSize;
-            _leafMesh.Size = new Vector2(0.14f, 0.09f) * _meshSize;
-            _twigMesh.Size = new Vector3(0.016f, 0.2f, 0.016f) * _meshSize;
-        }
-        Burst(grass ? _strawProc : _leafProc, _leafMesh, count, 1.5, at + up * spread * 0.3f, up);
-        if (twigs > 0 && !grass) Burst(_twigProc, _twigMesh, twigs, 1.2, at, up);
-    }
-
-    private void Burst(ParticleProcessMaterial proc, Mesh mesh, int amount, double life, Vector3 at, Vector3 up)
-    {
-        var p = new GpuParticles3D
-        {
-            ProcessMaterial = proc, DrawPass1 = mesh, Amount = amount, Lifetime = life, OneShot = true, Explosiveness = 0.9f,
-            LocalCoords = false, VisibilityAabb = new Aabb(new Vector3(-6, -6, -6), new Vector3(12, 12, 12)),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
-        AddChild(p);
-        p.GlobalTransform = new Transform3D(Facing(up), at);
-        p.Emitting = true;
-        _bursts.Add((p, _t + life + 0.2));
-    }
-
     private static Vector3 G(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
-
-    private static Basis Facing(Vector3 up)
-    {
-        var y = up.LengthSquared() > 1e-6f ? up.Normalized() : Vector3.Up;
-        var x = Mathf.Abs(y.Dot(Vector3.Forward)) < 0.9f ? y.Cross(Vector3.Forward).Normalized() : y.Cross(Vector3.Right).Normalized();
-        return new Basis(x, y, x.Cross(y));
-    }
 
     private static GradientTexture1D Ramp(params (float At, Color C)[] stops) =>
         new() { Gradient = new Gradient { Offsets = [.. stops.Select(s => s.At)], Colors = [.. stops.Select(s => s.C)] } };
 
     private void MakeLook()
     {
-        // the leaves: small lit cards, both sides, coloured per leaf from the plants' palette and the mission's tint; they thin out by a dither as they die
-        _leafMat = new ShaderMaterial
-        {
-            Shader = new Shader
-            {
-                Code = """
-                    shader_type spatial;
-                    render_mode cull_disabled;
-                    global uniform float i76_fx_bright;
-                    global uniform float i76_fx_alpha;
-                    uniform vec3 tint = vec3(1.0);
-                    void fragment() {
-                        vec2 d = UV * 2.0 - 1.0;
-                        if (d.x * d.x + d.y * d.y * 0.55 > 1.0) discard;
-                        float n = fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453);
-                        if (COLOR.a * min(i76_fx_alpha, 1.0) < n) discard;
-                        if (!FRONT_FACING) NORMAL = -NORMAL;
-                        ALBEDO = COLOR.rgb * tint * mix(1.0, i76_fx_bright, 0.5);
-                        ROUGHNESS = 0.8;
-                        BACKLIGHT = vec3(0.2);
-                    }
-                    """,
-            },
-        };
-        _leafMat.SetShaderParameter("tint", new Vector3(Tint.R, Tint.G, Tint.B));
-        _leafMesh = new QuadMesh { Size = new Vector2(0.14f, 0.09f), Material = _leafMat };
-        _twigMesh = new BoxMesh { Size = new Vector3(0.016f, 0.2f, 0.016f), Material = _leafMat };
-        var fade = Ramp((0, Colors.White), (0.6f, Colors.White), (1, new Color(1, 1, 1, 0)));
-        ParticleProcessMaterial Bits(float vmin, float vmax, float gravity, (float, Color)[] palette, bool align)
-        {
-            var m = new ParticleProcessMaterial
-            {
-                Direction = Vector3.Up, Spread = 60, InitialVelocityMin = vmin, InitialVelocityMax = vmax,
-                Gravity = new Vector3(0, -gravity, 0), DampingMin = 1.5f, DampingMax = 3.5f,
-                EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.35f,
-                AngleMin = -180, AngleMax = 180, AngularVelocityMin = -540, AngularVelocityMax = 540,
-                ColorInitialRamp = Ramp(palette), ColorRamp = fade,
-                ScaleMin = 0.7f, ScaleMax = 1.4f,
-            };
-            if (align) m.SetParticleFlag(ParticleProcessMaterial.ParticleFlags.AlignYToVelocity, true);
-            else m.SetParticleFlag(ParticleProcessMaterial.ParticleFlags.RotateY, true);
-            return m;
-        }
-        _leafProc = Bits(1.5f, 4.5f, 4f, [(0, new Color(0.30f, 0.34f, 0.16f)), (0.35f, new Color(0.42f, 0.46f, 0.30f)), (0.7f, new Color(0.56f, 0.50f, 0.30f)), (1, new Color(0.40f, 0.30f, 0.18f))], false);
-        _strawProc = Bits(1.2f, 3.5f, 4.5f, [(0, new Color(0.72f, 0.64f, 0.42f)), (0.5f, new Color(0.58f, 0.52f, 0.34f)), (1, new Color(0.46f, 0.47f, 0.32f))], false);
-        _twigProc = Bits(2f, 5f, 9f, [(0, new Color(0.30f, 0.22f, 0.15f)), (1, new Color(0.45f, 0.38f, 0.30f))], true);
-
         // smoke off a smouldering plant: soft grey puffs rising and spreading (as ModernFx's dust, darker)
         var soft = new GradientTexture2D
         {
