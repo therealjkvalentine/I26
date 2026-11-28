@@ -651,7 +651,7 @@ for the mission detail map and notes/objectives".
 win:" (a scenario's record) is "Drives every job of the run:", with "its damage carries / from job to job" in the form's hand under it,
 each word lettered as the art's own (no new art).
 
-**A road atlas under the region (optional).** The drawn map stands alone; a player who has a scanned road map of the country may lay it
+**A road map behind the screen (optional).** The drawn map stands alone; a player who has a scanned road map of the country may lay it
 under the region: put the picture in the user folder's `remix` folder as `roguetrip-atlas.png` (or `.jpg`, `.webp`) with
 `roguetrip-atlas.txt` beside it, the picture's control points, one a line: `latitude longitude x y` (degrees, north and east positive;
 the picture's pixels from its top left; `#` starts a comment), three or more, towns whose dots are easy to find. The game fits an affine
@@ -659,11 +659,19 @@ map from latitude and longitude to the picture by least squares (`RoguetripLayou
 to its own points), resamples the sheet's part of it off the main thread (4 texels a pixel; a 7000 px scan takes a second or two),
 takes its paper (the brightest tenth's level) to white and fades its edges over 6 px (and where the scan ends), and keeps the result
 beside it (`roguetrip-atlas.fit2-*.png`, named by the picture's size and time, the size and the points), so a later session reads that
-at once. It is laid
-on the sheet multiplied, as print on paper (the sheet's paper shows through; the 1997 look matches the product to the palette), under
-the trip's maps, the run's road and the offers, which get a halo of paper (the rings' insides cleared) so they read over its roads;
-the region's own lines, towns and words are then left to the atlas. Until the atlas is ready (being read), and without it or when it
-cannot be read, the drawn map shows; the screen draws itself again the moment it is ready. Nothing of an atlas ships.
+at once. **The modern look** makes it the whole background, in its own colours (`RoguetripBackdrop`): the region's view and the fit
+take every point of the window to the picture, so the map runs on past the sheet to the window's edges (the sheet is 640 x 480
+centred; the backdrop covers it and 300 px each side, more than 21:9's 1147; a dark table where the picture ends), and the sheet's
+paper and frame rule are see-through over it (`ShellScreen.TransparentFrame`): the title, the buttons, the scrap and the notepad lie on the
+map, the scrap with a soft shadow under it. It is resampled off the main thread at 3 texels a shell pixel (2 x 2 samples each) and kept
+beside the picture (`roguetrip-atlas.full1-*.png`). The owner's choice (round twelve): the 1937 road map of Texas (H.M. Gousha for the
+Standard Oil Company of Texas; the David Rumsey Map Collection's scan, list no. 9875.010), "the whole background, color and all"; its
+control points (30 town dots read off the 8104 x 7324 scan; the fit within 7 px of them, the median, about one shell pixel) are in
+`docs/roguetrip-atlas-1937.txt`. **The 1997 look** lays the picture on the sheet's region box multiplied, as print on paper (the sheet's
+paper shows through; the product matched to the palette), as before. Either way the trip's maps, the run's road and the offers get a halo
+of paper (the rings' insides cleared) so they read over its roads, and the region's own lines, towns and words are left to the picture.
+Until it is ready (being read), and without it or when it cannot be read, the drawn map on the paper sheet shows; the screen draws itself
+again the moment it is ready. Nothing of a map ships: the picture is the player's, in the user folder.
 
 ### Template `ambush`
 

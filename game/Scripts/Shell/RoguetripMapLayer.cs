@@ -6,7 +6,7 @@ namespace I76.Game.Shell;
 /// <summary>
 /// The modern look's region on ROGUETRIP's choice screen (docs/remix-missions.md "The choice map"): its lines, dots and rings drawn
 /// at the window's resolution, antialiased, over the sheet and under the shell's words (which the text layer sets over it). With the
-/// player's road atlas under them (<see cref="RoguetripAtlasLayer"/>) the run's road, the offers' rings and the trip's maps are drawn
+/// player's road map under them (<see cref="RoguetripBackdropLayer"/>) the run's road, the offers' rings and the trip's maps are drawn
 /// with a halo of paper so they stand clear of its roads. The 1997 look draws the same plan into the frame's pixels instead.
 /// </summary>
 public partial class RoguetripMapLayer : Control
@@ -82,36 +82,6 @@ public partial class RoguetripMapLayer : Control
         float len = a.DistanceTo(b), step = (on + off) * _s;
         var dir = (b - a) / Mathf.Max(len, 0.001f);
         for (float t = 0; t < len; t += step) DrawLine(a + dir * t, a + dir * Mathf.Min(len, t + on * _s), c, w * _s, true);
-    }
-}
-
-/// <summary>
-/// The player's road atlas laid on the sheet (the modern look): multiplied onto it, as print on paper, its own paper fitted out to
-/// white so the sheet's shows through and its edges faded into the sheet. Under the region's drawing.
-/// </summary>
-public partial class RoguetripAtlasLayer : Control
-{
-    public required Func<Texture2D?> Picture { get; init; }
-    public required Func<bool> Covered { get; init; }
-
-    public override void _Ready()
-    {
-        SetAnchorsPreset(LayoutPreset.FullRect);
-        MouseFilter = MouseFilterEnum.Ignore;
-        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
-        Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Mul };
-    }
-
-    public override void _Process(double delta) => QueueRedraw();
-
-    public override void _Draw()
-    {
-        if (Covered() || Picture() is not { } tex) return;
-        var size = GetViewportRect().Size;
-        float s = Mathf.Min(size.X / ShellFrame.W, size.Y / ShellFrame.H);
-        var off = (size - new Vector2(ShellFrame.W, ShellFrame.H) * s) / 2;
-        var b = RoguetripLayout.MapBox;
-        DrawTextureRect(tex, new Rect2(off + new Vector2(b.X, b.Y) * s, new Vector2(b.W, b.H) * s), false);
     }
 }
 

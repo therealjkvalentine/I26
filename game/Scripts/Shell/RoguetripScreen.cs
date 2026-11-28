@@ -189,10 +189,19 @@ public sealed partial class RoguetripScreen : ShellScreen
             Plan = () => Mood == "choose" ? _plan : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen, OnAtlas = () => _atlasShown,
         };
         Shell.AddLayerOverFrame(_layer);
-        // (added second, so it lies under the drawing: each layer goes in just over the frame)
-        _atlasLayer = new RoguetripAtlasLayer { Picture = () => Mood == "choose" && _atlasShown ? RoguetripAtlas.Texture(Dir) : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen };
-        Shell.AddLayerOverFrame(_atlasLayer);
+        // the player's road map behind the whole window, the frame's paper see-through over it (RoguetripBackdrop)
+        _atlasLayer = new RoguetripBackdropLayer
+        {
+            Picture = () => Backdrop ? RoguetripBackdrop.Texture(Dir) : null,
+            Papers = () => Mood == "choose" && _offers.Count > 0 && _page is not null ? [RoguetripLayout.ScrapBox] : [],
+            Words = () => [new RoguetripLayout.Box(240, 8, 160, 26), new RoguetripLayout.Box(24, 443, Take.Position.X - 50, 26)],
+        };
+        Shell.AddLayer(_atlasLayer, underFrame: true);
     }
+
+    /// <summary>The road map is the choice's background (the modern look, once it is read): the frame's paper is see-through over it.</summary>
+    private bool Backdrop => Mood == "choose" && _atlasShown && !Shell.Faithful;
+    public override bool TransparentFrame => Backdrop;
 
     public override void Leave()
     {
@@ -202,7 +211,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         _atlasLayer = null;
     }
 
-    private RoguetripAtlasLayer? _atlasLayer;
+    private RoguetripBackdropLayer? _atlasLayer;
     /// <summary>The player's atlas is drawn under the region (it is there and read: until then, and without it, the drawn map).</summary>
     private bool _atlasShown;
 
@@ -256,7 +265,7 @@ public sealed partial class RoguetripScreen : ShellScreen
     {
         var reg = RemixRegion.Builtin();
         // the drawn map unless the atlas is ready: absent, still being read (a second or two the first time) or unreadable, it stands alone
-        _atlasState = RoguetripAtlas.State(Dir);
+        _atlasState = AtlasNow();
         bool atlas = _atlasShown = RoguetripLayout.AtlasShown(_atlasState);
         // the map fills the sheet; the shown offer's scrap lies over its east side (no word goes under it)
         _plan = RoguetripLayout.Region(reg, RoguetripLayout.View, _offers.Select(o => o.Map).ToList(), _sel, Run.Legs.Select(l => l.Map).ToList(), Run.Map,
@@ -774,13 +783,17 @@ public sealed partial class RoguetripScreen : ShellScreen
         Mood == "debrief" ? [PadRegion.Of(Later), .. Developer ? new[] { PadRegion.Of(Retry) } : []]
         : [.. Enumerable.Range(0, Count).Select(i => PadRegion.Of(Box(i))), PadRegion.Of(Take), PadRegion.Of(Later)];
 
+    /// <summary>The player's map: the 1997 look's atlas on the sheet, the modern look's backdrop behind the window.</summary>
+    private RoguetripLayout.AtlasState AtlasNow() => Shell.Faithful ? RoguetripAtlas.State(Dir) : RoguetripBackdrop.State(Dir);
+
     /// <summary>Where the atlas was when the region was last drawn: once it is read, the region is drawn again with it.</summary>
     private RoguetripLayout.AtlasState _atlasState;
 
     public override void Tick()
     {
+        // (the co-op sheet too: a guest's sheet is drawn again only when the host's run changes)
+        if (Mood == "choose" && _atlasState == RoguetripLayout.AtlasState.Loading && AtlasNow() != RoguetripLayout.AtlasState.Loading) Repaint();
         if (CoopTick()) return;
-        if (Mood == "choose" && _atlasState == RoguetripLayout.AtlasState.Loading && RoguetripAtlas.State(Dir) != RoguetripLayout.AtlasState.Loading) Repaint();
         foreach (var k in Shell.Keys)
         {
             if (k is Key.Up or Key.Left && Count > 0) { _sel = (_sel + Count - 1) % Count; Shell.Sound(82); Repaint(); }
