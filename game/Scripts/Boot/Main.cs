@@ -754,24 +754,40 @@ public partial class Main : Node3D
 	/// <summary>A spoken line on the air (docs/remix-missions.md "Spoken lines"): its words lettered under the objective's, with who says it, whether or not its audio was built.</summary>
 	private void RemixSpoken(I76.Game.Ui.RemixRadioLine line)
 	{
+		// the stock leave-map routine's warnings (its clips, said as the player nears an exit): lettered in the remix's own words
+		var leave = _script!.Vm is { } vm ? I76.Game.Ui.RemixLeaveLines.Of(vm.Program) : new Dictionary<string, (string, string)>();
 		void Spoken(I76.Sim.Missions.CbRadio.Line l)
 		{
-			if (I76.Formats.Remix.RemixVoice.Of(l.Name) is not { } v || !GodotObject.IsInstanceValid(line)) return;
+			if (!GodotObject.IsInstanceValid(line)) return;
+			if (I76.Formats.Remix.RemixVoice.Of(l.Name) is not { } v)
+			{
+				if (leave.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(l.Name), out var w))
+				{
+					GD.Print($"[voice] leaving the map: {l.Name} ({w.Item1}): {w.Item2}");
+					line.Radio(w.Item1, w.Item2, l.Length);
+					Shot(System.IO.Path.GetFileNameWithoutExtension(l.Name), l.Length);
+				}
+				return;
+			}
 			GD.Print($"[voice] on the air: {v.Id} ({v.Speaker}, {l.Length:0.00} s): {v.Text}");
 			line.Radio(v.Speaker, v.Text, l.Length);
-			// I76_REMIX_VOICE_SHOTS=PREFIX (docs/dev-hooks.md): the screen a second into each spoken line, PREFIX-NNN-ID.png
+			Shot(v.Id, l.Length);
+		}
+		void Shot(string id, float seconds)
+		{
+			// I76_REMIX_VOICE_SHOTS=PREFIX (docs/dev-hooks.md): the screen a second into each spoken line (half way into a shorter one), PREFIX-NNN-ID.png
 			if (System.Environment.GetEnvironmentVariable("I76_REMIX_VOICE_SHOTS") is { Length: > 0 } prefix)
 			{
 				int n = ++_voiceShots;
-				GetTree().CreateTimer(1.0, processAlways: true).Timeout += () =>
+				GetTree().CreateTimer(System.Math.Min(1.0, seconds * 0.5), processAlways: true).Timeout += () =>
 				{
-					var path = $"{prefix}-{n:000}-{v.Id}.png";
+					var path = $"{prefix}-{n:000}-{id}.png";
 					GetViewport().GetTexture().GetImage().SavePng(path);
 					GD.Print($"[voice] shot {path}");
 				};
 			}
 		}
-		_script!.Host.Cb.Started += Spoken;
+		_script.Host.Cb.Started += Spoken;
 		if (_script.Host.Cb.Current is { } now) Spoken(now);
 	}
 

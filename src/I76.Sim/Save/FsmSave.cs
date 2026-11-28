@@ -12,8 +12,8 @@ namespace I76.Sim.Fsm;
 /// </summary>
 public sealed partial class FsmVm
 {
-    /// <summary>The program the VM runs.</summary>
-    internal FsmProgram Program => _p;
+    /// <summary>The program the VM runs (read only; presentation reads its routines too: the leave-map lines' lettering).</summary>
+    public FsmProgram Program => _p;
 
     internal static void AuditFields(SaveAudit a)
     {
