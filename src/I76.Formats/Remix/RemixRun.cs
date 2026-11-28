@@ -28,7 +28,8 @@ public sealed class RemixRun
 
     public int Number { get; set; }
     /// <summary>The builder's version the run was made by (RemixBuilder.Version): a run of another version rolls other jobs.</summary>
-    public int Builder { get; set; } = RemixBuilder.Version;
+    /// <summary>(0 in a file written before the field: such a run is of an older builder too.)</summary>
+    public int Builder { get; set; }
     /// <summary>
     /// choose (offers on the screen), playing (a job launched), debrief (a job's end on its debrief page), salvage (a won job's
     /// field salvage and garage), over (the player killed), done (four jobs played).
@@ -73,7 +74,19 @@ public sealed class RemixRun
     [YamlIgnore] public int JobIndex => Phase == "playing" || Current is null ? Legs.Count + 1 : Legs.Count;
 
     public static RemixRun Start(int number, string car, string driver, string model, int modelIndex) =>
-        new() { Number = number, Car = car, Driver = driver, Model = model, ModelIndex = modelIndex };
+        new() { Number = number, Builder = RemixBuilder.Version, Car = car, Driver = driver, Model = model, ModelIndex = modelIndex };
+
+    /// <summary>
+    /// The same run from job one (the player's RESTART: the owner's "finish one and test the next version", "replay a run after a
+    /// fix"): its number and the car picked for it as built, nothing carried, under this game's builder.
+    /// </summary>
+    public RemixRun Restarted() => Start(Number, Car, Driver, Model, ModelIndex);
+
+    /// <summary>Made by another version of the builder (RemixBuilder.Version): the same number rolls other jobs here. A finished run is never stale.</summary>
+    [YamlIgnore] public bool Stale => Builder != RemixBuilder.Version && !Over;
+
+    /// <summary>Anything played on it yet (a job taken): dropping or restarting it loses something.</summary>
+    [YamlIgnore] public bool Begun => Legs.Count > 0 || Log.Count > 0 || Phase != "choose";
 
     /// <summary>
     /// The offers for the next job: two or three (map, template) pairs on the maps next to the one the run is on (the first job: on

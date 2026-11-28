@@ -390,7 +390,7 @@ public sealed class MainMenuScreen : ShellScreen
             case RoguetripEntry:
                 // a run in progress goes straight back to its screens (its car is the run's); else the car pick
                 RemixScenarios.Ensure(Shell.Install.Root);
-                if (RoguetripScreen.InProgress() is { } going) Shell.Go(new RoguetripScreen { Run = going });
+                if (RoguetripScreen.InProgress() is { } going) Shell.Go(new RoguetripScreen { Run = going, Resumed = true });
                 else Shell.Go(new MeleeScreen { Mode = 1, Roguetrip = true });
                 break;
         }

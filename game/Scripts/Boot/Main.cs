@@ -935,6 +935,11 @@ public partial class Main : Node3D
 			case MenuOutcome.Abort:
 				EndMission(false);
 				break;
+			case MenuOutcome.RestartRun:
+				// a roguetrip's RESTART RUN: back to the shell as an abort, where the run starts again from job one instead of counting the job
+				I76.Game.Shell.RoguetripScreen.RestartPending = _launch is { Roguetrip: true };
+				EndMission(false);
+				break;
 			case MenuOutcome.Exit:
 				GetTree().Quit();
 				break;

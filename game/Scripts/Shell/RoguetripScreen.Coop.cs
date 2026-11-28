@@ -17,6 +17,8 @@ public sealed class RoguetripCoopView
     public Action<int>? Select { get; init; }
     public Action? Continue { get; init; }
     public Action? NewRun { get; init; }
+    /// <summary>The host's RUN MENU between jobs: the run from job one under this number (null for a guest).</summary>
+    public Action<int>? Restart { get; init; }
     /// <summary>Back to the lobby (set by the lobby that opened the sheet).</summary>
     public Action Close { get; set; } = () => { };
 }
@@ -27,6 +29,9 @@ public sealed partial class RoguetripScreen
     public RoguetripCoopView? CoopView { get; init; }
 
     private RoguetripState? _coopSeen;
+
+    /// <summary>Said on the host's route map when it next opens (a kept co-op run restarted for its builder version), then cleared.</summary>
+    public static string? CoopNotice { get; set; }
 
     private string? CoopHelp => CoopView is not { } v ? null
         : v.Host ? "You choose for everyone. Enter: back to the lobby, then START."
@@ -40,6 +45,8 @@ public sealed partial class RoguetripScreen
         if (CoopView is null) return false;
         _sel = 0;
         CoopSync(force: true);
+        // a kept run of another builder version was started again as the host hosted it: say so, once
+        if (CoopView.Host && CoopNotice is { } n) { CoopNotice = null; Shell.Modal(new NoticePopup { Sprite = 17, Ok = new Rect2I(119, 61, 42, 16), Text = n, Closed = Repaint }); }
         return true;
     }
 
@@ -66,6 +73,7 @@ public sealed partial class RoguetripScreen
         {
             if (k is Key.Escape) { Shell.Sound(82); v.Close(); return true; }
             if (!v.Host) continue;
+            if (k is Key.R && HasRunMenu) { OpenRunMenu(); return true; }
             if (Mood == "choose" && Count > 0)
             {
                 int to = k switch { Key.Up or Key.Left => (_sel + Count - 1) % Count, Key.Down or Key.Right => (_sel + 1) % Count, >= Key.Key1 and <= Key.Key3 when (int)(k - Key.Key1) < Count => (int)(k - Key.Key1), _ => -1 };
@@ -77,6 +85,7 @@ public sealed partial class RoguetripScreen
         var m = Shell.Mouse;
         if (Later.HasPoint(m)) { Shell.Sound(82); if (Mood == "choose" || !v.Host) v.Close(); else CoopAct(); return true; }
         if (!v.Host) return true;
+        if (HasRunMenu && RunButton.HasPoint(m)) { OpenRunMenu(); return true; }
         if (Mood == "choose")
         {
             if (Take.HasPoint(m)) { CoopAct(); return true; }

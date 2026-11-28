@@ -25,6 +25,13 @@ public partial class Main
             run = CoopRun.Start(n);
             GD.Print($"remix: ROGUETRIP co-op: a new run, {n}");
         }
+        else if (run.Run.Stale)
+        {
+            // made by another builder version: the same number rolls other jobs here, so it starts again from job one (said on the route map)
+            I76.Game.Shell.RoguetripScreen.CoopNotice = $"Run {run.Run.Number:000000} was made by builder v{run.Run.Builder}; this game's is v{RemixBuilder.Version}, so it starts again from job one. RUN MENU: another.";
+            GD.Print($"remix: ROGUETRIP co-op: run {run.Run.Number} was builder v{run.Run.Builder}: restarted from job one under v{RemixBuilder.Version}");
+            run = CoopRun.Start(run.Run.Number);
+        }
         else GD.Print($"remix: ROGUETRIP co-op: run {run.Run.Number} goes on at job {run.Run.Legs.Count + 1}/{RemixRun.Jobs} ({run.Run.Phase}), crew {string.Join(", ", run.Crew.Select(c => c.Name))}");
         SaveCoopRun(run);
         return o with { Roguetrip = run, Lobby = true, HostMigration = false, Name = _opt.GameName is { Length: > 0 } gn && gn != I76.Game.Shell.RemixScenarios.Roguetrip ? gn : $"ROGUETRIP co-op {run.Run.Number}" };
@@ -91,6 +98,8 @@ public partial class Main
             Select = i => { if (server?.RoguetripSelect(i) is { } no) GD.Print($"network: roguetrip: {no}"); },
             Continue = () => { if (server?.RoguetripContinue() is { } no) GD.Print($"network: roguetrip: {no}"); },
             NewRun = () => { if (server?.RoguetripNewRun(System.Random.Shared.Next(1, 1_000_000)) is { } no) GD.Print($"network: roguetrip: {no}"); },
+            // the host's RUN MENU between jobs: the run from job one under this number (its own: RESTART RUN; another: NEW RUN)
+            Restart = server is null ? null : n => { if (server.RoguetripNewRun(n, midRun: true) is { } no) GD.Print($"network: roguetrip: {no}"); },
         };
     }
 

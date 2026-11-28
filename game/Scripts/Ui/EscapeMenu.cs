@@ -8,7 +8,9 @@ namespace I76.Game.Ui;
 /// <summary>What the escape menu leaves behind: the game state it sets.</summary>
 public enum MenuOutcome { Resume, Replay, Reconfigure, Abort, Exit, RetryCheckpoint, Developer, SelfDestruct,
     /// <summary>The fork's co-op host's choices (docs/multiplayer.md "On to the next mission"): the next mission now, back to the lobby.</summary>
-    CoopNext, CoopLobby, CoopReplay }
+    CoopNext, CoopLobby, CoopReplay,
+    /// <summary>A roguetrip's job (the fork's): the run started again from job one (RoguetripScreen.RestartPending), the job not counted.</summary>
+    RestartRun }
 
 /// <summary>
 /// The engine's own 2D menu, the "Spanner's Cafe" order pad:
@@ -278,8 +280,9 @@ public sealed partial class EscapeMenu : Control
         // the co-op host's choices for the whole group (the fork's), on the free rows under Controls, apart from Leave Match and Exit I76
         if (Net) InsertCoopRows();
 
-        // (a roguetrip's job is played once: its row stays blank)
-        _abort.Items = Roguetrip ? [] : [Action("Replay", 1, () => Close(MenuOutcome.Replay))];
+        // (a roguetrip's job is played once: no Replay; its row restarts the whole run from job one, asked first)
+        _abort.Items = Roguetrip ? [Action("Restart Run", 1, () => AskExit(_abort, MenuOutcome.RestartRun, "Restart the run from job one?"))]
+            : [Action("Replay", 1, () => Close(MenuOutcome.Replay))];
         if (!four) _abort.Items.Add(Action("Reconfigure", 3, () => Close(MenuOutcome.Reconfigure)));
         _abort.Items.Add(Action("Abort Mission", four ? 3 : 5, () => AskExit(_abort, MenuOutcome.Abort)));
         _abort.Items.Add(Action("Exit Game", four ? 5 : 7, () => AskExit(_abort, MenuOutcome.Exit)));

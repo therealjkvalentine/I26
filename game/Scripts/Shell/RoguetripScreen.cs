@@ -97,6 +97,7 @@ public sealed partial class RoguetripScreen : ShellScreen
     {
         var run = RemixRun.Load(Dir);
         if (run is null) return new MeleeScreen { Mode = 1, Roguetrip = true };
+        if (RestartFromJob(run) is { } restarted) return restarted;
         if (run.Phase == "playing")
         {
             if (result is null)
@@ -167,17 +168,19 @@ public sealed partial class RoguetripScreen : ShellScreen
         // the choice to the debrief and back on one screen, so the map's layers are made whatever it shows first
         if (CoopView is not null && !Shell.Faithful) MapLayers();
         if (CoopEnter()) return;
+        // a run made by another version of the generator rolls other jobs from the same number: never played on as if it did not
+        // (RoguetripScreen.Run.cs): restart it under this version, or drop it
+        bool stale = Run.Stale;
         // a won job's salvage and garage: the trip's own screens on the run's inventory
-        if (Run.Phase == "salvage") { Salvage(); return; }
-        if (Mood == "choose") _offers = Run.Offers(RemixNodes.Builtin(), Shell.Install.IsNitro);
+        if (Run.Phase == "salvage" && !stale) { Salvage(); return; }
+        if (Run.Phase == "choose") _offers = Run.Offers(RemixNodes.Builtin(), Shell.Install.IsNitro);
         _sel = 0;
         // the modern look: the region's lines and rings at the window's resolution (the 1997 look: the frame's pixels)
         if (!Shell.Faithful && Mood == "choose") MapLayers();
         Repaint();
-        // a run made by another version of the generator rolls other jobs from the same number: say so
-        if (Notice is null && Run.Builder != RemixBuilder.Version && Mood == "choose")
-            Shell.Modal(new NoticePopup { Sprite = 17, Ok = new Rect2I(119, 61, 42, 16), Closed = Repaint, Text = $"This run was made by builder v{Run.Builder}; this game's is v{RemixBuilder.Version}, so its jobs differ." });
+        if (stale) { AskStale(); return; }
         if (Notice is { Length: > 0 } n) Shell.Modal(new NoticePopup { Sprite = 17, Ok = new Rect2I(119, 61, 42, 16), Text = n, Closed = Repaint });
+        else if (Resumed && HasRunMenu && !Run.Over) OpenRunMenu();
     }
 
     /// <summary>The region's drawing and the atlas under it, as layers over the frame (the modern look); they show only on the choice.</summary>
@@ -640,11 +643,12 @@ public sealed partial class RoguetripScreen : ShellScreen
                 }
                 // the help in the sheet's foot, left of the buttons (as round six had it under the sheet)
                 int hy = 444;
-                foreach (var hl in Wrap(_small, CoopHelp ?? "Up, Down, 1-3 or the map's rings choose; Enter takes the job; Esc: back.", Take.Position.X - 30))
+                foreach (var hl in Wrap(_small, CoopHelp ?? "Up, Down, 1-3 or a ring choose; Enter takes the job; R: run menu; Esc: back.", Take.Position.X - 30))
                 { Frame.Text(_small, 26, hy, hl, ShellFrame.OverlayInk); hy += 12; }
                 // a co-op guest cannot take a job: the button says whose choice it is (and does nothing, as before)
                 Button(Take, CoopView is { Host: false } ? "HOST CHOOSES" : "TAKE THE JOB");
                 Button(Later, "BACK");
+                if (HasRunMenu) Button(RunButton, "RUN MENU");
                 break;
             case "reward":
                 Title("JOB WON");
@@ -720,8 +724,9 @@ public sealed partial class RoguetripScreen : ShellScreen
                     y += 20;
                 }
                 Centre(_small, 390, CoopView is not null ? $"The host's run, number {num}: the host chooses what comes next."
-                    : $"Run number {num} offers the same jobs again: type it on ROGUETRIP.");
+                    : $"RUN MENU plays run {num} again from job one, or starts another.");
                 Button(Later, "DONE");
+                if (HasRunMenu) Button(RunButton, "RUN MENU");
                 break;
             }
         }
@@ -772,7 +777,8 @@ public sealed partial class RoguetripScreen : ShellScreen
 
     public override IReadOnlyList<PadRegion> PadRegions =>
         Mood == "debrief" ? [PadRegion.Of(Later), .. Developer ? new[] { PadRegion.Of(Retry) } : []]
-        : [.. Enumerable.Range(0, Count).Select(i => PadRegion.Of(Box(i))), PadRegion.Of(Take), PadRegion.Of(Later)];
+        : Mood == "end" ? [PadRegion.Of(Later), .. HasRunMenu ? new[] { PadRegion.Of(RunButton) } : []]
+        : [.. Enumerable.Range(0, Count).Select(i => PadRegion.Of(Box(i))), PadRegion.Of(Take), PadRegion.Of(Later), .. HasRunMenu ? new[] { PadRegion.Of(RunButton) } : []];
 
     /// <summary>Where the atlas was when the region was last drawn: once it is read, the region is drawn again with it.</summary>
     private RoguetripLayout.AtlasState _atlasState;
@@ -788,9 +794,11 @@ public sealed partial class RoguetripScreen : ShellScreen
             else if (k is >= Key.Key1 and <= Key.Key3 && (int)(k - Key.Key1) < Count) { _sel = (int)(k - Key.Key1); Shell.Sound(82); Repaint(); }
             else if (k is Key.Enter or Key.KpEnter or Key.Space) { Act(); return; }
             else if (k is Key.Escape) { GoBack(); return; }
+            else if (k is Key.R && HasRunMenu) { OpenRunMenu(); return; }
         }
         if (!Shell.Clicked) return;
         var m = Shell.Mouse;
+        if (HasRunMenu && RunButton.HasPoint(m)) { OpenRunMenu(); return; }
         if (Mood == "debrief")
         {
             if (Later.HasPoint(m)) { Act(); return; }
@@ -871,6 +879,8 @@ public sealed partial class RoguetripScreen : ShellScreen
         Shell.Go(new FieldSalvageScreen
         {
             Own = inv,
+            // the picks so far kept in the run as the salvage and the garage hand over: a game closed between them comes back to them
+            Kept = now => { run.Inventory = now.Save(); Save(run); },
             Finished = (done, scrapped) =>
             {
                 var car = run.State;
