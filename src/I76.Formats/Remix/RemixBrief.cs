@@ -25,6 +25,9 @@ public sealed class BriefPhrase
     [JsonPropertyName("gain")] public double Gain { get; set; } = 1;
     [JsonPropertyName("pieces")] public List<SplicePiece> Pieces { get; set; } = [];
 
+    /// <summary>Its pieces are Nitro Pack takes (the 1998 session).</summary>
+    [JsonIgnore] public bool IsNitro => Recipe.Pieces.Any(p => p.Game == "nitro");
+
     /// <summary>The recipe: its own, or the line's.</summary>
     [JsonIgnore] public (IReadOnlyList<SplicePiece> Pieces, int Total, double Gain) Recipe =>
         Line is { } id && RemixVoice.ById(id) is { } l ? (l.Pieces, l.Total, l.Gain) : (Pieces, Total, Gain);
@@ -136,9 +139,12 @@ public static class RemixBrief
     public static List<BriefPhrase> Plan(Facts f, Func<BriefPhrase, bool>? usable = null)
     {
         usable ??= Usable;
+        bool? nitro = null;   // the job sentence's recording session: the other phrases from the same one where they can be
         BriefPhrase? Pick(string voice, IEnumerable<string> keys)
         {
-            foreach (var k in keys) if (Of(voice, k) is { } p && usable(p)) return p;
+            var ks = keys.ToList();
+            if (nitro is { } n) foreach (var k in ks) if (Of(voice, k) is { } p && usable(p) && p.IsNitro == n) return p;
+            foreach (var k in ks) if (Of(voice, k) is { } p && usable(p)) return p;
             return null;
         }
         var seq = new List<BriefPhrase>();
@@ -158,7 +164,8 @@ public static class RemixBrief
         if (f.Template == "tail" && f.Law) job = ["job.tail.cops", .. job];
         var said = Pick("taurus", job);
         if (said is null) return seq;
-        Add(Pick("taurus", ["open.listen_up"]));
+        nitro = said.IsNitro;
+        Add(Pick("taurus", ["open.listen_up", "open.listen"]));
         Add(said);
         if (f.Template == "tail") Add(Pick("taurus", ["job.tail.shake", "job.tail.lose"]));
         if (f.Template == "ambush" && f.FromDir is { } fd) Add(Pick("taurus", Cardinal(fd).Select(d => $"job.ambush.from_{d}")));

@@ -1168,6 +1168,16 @@ spoken lines have (or the id of the spoken line in `lines.json` it is). Built wi
 recording session a phrase, the owner's kept and great takes first, no emotional or styled take where a plain one exists, at most
 three joins. No audio, no transcript of an original line.
 
+**The register rule** (the owner, on the first page: "there are issues with using words that are from rare/emotive performances").
+Every Taurus and Skeeter clip has a delivery register, measured against his own clips of the same session: speech level, pitch level and
+range, spectral tilt and speaking rate, and the clip's context (a combat, pain or death bark, a taunt, laughter, a stutter, capitals, a
+recited poem, a training mission's instructions, orders). Taurus: 153 calm, 72 firm, 80 raised, 127 emotional; Skeeter: 40, 6, 24, 44.
+A briefing is calm-to-firm radio instruction (Taurus's 12sta05 "Roger that, Swinger. Take out the helicopter.", 01sta61, s5sta01), so a
+phrase takes words only from calm and firm clips, never a shouted, excited, growled, laughing or stuttering word even when it is the word's
+only take, prefers whole recorded phrases (each extra piece costs more), and pays at every join for the two clips' difference in
+loudness, pitch, rate and tilt. A phrase that can be said only with an emotive take is not in the table: it is on the wish list. In a
+briefing, the phrases after the job sentence come from its recording session (1997 or the Nitro Pack's) where one can say them.
+
 **Which are said.** Only phrases rated good: today the five phrases that are four lines the owner already rated good (Taurus's "Take out that
 truck.", "Don't let them get away.", "Watch for civilians.", "You better hurry."); the rest wait for the owner's ratings (the review
 page's `briefing-ratings.json`, passed to `tools/remix-brief-table.py`, which writes them into the table). A job whose job sentence no
