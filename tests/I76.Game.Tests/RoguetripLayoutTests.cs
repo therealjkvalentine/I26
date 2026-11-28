@@ -140,6 +140,15 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
                     foreach (var l in page.Lines)
                         Assert.True(new L.Box(l.X, l.Y, (l.Big ? big : small).Measure(l.Text) * (l.Run ? runScale : 1), l.Big ? big.Height : (small.Height - 1) * (l.Run ? runScale : 1)).Within(page.Slip), $"{what}: '{l.Text}' leaves the slip");
                     Assert.True(new L.Box(page.Count.X, page.Count.Y, small.Measure(page.Count.Text), small.Height).Within(page.Slip));
+                    // the smaller run lines (the modern look's caption, its ink filling a box of the hand's height scaled) never touch the
+                    // next line, nor the "1 of 3" beside the first (round eleven: they touched)
+                    var runs = page.Lines.Where(l => l.Run).ToList();
+                    float runH = runScale < 1 ? MathF.Round(small.Height * runScale) : small.Height - 1;
+                    for (int k = 0; k + 1 < page.Lines.Count; k++)
+                        if (page.Lines[k].Run)
+                            Assert.True(page.Lines[k].Y + 1 + runH <= page.Lines[k + 1].Y + (page.Lines[k + 1].Run ? 1 : 0) + 0.01f, $"{what}: run line '{page.Lines[k].Text}' touches the next");
+                    if (runs.Count > 0)
+                        Assert.False(new L.Box(runs[0].X, runs[0].Y, small.Measure(runs[0].Text) * runScale, runH).Intersects(new L.Box(page.Count.X, page.Count.Y, small.Measure(page.Count.Text), small.Height - 1)), $"{what}: the run line runs into the count");
                     // nothing cut: the title, the offer, the notes, the run's line and the help, every word, in order
                     Assert.Equal(string.Join(" ", new[] { runLine, RoguetripScreen.OfferTitle(o, sel), o.Flavour }.Concat(Notes(spec)).SelectMany(t => t.Split(' ', StringSplitOptions.RemoveEmptyEntries))),
                         string.Join(" ", page.Lines.Select(l => l.Text)));
