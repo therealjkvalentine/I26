@@ -503,6 +503,8 @@ public static class RoguetripLayout
     {
         /// <summary>The scrap the job's map is drawn on (the whole offer box before round fourteen; now the part above the notepad).</summary>
         public Box Paper { get; init; } = ScrapBox;
+        /// <summary>The remedy the notes needed to fit (<see cref="NotesLevel"/>; 0: none).</summary>
+        public int Level { get; init; }
     }
 
     // ---- the offer's column (round fourteen): the job's map on its own scrap, the notepad under it ----
@@ -511,10 +513,33 @@ public static class RoguetripLayout
     /// The notes' sizes against the shell's hands (the modern look sets the hand at any size; the 1997 look has its bitmaps only: all 1).
     /// The owner: "can we get smaller fonts and some organized readable formatting on the notes page".
     /// </summary>
-    public sealed record NotesStyle(float Run, float Title, float Body, float Lead = 1)
+    public sealed record NotesStyle(float Run, float Title, float Body, float Lead = 1, float Gap = SectionGap)
     {
         public static readonly NotesStyle Modern = new(0.66f, 0.8f, 0.8f, 1.18f), Bitmap = new(1, 1, 1);
+        /// <summary>Long notes: the sections closer and the lines a little tighter.</summary>
+        public static readonly NotesStyle Tight = Modern with { Lead = 1.08f, Gap = 1.5f };
+        /// <summary>Longer still: the words a little smaller too (the least the notes are set at).</summary>
+        public static readonly NotesStyle Small = Tight with { Title = 0.74f, Body = 0.72f };
     }
+
+    /// <summary>
+    /// The remedies for notes too long for the column, in order (round fourteen's follow-up): <see cref="NotesStyle.Modern"/>,
+    /// <see cref="NotesStyle.Tight"/>, <see cref="NotesStyle.Small"/>, then Small without the RATING section, then without TRAFFIC too.
+    /// (At every level the notepad may first stand out to the left over the region, off its rings and the run's road.)
+    /// </summary>
+    public static (NotesStyle Style, string[] Drop) NotesLevel(int level) => level switch
+    {
+        0 => (NotesStyle.Modern, []),
+        1 => (NotesStyle.Tight, []),
+        2 => (NotesStyle.Small, []),
+        3 => (NotesStyle.Small, ["Rating"]),
+        _ => (NotesStyle.Small, ["Rating", "Traffic"]),
+    };
+    public const int NotesLevels = 5;
+
+    /// <summary>The sections a level keeps (all but the ones it leaves out).</summary>
+    public static List<(string Label, string Text)> Kept(IReadOnlyList<(string Label, string Text)> sections, int level) =>
+        [.. sections.Where(x => !NotesLevel(level).Drop.Contains(x.Label, StringComparer.OrdinalIgnoreCase))];
 
     /// <summary>The space between two of the notes' sections, and between a label and its words, at the body's size.</summary>
     public const float SectionGap = 4, LabelGap = 6;
@@ -552,9 +577,9 @@ public static class RoguetripLayout
             float tx = stacked ? padLeft + LabelGap : padLeft + lw, tw = stacked ? inner - LabelGap : inner - lw;
             if (stacked) y += bodyH;
             foreach (var l in Wrap(text, tw, bodyW)) { lines.Add(new SlipLine(l, tx, y, false) { Scale = st.Body }); y += bodyH; }
-            y += SectionGap * st.Body;
+            y += st.Gap * st.Body;
         }
-        if (sections.Count > 0) y -= SectionGap * st.Body;
+        if (sections.Count > 0) y -= st.Gap * st.Body;
         // a word wider than its column (a long name in the big hand): this width will not do
         bool fits = lines.All(l => l.X + LineWidth(l, big, small) <= w - SlipPadX + 0.01f);
         return (lines, fits ? y + SlipPadFoot : float.MaxValue, (count, w - SlipPadX - cw, SlipPadTop));
@@ -568,38 +593,45 @@ public static class RoguetripLayout
     /// <summary>
     /// The offer's column (round fourteen; the owner: "please have the mission map drawn centered on the space on the beige paper ... the
     /// scrap of beige paper does not have to go under the notepad it can be its own item same width as before just ending under the
-    /// notepad height wise"): the notepad at the foot of <paramref name="column"/> (the scrap's old box), as wide as it or wider to the
-    /// left over the region's lower part (<paramref name="wide"/>, off the region's rings and routes) where that leaves the map more
-    /// room; the scrap above it, the column's width, ending a gap above the notepad; the job's map in the scrap, as large as fits its
+    /// notepad height wise"): the notepad at the foot of <paramref name="column"/> (the scrap's old box), as wide as it; where its notes
+    /// would leave the scrap under <see cref="MinPaperH"/>, the remedies in order: wider to the left over the region's lower part
+    /// (<paramref name="wide"/>, off the region's rings and routes) as far as it must, then at each further level of
+    /// <paramref name="levels"/> (<see cref="NotesLevel"/>: tighter, smaller, without RATING, without TRAFFIC) the same; the scrap above it, the column's width, ending a gap above the notepad; the job's map in the scrap, as large as fits its
     /// inside with an even margin, its drawing centred there. Nothing overlaps: the two papers are apart.
     /// </summary>
     public static PagePlan Column(Box column, Func<int, int, (I76.Formats.Mission.ArenaSketch Sketch, MarkPlan Marks)?> map,
-        Func<float, (List<SlipLine> Lines, float H, (string, float, float) Count)> text, Func<string, float> big, Func<string, float> small,
-        Box? wide = null, IReadOnlyList<Box>? forbid = null, IReadOnlyList<Segment>? forbidRoutes = null)
+        Func<float, int, (List<SlipLine> Lines, float H, (string, float, float) Count)> text, Func<string, float> big, Func<string, float> small,
+        Box? wide = null, IReadOnlyList<Box>? forbid = null, IReadOnlyList<Segment>? forbidRoutes = null, int levels = 1)
     {
         var overflow = new List<string>();
         (Box Slip, List<SlipLine> Lines, (string, float, float) Count)? best = null;
-        float bestScore = float.MinValue;
-        foreach (float extra in new[] { 0f, 40f, 80f, 120f, 160f })
+        int level = 0;
+        // notes too long for the scrap to keep its least height: the remedies in order (NotesLevel), the first level that fits wins;
+        // at each, the notepad as wide as the column, or wider to the left over the region where that is clear
+        for (; level < levels && best is null; level++)
         {
-            float w = column.W + extra;
-            var (lines, h, count) = text(w);
-            if (h == float.MaxValue || h > column.H - MinPaperH - PaperGap) continue;
-            var slip = new Box(column.Right - w, column.Bottom - h, w, h);
-            if (extra > 0)
+            foreach (float extra in new[] { 0f, 40f, 80f, 120f, 160f })
             {
-                // standing out over the region: only inside the wide place, and never on a ring, a trip map or the run's road
-                if (wide is not { } wd || !new Box(slip.X, slip.Y, column.X - slip.X, slip.H).Within(wd)) continue;
-                if (forbid?.Any(f => f.Intersects(slip)) == true || forbidRoutes?.Any(r => Crosses(r, slip)) == true) continue;
+                float w = column.W + extra;
+                var (lines, h, count) = text(w, level);
+                if (h == float.MaxValue || h > column.H - MinPaperH - PaperGap) continue;
+                var slip = new Box(column.Right - w, column.Bottom - h, w, h);
+                if (extra > 0)
+                {
+                    // standing out over the region: only in the wide place (down to the column's foot), never on a ring, a trip map or the run's road
+                    if (wide is not { } wd || !new Box(slip.X, slip.Y, column.X - slip.X, slip.H).Within(new Box(wd.X, wd.Y, column.X - wd.X, column.Bottom - wd.Y))) continue;
+                    if (forbid?.Any(f => f.Intersects(slip)) == true || forbidRoutes?.Any(r => Crosses(r, slip)) == true) continue;
+                }
+                // the narrowest that fits: the notepad the column's width wherever it can be, out over the region only as far as it must
+                best = (slip, lines, count);
+                break;
             }
-            // the map's room, a little of it given up for every pixel the notepad stands out
-            float score = column.H - h - extra * 0.6f;
-            if (score > bestScore) { bestScore = score; best = (slip, lines, count); }
         }
+        level--;
         if (best is not { } b)
         {
             // nothing fits above the minimum: the column's width, whatever height it takes
-            var (lines, h, count) = text(column.W);
+            var (lines, h, count) = text(column.W, levels - 1);
             if (h == float.MaxValue) { h = column.H - MinPaperH; overflow.Add("(the notes do not fit the notepad's width)"); }
             b = (new Box(column.X, Math.Max(column.Y + MinPaperH, column.Bottom - h), column.W, Math.Min(h, column.H - MinPaperH)), lines, count);
         }
@@ -608,7 +640,7 @@ public static class RoguetripLayout
         foreach (var l in shifted) if (l.X + LineWidth(l, big, small) > slipBox.Right - SlipPadX + 0.01f || l.Y + (l.Big ? TitleLine : SlipLineH) * l.Scale > slipBox.Bottom + 0.01f) overflow.Add(l.Text);
         var paper = new Box(column.X, column.Y, column.W, slipBox.Y - PaperGap - column.Y);
         var sketch = CentredMap(paper, map);
-        return new PagePlan(sketch, slipBox, shifted, Shift(b.Count, slipBox), false, overflow) { Paper = paper };
+        return new PagePlan(sketch, slipBox, shifted, Shift(b.Count, slipBox), false, overflow) { Paper = paper, Level = level };
     }
 
     /// <summary>

@@ -694,11 +694,14 @@ public sealed partial class RoguetripScreen : ShellScreen
                     else
                     {
                         var sections = Sections(offer);
-                        var style = RoguetripLayout.NotesStyle.Modern;
                         Func<string, float> big = t => _hand.Measure(t), small = t => _small.Measure(t);
+                        // long notes: the notepad wider over the region, then tighter, then smaller, last the rating's and the traffic's lines left out
                         _page = RoguetripLayout.Column(RoguetripLayout.ScrapBox, Map,
-                            w => RoguetripLayout.NotesText(w, OfferTitle(offer, sel), count, sections, run, big, small, style, RoguetripLayout.PadLeft(Notepad)),
-                            big, small, RoguetripLayout.WidePage, forbid, forbidRoutes);
+                            (w, level) => RoguetripLayout.NotesText(w, OfferTitle(offer, sel), count, RoguetripLayout.Kept(sections, level), run, big, small,
+                                RoguetripLayout.NotesLevel(level).Style, RoguetripLayout.PadLeft(Notepad)),
+                            big, small, RoguetripLayout.WidePage, forbid, forbidRoutes, RoguetripLayout.NotesLevels);
+                        if (RoguetripLayout.NotesLevel(_page.Level).Drop is { Length: > 0 } dropped)
+                            GD.Print($"roguetrip: offer {sel + 1}'s notes too long for the notepad: left out {string.Join(" and ", dropped.Select(d => d.ToUpperInvariant()))}");
                     }
                     if (_page.Overflow.Count > 0) GD.PrintErr($"roguetrip: the offer's page overflows: {string.Join(" | ", _page.Overflow)}");
                     if (!_page.Slip.Within(RoguetripLayout.ScrapBox)) _slipOut = _page.Slip;
