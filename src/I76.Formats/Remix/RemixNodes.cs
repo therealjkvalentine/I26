@@ -34,6 +34,11 @@ public sealed class RemixNodes
     public List<PointNode> Nodes { get; set; } = [];
     public List<EntryNode> Entries { get; set; } = [];
     public List<RouteNode> Routes { get; set; } = [];
+    /// <summary>
+    /// The map's paved roads for civilian traffic alone (docs/remix-missions.md "Civilian traffic"): their centre lines inside the boundaries'
+    /// margins, written by i76 remix traffic --roads and held to the install by a test; never a convoy's or an escort's road.
+    /// </summary>
+    public List<RouteNode> Traffic { get; set; } = [];
     public List<ClusterNode> Clusters { get; set; } = [];
     /// <summary>Named characters of the game's own cast whose crews (gang) or patrols (police) a job on this map can set on the player.</summary>
     public List<CastNode> Cast { get; set; } = [];

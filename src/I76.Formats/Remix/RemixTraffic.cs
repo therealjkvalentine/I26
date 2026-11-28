@@ -61,9 +61,9 @@ public static class RemixTraffic
     /// <summary>The chance a job has traffic, by its template: higher where telling a civilian from the target matters.</summary>
     public static double Chance(string template) => template switch
     {
-        "intercept" or "ambush" or "escort" or "tail" => 0.8,
-        "deliver" or "raid" => 0.6,
-        _ => 0.45,
+        "intercept" or "ambush" or "escort" or "tail" => 0.6,
+        "deliver" or "raid" => 0.45,
+        _ => 0.35,
     };
 
     /// <summary>
@@ -74,22 +74,25 @@ public static class RemixTraffic
     /// </summary>
     public static void Plan(RemixSpec spec, RemixNodes map, int seed)
     {
-        if (!Paved.TryGetValue(map.Base, out var names)) return;
+        var cands = Candidates(map);
+        if (cands.Count == 0) return;
         var r = new Mix(unchecked(seed * 0x2545F4914F6CDD1DL + 0x5DEECE66DL));
         var avoid = Avoid(spec).Select(a => a.At).ToList();
-        bool Far(double[] p) => avoid.All(a => Dist(a, p) >= Clear);
         var routes = new List<List<double[]>>();
         var roads = new List<string>();
-        foreach (var rt in map.Routes.Where(x => names.Contains(x.Name) && x.Points.Count >= 2).OrderBy(x => x.Name, StringComparer.Ordinal))
+        double axis = (unchecked((uint)seed * 2246822519u) >> 8) % 360 * Math.PI / 180;
+        foreach (var rt in cands)
         {
             // both ends clear: a car comes on and leaves (and waits to be put back) out of the player's way
-            if (!Far(rt.Points[0]) || !Far(rt.Points[^1])) continue;
-            routes.Add([.. rt.Points]);
-            routes.Add([.. Enumerable.Reverse(rt.Points)]);
+            if (Usable(rt, avoid, map.Routes.Contains(rt)) is not { } pts) continue;
+            // every car of a job drives its road the same way along one axis of the job's (a seed's angle): on a road two routes share (T11's
+            // bridge on 380) two civilians never meet head on and jam (the stock cars have no avoidance, setAvoid 0)
+            double ax = DetMath.Sin(axis), az = DetMath.Cos(axis);
+            routes.Add((pts[^1][0] - pts[0][0]) * ax + (pts[^1][1] - pts[0][1]) * az >= 0 ? pts : [.. Enumerable.Reverse(pts)]);
             // the road's number when the route's name has one (east_380, south_on_285), for the note
             if (System.Text.RegularExpressions.Regex.Match(rt.Name, @"\d{3}") is { Success: true } num && !roads.Contains(num.Value)) roads.Add(num.Value);
         }
-        double chance = Chance(spec.Objective.Template) * Math.Min(1, 0.6 + 0.2 * routes.Count);
+        double chance = Chance(spec.Objective.Template) * Math.Min(1, 0.6 + 0.4 * routes.Count);
         int draw = r.Next(1000);
         if (routes.Count == 0 || draw >= chance * 1000) return;
         int hostiles = RemixRoles.Hostiles(spec).Count;
@@ -112,6 +115,46 @@ public static class RemixTraffic
             spec.Traffic.Add(new TrafficSpec { Car = car, Route = place, Speed = slow ? 16 : 20 + r.Next(9), Delay = 8 + 35 * (k / Math.Max(1, routes.Count)) + 12 * (k % Math.Max(1, routes.Count)) + r.Next(10) });
         }
         spec.Text.Notes.Add($"Civilians on {(roads.Count == 1 ? roads[0] : "the roads")}: pick your shots.");
+    }
+
+    /// <summary>A map's routes civilians may drive: the node table's paved routes (whole), then its traffic roads (a stretch of each), in name order.</summary>
+    public static List<RouteNode> Candidates(RemixNodes map) =>
+        [
+            .. map.Routes.Where(x => Paved.TryGetValue(map.Base, out var names) && names.Contains(x.Name) && x.Points.Count >= 2).OrderBy(x => x.Name, StringComparer.Ordinal),
+            .. map.Traffic.Where(x => x.Points.Count >= 2).OrderBy(x => x.Name, StringComparer.Ordinal),
+        ];
+
+    /// <summary>The shortest and longest stretch of a traffic road a job's civilians drive.</summary>
+    public const double MinRun = 1200, MaxRun = 3000;
+
+    /// <summary>
+    /// A route's points for a job, or null. A node table's paved route (a convoy's road) is taken whole when both its ends are <see cref="Clear"/>
+    /// of every point to avoid. A traffic road (<see cref="RemixNodes.Traffic"/>, the map's own paved road) gives the stretch of it, from one of
+    /// its points to another, <see cref="MinRun"/> to <see cref="MaxRun"/> long, whose ends are clear and which passes nearest the job (so the
+    /// player meets its cars), the longer on a tie.
+    /// </summary>
+    public static List<double[]>? Usable(RouteNode rt, IReadOnlyList<double[]> avoid, bool whole)
+    {
+        bool Clear(double[] p) => avoid.All(a => Dist(a, p) >= RemixTraffic.Clear);
+        var pts = rt.Points;
+        if (whole) return Clear(pts[0]) && Clear(pts[^1]) ? [.. pts] : null;
+        var at = new double[pts.Count];
+        for (int i = 1; i < pts.Count; i++) at[i] = at[i - 1] + Dist(pts[i - 1], pts[i]);
+        var near = pts.Select(p => avoid.Count == 0 ? 0 : avoid.Min(a => Dist(a, p))).ToArray();
+        (int I, int J, double Near, double Len) best = (-1, -1, double.MaxValue, 0);
+        for (int i = 0; i < pts.Count; i++)
+        {
+            if (!Clear(pts[i])) continue;
+            double nearest = near[i];
+            for (int j = i + 1; j < pts.Count && at[j] - at[i] <= MaxRun; j++)
+            {
+                nearest = Math.Min(nearest, near[j]);
+                double len = at[j] - at[i];
+                if (len < MinRun || !Clear(pts[j])) continue;
+                if (nearest < best.Near - 1e-6 || (Math.Abs(nearest - best.Near) <= 1e-6 && len > best.Len)) best = (i, j, nearest, len);
+            }
+        }
+        return best.I < 0 ? null : [.. pts.Skip(best.I).Take(best.J - best.I + 1)];
     }
 
     /// <summary>

@@ -53,3 +53,6 @@ clusters:
     objects: [{object: amoilpm2, nth: 1}, {object: amoilpm2, nth: 2}, {object: amoilpm2, nth: 3}, {object: amoilpm2, nth: 4}]
     entries: [northeast, middle, north]
     uses: [raid]
+# civilian traffic's own roads: the map's paved roads inside the boundaries' margins (i76 remix traffic --roads; RemixTrafficTests)
+traffic:
+  - {name: road1, points: [[2420, 41120], [2266, 41127], [2110, 41136], [2064, 41159], [2039, 41192], [2030, 41240], [2036, 41283], [2056, 41318], [2089, 41341], [2239, 41357], [2351, 41358], [2385, 41378], [2409, 41530], [2410, 41685], [2410, 41835], [2410, 41965]]}   # 1467 m

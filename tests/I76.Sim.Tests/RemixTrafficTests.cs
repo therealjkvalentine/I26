@@ -42,6 +42,10 @@ public class RemixTrafficTests(ITestOutputHelper output)
             var roads = RemixTraffic.Roads(new MissionFile(install.FindMission(t.Base)!));
             var want = t.Routes.Where(r => r.Points.Count >= 2 && RemixTraffic.Length(r.Points) >= 1200 && RemixTraffic.PavedShare(roads, r.Points) >= 0.85).Select(r => r.Name).Order().ToList();
             Assert.Equal(want, (RemixTraffic.Paved.GetValueOrDefault(t.Base) ?? []).Order().ToList());
+            // the traffic roads are the map's paved roads inside the margins, as the tool writes them
+            var roadsNow = RemixTrafficRoads.Of(install, t.Base);
+            Assert.Equal(roadsNow.Select(r => r.Name), t.Traffic.Select(r => r.Name));
+            foreach (var (a, b) in roadsNow.Zip(t.Traffic)) Assert.Equal(a.Points.Select(p => (p[0], p[1])), b.Points.Select(p => (p[0], p[1])));
         }
         // every civilian car is a base-game car the sim builds
         var vfs = new AssetVfs(install);
@@ -69,7 +73,7 @@ public class RemixTrafficTests(ITestOutputHelper output)
             with++;
             cars += traffic.Count;
             if (civilians) civLines++;
-            Assert.True(RemixTraffic.Paved.ContainsKey(spec.Base));
+            Assert.True(RemixTraffic.Candidates(map).Count > 0);
             Assert.InRange(traffic.Count, 2, RemixTraffic.MaxCars);
             Assert.True(traffic.Count + RemixRoles.Hostiles(spec).Count <= RemixTraffic.MaxTotal);
             Assert.DoesNotContain(RemixRoles.Hostiles(spec), r => traffic.Any(t => t.Car == r.Car));
@@ -86,7 +90,9 @@ public class RemixTrafficTests(ITestOutputHelper output)
         }
         output.WriteLine($"{with} of 500 jobs with traffic, {cars} civilians, {civLines} saying 'watch for civilians'");
         Assert.True(problems.Count == 0, string.Join("\n", problems.Take(20)));
-        Assert.InRange(with, 40, 200);
+        // builder v11: about half the jobs (the stock trip's road missions: 4 of 12 drive civilians, 20 cars, 1.7 a mission; here
+        // about 1.5 a job on the maps with paved roads); never on T09's or T17's dirt
+        Assert.InRange(with, 200, 280);
         Assert.True(civLines > 0);
     }
 
