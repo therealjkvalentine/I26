@@ -271,7 +271,7 @@ public sealed class PulloutSpec
 {
     public string Route { get; set; } = "";
     public int Speed { get; set; } = 14;
-    public int Alert { get; set; } = 450;
+    public int Alert { get; set; } = RemixDirector.SeenRange;
 }
 
 public sealed class LostSpec

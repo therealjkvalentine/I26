@@ -101,33 +101,53 @@ public static class RemixDirector
     /// </summary>
     public static RemixSpec Roll(int seed, JobAsk ask)
     {
+        // which draw is taken is decided on the job without a roguetrip's gear (the gear changes only the cars and how many, which must not
+        // change the places: RemixRosterTests), then that draw is rolled as asked
+        var plain = ask with { Gear = null };
         RemixSpec? best = null;
         double bestD = -1;
+        int bestAttempt = 0;
         for (int attempt = 0; attempt < 12; attempt++)
         {
             // the same map and template as the first draw: only the places are drawn again
-            var spec = RollOnce(seed, attempt == 0 || best is null ? ask : ask with { Map = best.Base, Template = best.Objective.Template }, attempt);
+            var a = attempt == 0 || best is null ? plain : plain with { Map = best.Base, Template = best.Objective.Template };
+            var spec = RollOnce(seed, a, attempt);
             double d = StartHostile(spec, (ask.Tables ?? RemixNodes.Builtin()).First(t => t.Base == spec.Base));
-            if (d >= MinStartHostile) return spec;
-            if (d > bestD) { best = spec; bestD = d; }
+            // (and an intercept's way back from where the convoy is caught within its leg's budget: a start moved to its rest can lie further off)
+            if (BackLeg(spec) > MaxBackLeg) d = Math.Min(d, MinStartHostile - 1);
+            if (d >= MinStartHostile) return ask.Gear is null ? spec : RollOnce(seed, attempt == 0 ? ask : ask with { Map = spec.Base, Template = spec.Objective.Template }, attempt);
+            if (d > bestD) { best = spec; bestD = d; bestAttempt = attempt; }
         }
-        return best!;
+        return ask.Gear is null ? best! : RollOnce(seed, bestAttempt == 0 ? ask : ask with { Map = best!.Base, Template = best.Objective.Template }, bestAttempt);
     }
 
     /// <summary>
-    /// The least distance from a job's start to a hostile car standing on the map at tick 0 (not hidden at the lot) or, in a defence, to an entry
+    /// The least distance from a job's start to a hostile car standing on the map at tick 0 (not hidden at the lot), a gun emplacement of the map, or, in a defence, to an entry
     /// its first raiders come in by (they come a few seconds in, while the player may still be there); infinity when none.
     /// </summary>
     public static double StartHostile(RemixSpec spec, RemixNodes map)
     {
         if (spec.Start?.At is not { Length: 2 } st) return double.PositiveInfinity;
         var pts = RemixRoles.Hostiles(spec).Where(h => spec.Cars.TryGetValue(h.Car, out var c) && c.At.Length == 2 && (map.Lot.Length < 2 || Dist(c.At, map.Lot) > 250)).Select(h => spec.Cars[h.Car].At);
-        double d = pts.Select(p => Dist(p, st)).DefaultIfEmpty(double.PositiveInfinity).Min();
+        // the map's own gun emplacements, which a job keeps (T12's helipad turrets shot a crew dead at the start)
+        double d = pts.Concat(map.Guns).Select(p => Dist(p, st)).DefaultIfEmpty(double.PositiveInfinity).Min();
         // a defence's entries at the plain 500 m (its raiders come 20 s and more in, not at tick 0: no crew's spread to allow for)
         if (spec.Objective.Template == "defend")
             foreach (var e in spec.Objective.Entries.Where(spec.Places.ContainsKey)) d = Math.Min(d, Dist(spec.Places[e][0], st) + MinStartHostile - EntryClear);
         return d;
     }
+
+    /// <summary>An intercept's straight way back from where its convoy is caught (the middle of its run) to the finish; 0 for any other job.</summary>
+    public static double BackLeg(RemixSpec spec)
+    {
+        var o = spec.Objective;
+        if (o.Template != "intercept" || o.Convoy is not { Exit: { } ex } cv || o.Finish is null || !spec.Cars.TryGetValue(cv.Lead, out var lead)
+            || !spec.Places.TryGetValue(ex.Place, out var e) || !spec.Places.TryGetValue(o.Finish.Place, out var f)) return 0;
+        return Dist([(lead.At[0] + e[0][0]) / 2, (lead.At[1] + e[0][1]) / 2], f[0]);
+    }
+
+    /// <summary>The longest straight way back an intercept may have (its leg's budget is 150 s of driving; 2 km straight took 171 s on T14's roads).</summary>
+    public const double MaxBackLeg = 1700;
 
     private static RemixSpec RollOnce(int seed, JobAsk ask, int attempt)
     {
@@ -430,7 +450,7 @@ public static class RemixDirector
                 o.Convoy = new ConvoySpec
                 {
                     Lead = lead, Escorts = escorts, Route = routePlace, Exit = new ZoneSpec { Place = Place("exit", exit), Radius = 120 },
-                    Speed = 18 + 2 * heat, AlertSpeed = 30 + 2 * heat, Alert = 250, Delay = (int)Math.Round(Dist(start.At, park) * 1.3 / 20 + 20), Roll = 600,
+                    Speed = 18 + 2 * heat, AlertSpeed = 30 + 2 * heat, Alert = 250, Delay = (int)Math.Round(Dist(start.At, park) * 1.3 / 20 + 20), Roll = SeenRange,
                 };
                 // the twist: the gang's backup comes for him once the lead is down; then home with nobody behind
                 var back = NearestEntry(map, exit, 400, 2000, r);
@@ -564,15 +584,16 @@ public static class RemixDirector
             case "escort":
             {
                 // the escorted car waits at the route's start; the player starts 35 m behind it, facing the way it will go
-                var route = r.Quiet(map, map.Routes.Where(rt => rt.Escort && rt.Points.Count >= 3).ToList(), rt => rt.Points[^1]);
+                var route = r.Quiet(map, map.Routes.Where(rt => rt.Escort && rt.Points.Count >= 3 && rt.Rest is not []).ToList(), rt => rt.Points[^1]);
                 // (a long route is cut where the drive to the goal would pass about four minutes at the escorted car's pace)
                 var fullEnd = route.Points[^1];
+                var escRest = route.Rest;   // where the crew waits behind the escorted car and stays put (RemixRest)
                 route = Shortened(route, 12.0 * 240 / 1.2);
                 double[] p0 = route.Points[0], p1 = route.Points[1];
                 double hd = Bearing(p0, p1), hr = hd * Math.PI / 180;
                 int li = r.Next(Leads.Length);
                 string what = LeadCalled[li];
-                spec.Start = new PoseSpec { At = [p0[0] - 35 * DetMath.Sin(hr), p0[1] - 35 * DetMath.Cos(hr)], Heading = (hd + 360) % 360 };
+                spec.Start = escRest is [var erx, var erz, var erh] ? new PoseSpec { At = [erx, erz], Heading = erh } : new PoseSpec { At = [p0[0] - 35 * DetMath.Sin(hr), p0[1] - 35 * DetMath.Cos(hr)], Heading = (hd + 360) % 360 };
                 start = new StartNode { Name = "escort", At = spec.Start.At, Heading = spec.Start.Heading, Called = $"behind the {what}" };
                 var van = $"car{++carNo}";
                 spec.Cars[van] = new CarSpec { Vcf = Leads[li], At = p0, Heading = (hd + 360) % 360 };
@@ -660,7 +681,7 @@ public static class RemixDirector
                         spec.Cars[t] = new CarSpec { Vcf = Leads[(li + i) % Leads.Length], At = [yard.At[0] + back * DetMath.Sin(yr), yard.At[1] + back * DetMath.Cos(yr)], Heading = yh };
                         o.Targets.Add(t);
                     }
-                    if (pull is not null) o.Pullout = new PulloutSpec { Route = Place("pullout", [.. pull.Points]), Speed = 14 + 2 * heat, Alert = 450 };
+                    if (pull is not null) o.Pullout = new PulloutSpec { Route = Place("pullout", [.. pull.Points]), Speed = 14 + 2 * heat, Alert = SeenRange };
                     what = $"trucks parked at {yard.Called}";
                     o.Arrive = new ZoneSpec { Place = Place("target", yard.At), Radius = 150 };
                 }
@@ -815,10 +836,16 @@ public static class RemixDirector
 
     /// <summary>The radar's range: a moving car within it is a contact (Combat.ContactRange; a parked car with its engine off is not).</summary>
     public const double RadarRange = 600;
+    /// <summary>
+    /// The owner: "since the radar is 600m that (or a tiny bit more) should be the range at which things trigger". A thing the player is meant
+    /// to see begin (a convoy's roll, a raid's trucks pulling out) starts when he comes within this, so it is already under way as it shows on
+    /// the radar's long range. Ambushers and guards keep the stock missions' wake distances (100-300 m): they are meant to surprise.
+    /// </summary>
+    public const int SeenRange = 625;
     /// <summary>The least distance from the start to a hostile car standing on the map at the start (the owner: "they should come from about 500m"), with a crew's formation's spread.</summary>
     public const double MinStartHostile = 550, EntryClear = 500;
     /// <summary>A trap's timing: the opening's lines' length assumed while the places are chosen, the seconds after them the enemy should come on the radar, a car's run-up to its pace.</summary>
-    public const double TrapNarration = 8, TrapAfter = 15, TrapAccel = 3;
+    public const double TrapNarration = 8, TrapAfter = 15, TrapAccel = 5;
 
     /// <summary>
     /// How long the opening's narration lasts: the first objective's line lettered across the top (eight seconds, RemixRadioLine), or the start's
@@ -895,7 +922,7 @@ public static class RemixDirector
         "tail" => t.Of("hideout").Any(h => HasSafe(t, h)) && t.Entries.Any(e => e.At.Count > 0),
         "intercept" => t.Routes.Any(rt => Spots(t).Any(sp => Far(sp.At, RouteStart(rt), MinFirst, MaxFirst) && InterceptClear(sp, rt))),
         "defend" => t.Clusters.Any(c => c.Serves("defend")),
-        "escort" => t.Routes.Any(rt => rt.Escort && rt.Points.Count >= 3),
+        "escort" => t.Routes.Any(rt => rt.Escort && rt.Points.Count >= 3 && rt.Rest is not []),
         "raid" => RaidTargets(t).Count > 0 && t.Entries.Any(e => e.At.Count > 0),
         "ambush" => AmbushSpots(t).Count > 0 && t.Entries.Any(e => e.At.Count > 0),
         _ => false,
@@ -952,11 +979,16 @@ public static class RemixDirector
     /// <summary>A place a job may start the player at: a table's start (on a road, its heading along it) or a node (facing the job's first place, or out of its building).</summary>
     private sealed record Spot(string Name, double[] At, double Heading, bool Road, bool Fixed, string Called, PointNode? Node);
 
+    /// <remarks>
+    /// A place with a <c>rest</c> (docs/remix-missions.md "Starts": the nearest pose at which a crew of eight left alone stays put, written by
+    /// i76 remix rest) starts the player there, at its heading: a car on the maps' grades rolls on its own, 15-400 m in 20 s. A place whose
+    /// rest is empty has none within reach and is no start.
+    /// </remarks>
     private static List<Spot> Spots(RemixNodes t) =>
     [
-        .. t.Starts.Select(s => new Spot(s.Name, s.At, s.Heading, true, false, s.Called, null)),
-        .. t.Nodes.Where(n => n.Kinds.Any(k => k is "start" or "pickup" or "home" or "hideout") && (!n.IsInside || n.Kinds.Contains("start")))
-            .Select(n => new Spot(n.Name, n.At, n.Heading ?? 0, false, n.Heading is not null && n.IsInside, n.Called, n)),
+        .. t.Starts.Where(s => s.Rest is not []).Select(s => s.Rest is [var rx, var rz, var rh] ? new Spot(s.Name, [rx, rz], rh, true, true, s.Called, null) : new Spot(s.Name, s.At, s.Heading, true, false, s.Called, null)),
+        .. t.Nodes.Where(n => n.Kinds.Any(k => k is "start" or "pickup" or "home" or "hideout") && (!n.IsInside || n.Kinds.Contains("start")) && n.Rest is not [])
+            .Select(n => n.Rest is [var rx, var rz, var rh] ? new Spot(n.Name, [rx, rz], rh, false, true, n.Called, n) : new Spot(n.Name, n.At, n.Heading ?? 0, false, n.Heading is not null && n.IsInside, n.Called, n)),
     ];
 
     /// <summary>A route cut short at a length (its points up to there, the last one on the line), for an escort that would drive too long.</summary>

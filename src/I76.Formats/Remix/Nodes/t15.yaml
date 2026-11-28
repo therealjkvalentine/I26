@@ -10,22 +10,22 @@ cast:
   - {name: Cloaker, side: gang}
 stock_action: [[3140, 42385], [1965, 46190], [2125, 41130], [3320, 43550], [2412, 45758], [2262, 44998], [2768, 45402], [3458, 44908], [3472, 44328], [2192, 44388], [2632, 43678], [4398, 43548], [2152, 43458], [2608, 43048], [3208, 42922], [3552, 42408]]
 starts:
-  - {name: south, at: [2860, 41776], heading: 86, called: on the dirt road at the south end of the mesa}
-  - {name: east, at: [3787, 43893], heading: 0, called: on the dirt road on the mesa's east side}
-  - {name: hut, at: [2665, 44640], heading: 180, called: on the mesa road by the hut}
-  - {name: west, at: [2126, 43926], heading: 0, called: on the dirt road on the mesa's west side}
+  - {name: south, at: [2860, 41776], heading: 86, called: on the dirt road at the south end of the mesa, rest: [2842, 41772, 180]}
+  - {name: east, at: [3787, 43893], heading: 0, called: on the dirt road on the mesa's east side, rest: [3788, 43930, 180]}
+  - {name: hut, at: [2665, 44640], heading: 180, called: on the mesa road by the hut, rest: [2655, 44623, 0]}
+  - {name: west, at: [2126, 43926], heading: 0, called: on the dirt road on the mesa's west side, rest: [2125, 43885, 0]}
 nodes:
-  - {name: pumps, kinds: [pickup, yard], at: [2999, 44062], called: the oil pumps in the middle of the mesa}
-  - {name: hut, kinds: [pickup, home], at: [2665, 44640], called: the hut on the mesa road}
-  - {name: east, kinds: [pickup, hideout], at: [3787, 43893], called: "the mesa's east side"}
-  - {name: south, kinds: [hideout, home], at: [2860, 41776], called: the south end of the mesa}
-  - {name: southeast, kinds: [pickup, hideout], at: [3482, 42730], called: the southeast bend of the mesa road}
-  - {name: southwest, kinds: [pickup, yard], at: [2277, 43140], called: the southwest bend of the mesa road}
-  - {name: northeast, kinds: [pickup, home], at: [3191, 45267], called: the northeast pumps}
-  - {name: west, kinds: [home, hideout], at: [2126, 43926], called: "the mesa's west side"}
+  - {name: pumps, kinds: [pickup, yard], at: [2999, 44062], called: the oil pumps in the middle of the mesa, rest: [2999, 44062, 270]}
+  - {name: hut, kinds: [pickup, home], at: [2665, 44640], called: the hut on the mesa road, rest: [2655, 44623, 0]}
+  - {name: east, kinds: [pickup, hideout], at: [3787, 43893], called: "the mesa's east side", rest: [3788, 43930, 180]}
+  - {name: south, kinds: [hideout, home], at: [2860, 41776], called: the south end of the mesa, rest: [2842, 41772, 180]}
+  - {name: southeast, kinds: [pickup, hideout], at: [3482, 42730], called: the southeast bend of the mesa road, rest: [3482, 42730, 270]}
+  - {name: southwest, kinds: [pickup, yard], at: [2277, 43140], called: the southwest bend of the mesa road, rest: [2277, 43140, 180]}
+  - {name: northeast, kinds: [pickup, home], at: [3191, 45267], called: the northeast pumps, rest: [3181, 45250, 0]}
+  - {name: west, kinds: [home, hideout], at: [2126, 43926], called: "the mesa's west side", rest: [2125, 43885, 0]}
   # places of note: the open barn east of the mesa (its door south; Skeeter's van inside), the dead end on top of the mesa
-  - {name: barn, kinds: [start, hideout, home], at: [3422, 43690], heading: 180, sort: barn, inside: {object: bhbarn2, nth: 0}, out: [3422, 43650], friend: {vcf: vsvan1, at: [3423, 43697], heading: 180}, called: 'the open barn east of the mesa'}
-  - {name: mesa_top, kinds: [start, hideout], at: [3070, 42465], sort: overlook, called: 'the dead end on top of the mesa'}
+  - {name: barn, kinds: [start, hideout, home], at: [3422, 43690], heading: 180, sort: barn, inside: {object: bhbarn2, nth: 0}, out: [3422, 43650], friend: {vcf: vsvan1, at: [3423, 43697], heading: 180}, called: 'the open barn east of the mesa', rest: [3432, 43690, 180]}
+  - {name: mesa_top, kinds: [start, hideout], at: [3070, 42465], sort: overlook, called: 'the dead end on top of the mesa', rest: [3070, 42465, 0]}
 entries:
   - {name: north, at: [[2357, 45991], [2421, 45884]]}
   - {name: south, at: [[2903, 41778], [3023, 41816]]}
@@ -36,8 +36,8 @@ entries:
   - {name: middle, at: [[2665, 44640], [2663, 44764]]}
 routes:
   - {name: down_the_mesa, heading: 160, points: [[3191, 45267], [3318, 44995], [3532, 44803], [3490, 44516], [3461, 44232], [3200, 44087], [2912, 44060], [2655, 43877], [2757, 43725], [3061, 43751], [3345, 43659], [3310, 43377], [3310, 43073], [3334, 42781], [3581, 42655], [3491, 42394], [3283, 42186], [3111, 41956], [2882, 41777], [2860, 41776]]}
-  - {name: to_the_middle_pumps, escort: true, called: the pumps in the middle of the mesa, heading: 160, points: [[3191, 45267], [3318, 44995], [3532, 44803], [3490, 44516], [3461, 44232], [3200, 44087], [2912, 44060]]}
-  - {name: to_the_south_end, escort: true, called: the south end of the mesa, heading: 180, points: [[3310, 43470], [3310, 43195], [3310, 42901], [3452, 42734], [3608, 42556], [3432, 42350], [3234, 42131], [3087, 41869], [2860, 41776]]}   # not through the hairpin west of the pumps: a bus stuck there
+  - {name: to_the_middle_pumps, escort: true, called: the pumps in the middle of the mesa, heading: 160, points: [[3191, 45267], [3318, 44995], [3532, 44803], [3490, 44516], [3461, 44232], [3200, 44087], [2912, 44060]], rest: [3123, 45332, 155]}
+  - {name: to_the_south_end, escort: true, called: the south end of the mesa, heading: 180, points: [[3310, 43470], [3310, 43195], [3310, 42901], [3452, 42734], [3608, 42556], [3432, 42350], [3234, 42131], [3087, 41869], [2860, 41776]], rest: [3300, 43488, 180]}   # not through the hairpin west of the pumps: a bus stuck there
 clusters:
   - name: pumps
     called: the pumps in the middle of the mesa
@@ -63,3 +63,5 @@ pullouts:
   - {yard: pumps, to: hut, points: [[2999, 44062], [2915, 44060], [2850, 44060], [2764, 44070], [2709, 44100], [2658, 44158], [2628, 44238], [2620, 44314], [2630, 44390], [2649, 44453], [2663, 44527], [2665, 44595], [2665, 44640]]}   # 868 m
   - {yard: southwest, to: barn, points: [[2277, 43140], [2334, 43090], [2401, 43057], [2475, 43042], [2551, 43044], [2626, 43058], [2698, 43080], [2769, 43110], [2837, 43144], [2903, 43182], [2972, 43225], [3040, 43271], [3101, 43316], [3162, 43363], [3222, 43411], [3269, 43451], [3295, 43475], [3310, 43500], [3318, 43560], [3336, 43584], [3389, 43614], [3409, 43630], [3422, 43690]]}   # 1441 m
   - {yard: southwest, to: west, points: [[2277, 43140], [2232, 43201], [2198, 43269], [2171, 43341], [2152, 43414], [2137, 43489], [2127, 43565], [2125, 43631], [2125, 43710], [2125, 43788], [2125, 43865], [2125, 43925], [2126, 43926]]}   # 819 m
+# the map's own gun emplacements a generated job keeps, on the enemy's side: a start keeps its clearance from them (i76 remix guns; RemixJobs13Tests)
+guns: [[2882, 42262], [2638, 42248], [2768, 42248], [3168, 42252], [3272, 42328], [2902, 42228], [2638, 42222], [2768, 42222], [2422, 41862], [2392, 41832], [2502, 42192], [2482, 42222], [2392, 41952], [2422, 41952], [2392, 42068], [2422, 42068]]

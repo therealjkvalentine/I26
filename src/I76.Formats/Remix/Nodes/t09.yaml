@@ -9,22 +9,23 @@ cast:
   - {name: Disco Cat, side: gang}
 stock_action: [[1375, 48935], [1135, 48335], [1180, 47960], [1335, 47645], [1750, 47705], [2035, 47610], [1905, 48035], [1450, 48165], [1740, 48505], [2265, 48365], [2365, 48650], [2615, 48875], [2895, 48615], [2945, 48315], [3250, 48260], [3585, 48490], [3430, 48970], [3065, 49015], [2850, 49235], [2435, 49165], [2150, 49055], [1825, 48985], [290, 49140], [1260, 49260]]
 starts:
-  - {name: southwest, at: [1145, 48109], heading: 0, called: on the dirt road southwest of the oil field}
-  - {name: east, at: [3256, 49048], heading: 270, called: on the dirt road by the northeast pumps}
-  - {name: south, at: [2030, 47854], heading: 330, called: on the dirt road south of the oil field}
-  - {name: north, at: [2627, 49274], heading: 265, called: on the dirt road north of the oil field}
+  - {name: southwest, at: [1145, 48109], heading: 0, called: on the dirt road southwest of the oil field, rest: [1206, 48144, 180]}
+  - {name: east, at: [3256, 49048], heading: 270, called: on the dirt road by the northeast pumps, rest: [3243, 49055, 90]}
+  - {name: south, at: [2030, 47854], heading: 330, called: on the dirt road south of the oil field, rest: [2030, 47784, 90]}
+  - {name: north, at: [2627, 49274], heading: 265, called: on the dirt road north of the oil field, rest: [2627, 49274, 180]}
 nodes:
-  - {name: west_road, kinds: [pickup, yard], at: [1181, 48561], called: the dirt road west of the oil field}
-  - {name: east_pumps, kinds: [home, hideout], at: [3575, 48619], called: the east pumps}
-  - {name: south, kinds: [pickup, hideout], at: [2030, 47854], called: the dirt road south of the oil field}
-  - {name: southwest_bend, kinds: [pickup, hideout, yard], at: [1417, 47632], called: the southwest bend of the dirt road}
-  - {name: north, kinds: [pickup, home], at: [2627, 49274], called: the dirt road north of the oil field}
-  - {name: middle, kinds: [pickup], at: [1903, 48460], called: the track through the middle of the field}
-  - {name: northeast, kinds: [home, hideout], at: [3256, 49048], called: the northeast pumps}
-  - {name: east_track, kinds: [pickup, yard], at: [2892, 48465], called: the track east of the middle pumps}
+  - {name: west_road, kinds: [pickup, yard], at: [1181, 48561], called: the dirt road west of the oil field, rest: [1226, 48639, 0]}
+  - {name: east_pumps, kinds: [home, hideout], at: [3575, 48619], called: the east pumps, rest: [3525, 48619, 90]}
+  - {name: south, kinds: [pickup, hideout], at: [2030, 47854], called: the dirt road south of the oil field, rest: [2030, 47784, 90]}
+  - {name: southwest_bend, kinds: [pickup, hideout, yard], at: [1417, 47632], called: the southwest bend of the dirt road, rest: []}
+  - {name: north, kinds: [pickup, home], at: [2627, 49274], called: the dirt road north of the oil field, rest: [2627, 49274, 180]}
+  - {name: middle, kinds: [pickup], at: [1903, 48460], called: the track through the middle of the field, rest: [1903, 48460, 180]}
+  - {name: northeast, kinds: [home, hideout], at: [3256, 49048], called: the northeast pumps, rest: [3221, 49068, 0]}
+  # east_track is no yard: a raid's trucks pulling out of it stall in the pumps' ground 60 m on (builder v13)
+  - {name: east_track, kinds: [pickup], at: [2892, 48465], called: the track east of the middle pumps, rest: []}
   # places of note: the hilltop on the field's middle track, the dead end of the west dirt road
-  - {name: hilltop, kinds: [start, hideout, home], at: [1632, 48480], sort: overlook, called: 'the hilltop on the middle track'}
-  - {name: west_spur, kinds: [start, pickup, hideout], at: [1040, 49365], sort: spur, called: 'the dead end of the west dirt road'}
+  - {name: hilltop, kinds: [start, hideout, home], at: [1632, 48480], sort: overlook, called: 'the hilltop on the middle track', rest: []}
+  - {name: west_spur, kinds: [start, pickup, hideout], at: [1040, 49365], sort: spur, called: 'the dead end of the west dirt road', rest: [1130, 49365, 180]}
 entries:
   - {name: west, at: [[824, 49234], [908, 49324]]}
   - {name: southwest, at: [[1181, 48561], [1182, 48687]]}
@@ -35,7 +36,7 @@ entries:
   - {name: field_north, at: [[1984, 49016], [1856, 48991]]}
 routes:
   - {name: field_west, heading: 330, points: [[3575, 48619], [3490, 48895], [3256, 49048], [2967, 49081], [2743, 49269], [2452, 49177], [2155, 49055], [1877, 48995], [1683, 48809], [1462, 48778], [1304, 48936], [1258, 49231], [1057, 49367]]}
-  - {name: round_the_south, escort: true, called: the track through the middle of the oil field, heading: 170, points: [[1145, 48109], [1201, 47821], [1417, 47632], [1671, 47713], [1956, 47620], [2085, 47759], [1922, 48010], [1721, 48177], [1447, 48173], [1481, 48400], [1713, 48499], [1936, 48418], [2158, 48296], [2311, 48485], [2433, 48754]]}
+  - {name: round_the_south, escort: true, called: the track through the middle of the oil field, heading: 170, points: [[1145, 48109], [1201, 47821], [1417, 47632], [1671, 47713], [1956, 47620], [2085, 47759], [1922, 48010], [1721, 48177], [1447, 48173], [1481, 48400], [1713, 48499], [1936, 48418], [2158, 48296], [2311, 48485], [2433, 48754]], rest: [1208, 48143, 169]}
 clusters:
   - name: west_pumps
     called: the west pumps
@@ -57,4 +58,3 @@ pullouts:
   - {yard: west_road, to: west_spur, points: [[1181, 48561], [1183, 48638], [1182, 48717], [1180, 48790], [1192, 48869], [1224, 48907], [1246, 48920], [1260, 48945], [1260, 49015], [1260, 49091], [1260, 49168], [1260, 49245], [1248, 49321], [1235, 49344], [1216, 49360], [1167, 49373], [1101, 49369], [1040, 49365], [1040, 49365]]}   # 1019 m
   - {yard: southwest_bend, to: west_road, points: [[1417, 47632], [1390, 47629], [1323, 47652], [1264, 47700], [1221, 47763], [1195, 47835], [1182, 47911], [1178, 47987], [1162, 48061], [1142, 48119], [1119, 48192], [1113, 48268], [1138, 48339], [1164, 48414], [1176, 48493], [1181, 48559], [1181, 48561]]}   # 1073 m
   - {yard: southwest_bend, to: south, points: [[1417, 47632], [1441, 47627], [1515, 47647], [1578, 47680], [1651, 47716], [1702, 47719], [1774, 47693], [1847, 47656], [1918, 47628], [1994, 47612], [2071, 47615], [2094, 47626], [2111, 47650], [2114, 47675], [2092, 47748], [2055, 47815], [2030, 47855], [2030, 47854]]}   # 975 m
-  - {yard: east_track, to: hilltop, points: [[2892, 48465], [2891, 48543], [2894, 48620], [2888, 48696], [2865, 48770], [2833, 48828], [2779, 48881], [2730, 48895], [2655, 48887], [2583, 48863], [2517, 48838], [2459, 48789], [2414, 48728], [2373, 48663], [2340, 48604], [2316, 48532], [2311, 48466], [2304, 48416], [2275, 48374], [2217, 48332], [2152, 48291], [2082, 48263], [2057, 48262], [2028, 48271], [1994, 48308], [1967, 48363], [1930, 48430], [1878, 48484], [1806, 48507], [1730, 48503], [1656, 48487], [1632, 48480], [1632, 48480]]}   # 2058 m
