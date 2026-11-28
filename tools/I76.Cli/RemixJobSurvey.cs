@@ -156,6 +156,22 @@ public static class RemixJobSurvey
             }
             return 0;
         }
+        if (argv.SkipWhile(x => x != "--walk").Skip(1).Take(3).ToList() is [var ws, var wt, var wn])
+        {
+            // a co-op crew's walk of a rolled job (RemixCheck.Walk, as RemixCoopTests walks it): seed, template, seats
+            string dir = Path.Combine(Path.GetTempPath(), "i26-remix-walk-" + Environment.ProcessId);
+            GameInstall.UserMissionDir = dir;
+            int sd = int.Parse(ws, CultureInfo.InvariantCulture), seatsN = int.Parse(wn, CultureInfo.InvariantCulture);
+            var sp0 = RemixDirector.Roll(sd, new RemixDirector.JobAsk { Template = wt, Challenge = 1.0 });
+            var job = new CoopJob(4242, RemixBuilder.Version, 1, sp0.Base, wt, sd, 1.0, seatsN);
+            var built = job.Build(install);
+            built.WriteTo(dir);
+            var spec = job.Spec();
+            var vfs = new AssetVfs(install);
+            var r = RemixCheck.Walk(vfs, new ModelAssembler(vfs), CoopJob.Stem, spec, seats: seatsN);
+            Console.WriteLine($"{sp0.Base} {wt} x{seatsN}: {r.Trace}");
+            return 0;
+        }
         if (argv.Contains("--yards"))
         {
             foreach (var t in RemixNodes.Builtin())

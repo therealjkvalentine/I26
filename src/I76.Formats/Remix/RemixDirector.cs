@@ -101,19 +101,24 @@ public static class RemixDirector
     /// </summary>
     public static RemixSpec Roll(int seed, JobAsk ask)
     {
+        // which draw is taken is decided on the job without a roguetrip's gear (the gear changes only the cars and how many, which must not
+        // change the places: RemixRosterTests), then that draw is rolled as asked
+        var plain = ask with { Gear = null };
         RemixSpec? best = null;
         double bestD = -1;
+        int bestAttempt = 0;
         for (int attempt = 0; attempt < 12; attempt++)
         {
             // the same map and template as the first draw: only the places are drawn again
-            var spec = RollOnce(seed, attempt == 0 || best is null ? ask : ask with { Map = best.Base, Template = best.Objective.Template }, attempt);
+            var a = attempt == 0 || best is null ? plain : plain with { Map = best.Base, Template = best.Objective.Template };
+            var spec = RollOnce(seed, a, attempt);
             double d = StartHostile(spec, (ask.Tables ?? RemixNodes.Builtin()).First(t => t.Base == spec.Base));
             // (and an intercept's way back from where the convoy is caught within its leg's budget: a start moved to its rest can lie further off)
-            if (d >= MinStartHostile && BackLeg(spec) <= MaxBackLeg) return spec;
             if (BackLeg(spec) > MaxBackLeg) d = Math.Min(d, MinStartHostile - 1);
-            if (d > bestD) { best = spec; bestD = d; }
+            if (d >= MinStartHostile) return ask.Gear is null ? spec : RollOnce(seed, attempt == 0 ? ask : ask with { Map = spec.Base, Template = spec.Objective.Template }, attempt);
+            if (d > bestD) { best = spec; bestD = d; bestAttempt = attempt; }
         }
-        return best!;
+        return ask.Gear is null ? best! : RollOnce(seed, bestAttempt == 0 ? ask : ask with { Map = best!.Base, Template = best.Objective.Template }, bestAttempt);
     }
 
     /// <summary>

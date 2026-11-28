@@ -1240,3 +1240,12 @@ ambush without a contact in 180 s (it had 2).
 **Yards.** T11's riverbed yard had no road out, and T09's east track yard's trucks stalled 60 m on in the pumps' ground. Neither is
 a yard any more: every yard left has a way out (test). Raids whose trucks drive 300 m or more once triggered: 48 of 50. The two
 left are T03 raids whose trucks stall at 78 and 109 m.
+
+**Found, not fixed (v13).**
+- T11's escort route runs through the riverbed's turret field. A player who only follows the van, as the test walk does (it shoots
+  cars, not turrets), is shot there.
+- One T09 escort (seed 11) loses the walk: the van and the walker are wrecked together 70 s in. The cause was not investigated.
+- Two T03 raids' trucks stall 78-109 m out of their yard.
+- A crew of eight still has a seat roll in 59 of 500 jobs, where the formation's slots avoid the job's own paths and cars and land
+  on a grade.
+- Seed 11's escort forced onto T01 loses its lone walker: he leaves the map 86 s in. A crew of two wins it. Not investigated.

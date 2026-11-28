@@ -112,7 +112,11 @@ public class RemixTrafficTests(ITestOutputHelper output)
         return i >= 0 ? vm.Actors[i].Handle as Entity : null;
     }
 
-    /// <summary>Headless: each civilian comes on after its delay, drives its route to the end and is put back at its start (a lap), with the player parked at the start.</summary>
+    /// <summary>
+    /// Headless: each civilian comes on after its delay, drives its route to the end and is put back at its start (a lap), with the player out
+    /// of the way at the map's lot (builder v13: a civilian comes on or round only with nobody within 650 m, beyond the radar, so one whose
+    /// route starts near the player's start waits for him to leave).
+    /// </summary>
     [Fact]
     public void CiviliansDriveTheirRoutesAndComeRound()
     {
@@ -121,8 +125,11 @@ public class RemixTrafficTests(ITestOutputHelper output)
         var traffic = spec.Traffic!;
         var nearEnd = new bool[traffic.Count];
         var laps = new int[traffic.Count];
+        var lot = RemixNodes.Builtin().First(t => t.Base == spec.Base).Lot;
+        var me = setup.World.Player!;
         for (int t = 0; t < 420 * 20; t++)
         {
+            if (t % 20 == 0) { me.Pos = new Math.Double3(lot[0] - 60, setup.Ground.BareHeight((float)(lot[0] - 60), (float)lot[1]) + 1, lot[1]); me.Vel = default; }
             s.Tick([default]);
             for (int k = 0; k < traffic.Count; k++)
             {
