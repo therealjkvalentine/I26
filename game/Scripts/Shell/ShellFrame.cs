@@ -66,6 +66,8 @@ public sealed class ShellFrame
             Take(at, w);
             Unhide(at, w);
             Array.Copy(_clean, at, _work, at, w);
+            // the background back: nothing drawn over a picture there any more (a pop-up closed shows the scrap under it again)
+            Array.Clear(_written, at, w);
         }
         _dirty = true;
     }

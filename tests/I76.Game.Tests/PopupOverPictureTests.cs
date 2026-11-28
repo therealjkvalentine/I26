@@ -49,6 +49,18 @@ public class PopupOverPictureTests
         Assert.Equal(scrap, pic.Shown);
     }
 
+    /// <summary>The pop-up closed (its box restored to the background): the picture shows there again, as before the fix.</summary>
+    [Fact]
+    public void APopupClosedShowsThePictureAgain()
+    {
+        var f = new ShellFrame { HdFonts = _ => true };
+        f.Picture(new Rect2I(300, 80, 280, 330), null!, keep: true);
+        f.Fill(179, 194, 282, 93, 7);
+        Assert.NotNull(Assert.Single(f.Glyphs).Parts);
+        f.Restore(179, 194, 300, 110);
+        Assert.Null(Assert.Single(f.Glyphs).Parts);
+    }
+
     [Fact]
     public void APictureSetDownAfterThePopupIsWhole()
     {
