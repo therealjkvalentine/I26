@@ -1196,6 +1196,6 @@ The simulation sees a transmission's length from the table's numbers only (`Remi
 an ambush convoy's timing follow it. The radio has no skip in the original or the port; a briefing is not skippable either.
 
 **Coverage** (300 rolled jobs; complete: the job, where its place is and the way out): with the phrases rated good today none is
-complete (70 jobs get part of one: "Take out that truck."); with every phrase built once the owner approves them, about 180 with the
-Nitro Pack and 170 from the base game alone; the splice work's wish list (lines the owner could generate: "east" and "south" for
+complete (70 jobs get part of one: "Take out that truck."); with every phrase built once the owner approves them, about 158 with the
+Nitro Pack and 149 from the base game alone (after the register rule); the splice work's wish list (lines the owner could generate: "east" and "south" for
 Taurus, "Lose them.", "Wait here.", "About a mile.", Skeeter's "east" and "north", ...) completes all 300 with its top ten.
