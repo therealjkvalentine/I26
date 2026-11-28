@@ -88,8 +88,8 @@ public static class MenuTips
         ["Head Track Reach"] = "Head track reach: how far round the view goes at your full head turn. 180: straight out of the rear window; 80: the pad's free look.",
         ["Head Track Centre"] = "Head track centre: a still zone round straight ahead and a soft curve out of it. Snap: small head moves leave the view centred. Off: in proportion.",
         ["Opentrack"] = "Opentrack, the free head tracker: click to start it when Stopped. Tracking: your head turns the view; Missing: not installed.",
-        ["Opentrack Auto"] = "Opentrack Auto: a mission with Head Tracking on starts opentrack; the game closes the one it started on exit.",
-        ["Opentrack Profile"] = "Opentrack Profile: click to add an I26 profile to opentrack (webcam face tracker, sent to this game over UDP). Not needed: opentrack's default profile, with its FreeTrack output, works too (Windows).",
+        ["Opentrack Auto"] = "Opentrack Auto: with Head Tracking on, the game starts opentrack as it starts, in the tray; the game closes the one it started on exit.",
+        ["Opentrack Profile"] = "Opentrack Profile: click to set up opentrack's I26 profile (webcam face tracker, UDP to this game, in the tray) and its Game detection, so tracking starts by itself. Your own FreeTrack profile works too, started by hand (Windows).",
         ["Mouse Options..."] = "Mouse Options: the mouse camera, its sensitivity, cockpit mouse look and the mouse buttons.",
         ["Key Map..."] = "Key Map: which key, mouse button or pad input does each command; Calibrate sets up a pad or a joystick.",
 

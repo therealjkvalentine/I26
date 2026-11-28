@@ -60,7 +60,7 @@ public sealed class ControlsMenuScreen : OverlayScreen
         // Opentrack row can see poses arriving; Cancel puts it back
         I76.Game.HeadTracker.Apply(s);
         _otState = I76.Game.OpenTrackLauncher.State(s);
-        _otProfile = I76.Game.OpenTrackLauncher.ProfileDir(s) is { } pd && File.Exists(Path.Combine(pd, I76.Game.OpenTrack.ProfileName)) ? "Present" : "Write";
+        _otProfile = I76.Game.OpenTrackLauncher.SetupLabel(s);
         for (int k = 0; k < Rows.Length; k++)
         {
             if (Rows[k] is not { } label) continue;
@@ -118,12 +118,19 @@ public sealed class ControlsMenuScreen : OverlayScreen
                     value = Add(397, y, () => I76.Game.OpenTrack.Label(_otState),
                         () => { if (_otState == I76.Game.OpenTrackState.Stopped && I76.Game.OpenTrackLauncher.Start(s)) { _otState = I76.Game.OpenTrackState.Running; Redraw(); } });
                     break;
-                // Opentrack Auto: a mission with Head Tracking on starts it, and the game closes the one it started when it exits
+                // Opentrack Auto: the game's start starts it (in the tray) with Head Tracking on, and the game closes the one it started when
+                // it exits; turned on here, it starts now
                 case "Opentrack Auto":
                     Add(200, y, label, null);
-                    value = Add(397, y, () => s.OpenTrackAuto ? "On" : "Off", () => s.OpenTrackAuto = !s.OpenTrackAuto);
+                    value = Add(397, y, () => s.OpenTrackAuto ? "On" : "Off", () =>
+                    {
+                        s.OpenTrackAuto = !s.OpenTrackAuto;
+                        if (s.OpenTrackAuto && s.HeadTrack != I76.Game.HeadTrackMode.Off && _otState == I76.Game.OpenTrackState.Stopped && I76.Game.OpenTrackLauncher.Start(s))
+                        { _otState = I76.Game.OpenTrackState.Running; Redraw(); }
+                    });
                     break;
-                // Opentrack Profile: a click writes I26.ini (the webcam tracker, UDP to this machine) into opentrack's profiles, never over one
+                // Opentrack Profile: a click writes I26.ini (the webcam tracker, UDP to this machine, opentrack in the tray), or adds the tray
+                // keys to the one there, and adds the game to opentrack's Game detection with it (tracking starts by itself)
                 case "Opentrack Profile":
                     Add(200, y, label, null);
                     value = Add(397, y, () => _otProfile, () => { _otProfile = I76.Game.OpenTrack.Label(I76.Game.OpenTrackLauncher.WriteProfile(s)); Redraw(); });

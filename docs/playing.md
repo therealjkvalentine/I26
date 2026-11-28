@@ -559,23 +559,36 @@ output that is sending, and while both are, the one already in use; `udp` or `fr
 
 **Starting opentrack from the game.** Under Head Track Sens., the Controls sheet has three rows for opentrack. **Opentrack** shows
 its state: Missing (the game cannot find it), Stopped, Running, or Tracking (poses are arriving over UDP or FreeTrack; a tracker
-on another machine counts too); a click when Stopped starts it. **Opentrack Auto** (`[port] opentrack_auto`, off): a mission with Head
-Tracking on starts opentrack when none is running and nothing is arriving, and when the game exits it closes the opentrack it
-started; an opentrack you started yourself is never closed. **Opentrack Profile**: a click writes `I26.ini` into opentrack's
-profiles (the neuralnet webcam face tracker, no markers needed, sending UDP to 127.0.0.1 on `head_track_port`); it never writes
-over a file of that name, and says No folder until opentrack has made its profile folder (Documents/opentrack-2.3; the
-`ini` folder beside a portable opentrack; on Linux also ~/.config/opentrack-2.3). The game looks for opentrack in Program Files,
+on another machine counts too); a click when Stopped starts it. **Opentrack Auto** (`[port] opentrack_auto`, off): with Head
+Tracking on, the game starts opentrack as soon as it starts itself (before the loading, never when a mission starts) when none is
+running, and when the game exits it closes the opentrack it started; an opentrack you started yourself is left alone and never
+closed. Turning it on in the sheet starts opentrack at once. On Windows opentrack is started minimized without the focus
+(STARTF_USESHOWWINDOW, SW_SHOWMINNOACTIVE), and with the I26 profile set up it shows no window at all, only its tray icon; for its
+first 20 seconds, if a window of opentrack's still takes the focus from the game, the game minimizes it and takes the focus back.
+**Opentrack Profile** shows Write (no I26 profile yet), Update (something below is missing) or Ready; a click sets up hands-free
+tracking: it writes `I26.ini` into opentrack's profiles (the neuralnet webcam face tracker, no markers needed, sending UDP to
+127.0.0.1 on `head_track_port`, opentrack in the tray from its start: `[opentrack-ui] use-system-tray` and `start-in-tray`), or,
+when an `I26.ini` is there, adds only those two keys to it (your camera and every other line stay; a tray key you set yourself
+keeps your value); then it adds the game's program to opentrack's **Game detection** (Options > Game detection) with the I26
+profile, ticks its box, and makes I26 the profile opentrack opens with. opentrack has no command-line switch for any of this (it
+reads no arguments); Game detection is its own way of starting tracking without a click: once a second it looks at the running
+programs, and while one in its list runs it loads that program's profile and tracks, stopping when it exits. The programs added
+are the one running (a release's `i26.exe`; a development build's Godot executable, which every Godot program shares) and
+`i26.exe`; rows of yours stay as they are, one for the same program included. The detection list is opentrack's global setting:
+Windows' registry (HKCU\Software\opentrack-2.3), a portable opentrack's `globals.ini`, Linux's ~/.config/opentrack-2.3.conf; on
+macOS the game cannot write it, so add the game there by hand. The row says No folder until opentrack has made its profile folder
+(Documents/opentrack-2.3; the `ini` folder beside a portable opentrack; on Linux also ~/.config/opentrack-2.3): run opentrack
+once first. When Opentrack Auto is on and no poses arrive two seconds into a mission, one line at the bottom of the view says
+why (opentrack not found, not running, or not tracking: press its Start, or set it up here); no window pops up. The game looks for opentrack in Program Files,
 Program Files (x86) and the per-user Programs folder on Windows, /Applications and ~/Applications on macOS, on PATH, and on
 Linux in /usr/local/bin, /usr/bin, /opt/opentrack/bin and ~/.local/bin; `[port] opentrack_path` names it anywhere else (the
 program, its folder or its .app).
 
 On Windows the profile is not needed: opentrack's default profile, with its FreeTrack output, works as it is (the same profile
-the original game's head-look tools read). opentrack has no command-line switch or setting that starts tracking when it opens, so once, by hand: choose the I26 profile (or your own)
-in opentrack's profile list, open the tracker's settings (the hammer) and pick your camera, and then either press Start each
-time, bind a key to Start Tracking in Options > Shortcuts, or (the hands-free way) add the game's program in Options > Game
-detection with the I26 profile and tick its box: opentrack then starts tracking by itself while that program runs and stops when
-it exits. The program's name is the one in Task Manager: `i26.exe` for a release, the Godot executable's name for a
-development build (which every Godot game shares). macOS: there is no official opentrack build for the Mac; community builds
+the original game's head-look tools read). Once, by hand, in opentrack: open the tracker's settings (the hammer) with the I26
+profile chosen and pick your camera. With your own profile instead, either press Start each time, bind a key to Start Tracking in
+Options > Shortcuts, or add the game's program in Options > Game detection with your profile and tick its box (the program's name
+is the one in Task Manager: `i26.exe` for a release, the Godot executable's name for a development build). macOS: there is no official opentrack build for the Mac; community builds
 run, and the game starts one in /Applications like any other, but which trackers they carry (and the camera permission they
 need) is theirs; the UDP output works the same.
 

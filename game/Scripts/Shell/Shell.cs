@@ -1674,7 +1674,7 @@ public sealed class ShellSettings
 
     /// <summary>Play Options' Solid Cliffs values: Off (the original's) and On.</summary>
     public static readonly string[] SolidCliffsRowNames = ["Off", "On" + PortMark];
-    /// <summary>The Controls sheet's Opentrack Auto ([port] opentrack_auto, written only when on): a mission with Head Tracking on starts opentrack when none runs, and the game closes the one it started when it exits.</summary>
+    /// <summary>The Controls sheet's Opentrack Auto ([port] opentrack_auto, written only when on): with Head Tracking on, the game's start starts opentrack (in the tray, without the focus) when none runs, and the game closes the one it started when it exits.</summary>
     public bool OpenTrackAuto { get; set; }
     /// <summary>The port's own: Graphic Detail's Log File (user://logs/godot.log; off). Godot reads it at start, so a change shows from the next start (<see cref="I76.Game.Boot.LogFile"/>).</summary>
     public bool LogFile { get; set; }
