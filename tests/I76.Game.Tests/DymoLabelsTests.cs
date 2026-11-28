@@ -37,7 +37,7 @@ public class DymoLabelsTests
         var f = DymoLabels.Font;
         Assert.NotNull(f);
         Assert.Equal(1000, f!.Em);
-        Assert.InRange(f.CapHeight, 500, 560);
+        Assert.InRange(f.CapHeight, 650, 720);   // Share Tech Mono: capitals 0.7 em
         Assert.NotEqual(0, f.Glyph('A'));
         var (contours, left, right) = f.Layout("EMPTY");
         Assert.NotEmpty(contours);
@@ -85,7 +85,8 @@ public class DymoLabelsTests
         Assert.InRange(top, 6 * s, 8 * s);
         Assert.InRange(bottom, 14 * s, 16 * s);
         Assert.True(right - left + 1 <= 84 * s, $"{right - left + 1} wide");
-        Assert.True(right - left + 1 >= 80 * s, $"{right - left + 1} wide");
+        // the font's own proportions: the monospaced capitals about 0.7 as wide as high, so thirteen fill most of the tape
+        Assert.True(right - left + 1 >= 64 * s, $"{right - left + 1} wide");
         // the olive above and below the tape is untouched
         Assert.Equal(Olive, At(b, w, h, 0, 0));
         Assert.Equal(Olive, At(b, w, h, w - 1, h - 1));
@@ -102,8 +103,8 @@ public class DymoLabelsTests
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
                 if (At(b, w, h, x, y) is var c && c.Item1 > 150 && c.Item2 > 150) { left = Math.Min(left, x); right = Math.Max(right, x); }
-        // five letters at 8 px a capital, about 0.6 em apart: far narrower than the tape, and centred on it
-        Assert.InRange(right - left + 1, 30 * s, 60 * s);
+        // five letters at 8 px a capital, 0.5 em apart: far narrower than the tape, and centred on it
+        Assert.InRange(right - left + 1, 22 * s, 60 * s);
         Assert.InRange((left + right) / 2, 44 * s, 48 * s);
     }
 
@@ -143,8 +144,8 @@ public class DymoLabelsTests
     {
         var f = DymoLabels.Font!;
         float gap = f.MeanGap;
-        // the typewriter font: about 0.6 em an advance, some 0.2 em between the letters' ink
-        Assert.InRange(gap, 180, 280);
+        // the monospaced font: 0.5 em an advance, some 0.17 em between the letters' ink
+        Assert.InRange(gap, 150, 200);
         var (_, l0, r0) = f.Layout("OIL SLICK");
         var (_, l1, r1) = f.Layout("OIL SLICK", DymoLabels.Tracking * gap);
         // eight advances between the nine characters' ink, each taken down by the tracking

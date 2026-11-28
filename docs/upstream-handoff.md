@@ -290,7 +290,7 @@ modern look's first-start choice when it is there.
 |---|---|---|---|
 | `fix/cockpit-gauge-dials-too-dark` | see section 4 | original | 8, +129/−8 |
 | `fix/hardpoint-textures` | the weapons panel, wheel and arms cut by their own pixels, not the first frame's outline (housings, plates, hands and pistol were cut away) | playtest; captures | 3, +18/−6 |
-| `feat/dymo-weapon-labels` → `fix/dymo-labels-brighter` → `fix/dymo-letter-weight` → `fix/dymo-labels-2` | weapon and special plates lettered in the Impact Label Reversed font (shipped with its free-font licence), embossed, 30 % tighter gap; the 1997 look keeps the painted plates (*opinion*) | ux | +640/−7, +34/−4, +105/−7, +119/−113 |
+| `feat/dymo-weapon-labels` → `fix/dymo-labels-brighter` → `fix/dymo-letter-weight` → `fix/dymo-labels-2` | weapon and special plates lettered in a label font (now Share Tech Mono, OFL; first Impact Label Reversed, whose licence did not allow bundling in a product), embossed, 30 % tighter gap; the 1997 look keeps the painted plates (*opinion*) | ux | +640/−7, +34/−4, +105/−7, +119/−113 |
 | `fix/counter-digits-font` | the ammunition counters' digits from Roboto Bold (OFL, embedded) on the drum face instead of upscaled pixels; a reverse-emboss inset built, off | playtest; font match against ten faces | 12, +306/−3 |
 | `fix/counter-drums-and-hd-maps` | the counters shaded as drums with the figures cut in (section 10) | ux | 10, +590/−39 |
 | `fix/hd-cockpit-panels-2` | the digits on the drums without the white column; mirror frame and glass cut along smooth edges | ux | 9, +318/−27 |
@@ -459,8 +459,8 @@ offered.
   in the Developer panel; since the first edition also first-start Anti-Aliasing 2x, Shadow Detail Low and the 4x pack
   (`perf/graphics-defaults`), `early_tick` and `aa_1997` on (`feat/1997-parity`), the counter drums. The mechanisms
   stand on their own; pick your defaults.
-- **Fonts in the repository**: in the game, `game/Fonts/ImpactLabel/Impact Label Reversed.ttf` (Tension Type free-font
-  licence, redistributed unmodified) and `game/Fonts/Roboto/Roboto-Bold.ttf` (SIL OFL 1.1), both licences in
+- **Fonts in the repository**: in the game, `game/Fonts/ShareTechMono/ShareTechMono-Regular.ttf` (SIL OFL 1.1; it replaced
+  Impact Label Reversed, whose free-font licence forbids bundling for profit without permission) and `game/Fonts/Roboto/Roboto-Bold.ttf` (SIL OFL 1.1), both licences in
   THIRD-PARTY-NOTICES and copied by `tools/release.sh`; if you would rather not ship fonts, the dymo labels and the
   counter digits are the rows to leave. New with section T: eleven families under `tools/text-redraws/fonts/` (Anton,
   Archivo Narrow, Bitter, Cinzel, Comfortaa, D-DIN Condensed, League Gothic, Lobster, Mr Dafoe, Russo One under the SIL

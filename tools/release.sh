@@ -265,7 +265,7 @@ for plat in windows linux linux-arm64; do
     [ $plat != windows ] && chmod +x "$stage/$exe"
     sed -e "s/@VERSION@/$ver/g" -e "s/@BUILD@/$stamp/g" tools/release/README.txt > "$stage/README.txt"
     cp tools/release/THIRD-PARTY-NOTICES.txt "$stage/"
-    cp "game/Fonts/ImpactLabel/Impact Label Licence.txt" "$stage/"   # the label font's licence travels with every copy
+    cp game/Fonts/ShareTechMono/OFL.txt "$stage/Share Tech Mono OFL.txt"   # the label font's licence travels with every copy
     cp game/Fonts/Roboto/OFL.txt "$stage/Roboto OFL.txt"   # and the counter digits' font's
     [ -f game/vfx/SOURCE.txt ] && { echo; cat game/vfx/SOURCE.txt; } >> "$stage/THIRD-PARTY-NOTICES.txt"
     [ -f game/ground/SOURCE.txt ] && { echo; cat game/ground/SOURCE.txt; } >> "$stage/THIRD-PARTY-NOTICES.txt"
@@ -304,7 +304,7 @@ esac
 run rcodesign sign "$stage/I26.app" >"$cache/rcodesign.log" 2>&1 || { tail -30 "$cache/rcodesign.log" >&2; echo "rcodesign failed" >&2; exit 1; }
 sed -e "s/@VERSION@/$ver/g" -e "s/@BUILD@/$stamp/g" tools/release/README.txt > "$stage/README.txt"
 cp tools/release/THIRD-PARTY-NOTICES.txt "$stage/"
-cp "game/Fonts/ImpactLabel/Impact Label Licence.txt" "$stage/"
+cp game/Fonts/ShareTechMono/OFL.txt "$stage/Share Tech Mono OFL.txt"
 cp game/Fonts/Roboto/OFL.txt "$stage/Roboto OFL.txt"
 [ -f game/vfx/SOURCE.txt ] && { echo; cat game/vfx/SOURCE.txt; } >> "$stage/THIRD-PARTY-NOTICES.txt"
 [ -f game/ground/SOURCE.txt ] && { echo; cat game/ground/SOURCE.txt; } >> "$stage/THIRD-PARTY-NOTICES.txt"
