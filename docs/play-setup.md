@@ -23,7 +23,10 @@ repository, and a public fork of upstream is used only for the single branch of 
    Keep the editor on 4.7.x: the project's `Godot.NET.Sdk` is 4.7.2 and the release templates match it. 4.7.2 is the
    latest stable; a newer major (4.8) is tried on a scratch branch before anyone moves.
 3. Your own copy of Interstate '76 (GOG): the folder holding `I76.ZFS` is the install; the Nitro Pack's holds `nitro.zfs`.
-   The game only reads it.
+   The game only reads it. A run started without `--install` (or `I76_INSTALL`) that finds no game opens the first-run page
+   (`Boot/InstallerScreen.cs`, docs/playing.md "When no game is found"): it looks in Downloads for the GOG installer and
+   lets a player pick the installer or the game's folder (copied into the local user folder). To see that page as a new
+   player does, run with a scratch `APPDATA` and `I76_LOCAL_ROOT` (docs/dev-hooks.md), or it may find your own copy.
 4. The free CC0 assets (not committed): `tools/fetch-vfx.sh` and `tools/fetch-ground.sh` (bash, curl, python3; Git Bash
    on Windows). Without them the modern look falls back to procedural ground and sprite effects. After fetching, import
    once: `godot --headless --path game --import` (also needed once after a fresh clone, for the project's own assets).

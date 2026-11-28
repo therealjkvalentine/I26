@@ -244,6 +244,8 @@ public sealed class LaunchOptions
 
     public static string LocalRoot()
     {
+        // I76_LOCAL_ROOT (test hook, docs/dev-hooks.md): a scratch folder in its place, for runs that copy or unpack a game into it
+        if (System.Environment.GetEnvironmentVariable("I76_LOCAL_ROOT") is { Length: > 0 } scratch) return scratch;
         var local = System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData);
         return System.IO.Path.Combine(local, "I26");
     }
