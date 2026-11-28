@@ -39,6 +39,8 @@ public sealed class RemixNodes
     /// margins, written by i76 remix traffic --roads and held to the install by a test; never a convoy's or an escort's road.
     /// </summary>
     public List<RouteNode> Traffic { get; set; } = [];
+    /// <summary>Where a raid's trucks drive when they pull out of a yard (docs/remix-missions.md "Template raid"): written by i76 remix pullouts, held to the install by a test.</summary>
+    public List<PulloutNode> Pullouts { get; set; } = [];
     public List<ClusterNode> Clusters { get; set; } = [];
     /// <summary>Named characters of the game's own cast whose crews (gang) or patrols (police) a job on this map can set on the player.</summary>
     public List<CastNode> Cast { get; set; } = [];
@@ -115,6 +117,14 @@ public sealed class PointNode
     [YamlDotNet.Serialization.YamlIgnore] public bool IsInside => Inside is not null;
     /// <summary>A place of note (inside or under a structure, an overlook, a dead-end spur, a riverbed): the director prefers it over a plain road point.</summary>
     [YamlDotNet.Serialization.YamlIgnore] public bool IsSpecial => Sort.Length > 0 || Inside is not null;
+}
+
+/// <summary>A yard's way out along the roads, to another place of the table.</summary>
+public sealed class PulloutNode
+{
+    public string Yard { get; set; } = "";
+    public string To { get; set; } = "";
+    public List<double[]> Points { get; set; } = [];
 }
 
 public sealed class CastNode

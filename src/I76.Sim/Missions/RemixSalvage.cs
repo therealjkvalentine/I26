@@ -36,7 +36,8 @@ public static class RemixSalvage
         var me = setup.World.Player!;
         string stem = RemixRun.SalvageStem(spec.Base);
         var pool = legacy ? new SalvagePool(stem) : SalvagePool.Roguetrip(stem);
-        pool.Watch(setup.Damage, me);
+        if (legacy) pool.Watch(setup.Damage, me);
+        else pool.WatchRoguetrip(setup, v => v == me);
         int destroyed = 0;
         setup.Damage.Salvageable += v => { if (v != me) destroyed++; };
         var vm = setup.Script!.Vm!;

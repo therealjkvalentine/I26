@@ -1460,7 +1460,8 @@ public partial class Main : Node3D
 			if (rtl.RunBase is { Length: > 0 } rb)
 			{
 				_salvage = I76.Sim.Trip.SalvagePool.Roguetrip(I76.Formats.Remix.RemixRun.SalvageStem(rb));
-				_salvage.Watch(setup.Damage, world.Player);
+				var rtPlayer = world.Player;
+				_salvage.WatchRoguetrip(setup, v => v == rtPlayer);   // not the player's side: Skeeter's van, Taurus' car
 			}
 		}
 		MissionBuilder.Trace("spawn: session");

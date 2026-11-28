@@ -80,6 +80,17 @@ public static class RemixBuilder
         foreach (var r in spec.Remove) doc.Objects.Remove(Find(doc, r, "remove"));
         // structures set down before the start (a wreck at a pickup, a roadblock): an object of the install placed as the base game
         // places it, on the ground under it (the terrain is the base's; nothing of it changes)
+        // Skeeter's van and Taurus' car beside their places, off the road; buildings round a dead end the job sends the player to
+        if (spec.Cars.Values.Any(c => c.Marker)) ParkMarkers(install, basePath, spec, doc);
+        {
+            var dmsn = new MissionFile(basePath);
+            if (I76.Formats.Assembly.MissionWorld.FindTerrain(install, dmsn) is { } dter)
+            {
+                var tiles = TerrainTiles.Load(dmsn, dter);
+                var structures = doc.Objects.Where(o => o.ObjectType is 2 or 3).Select(o => (o.Name, (double)o.Position.X, (double)o.Position.Z)).ToList();
+                spec.Props.AddRange(RemixDecor.Plan(spec, dmsn, structures, (x, z) => GroundAt(tiles, (float)x, (float)z)));
+            }
+        }
         if (spec.Props.Count > 0)
         {
             var msn = new MissionFile(basePath);
@@ -338,6 +349,43 @@ public static class RemixBuilder
     }
 
     /// <summary>The ground's height under a point (world units): the terrain's samples every 5 m, a tenth of a sample each, bilinear (the sim's Ground).</summary>
+    /// <summary>
+    /// A friendly place's keeper set beside it (docs/remix-missions.md "Skeeter and Taurus"): the first spot on rings 14-38 m round the place
+    /// (16 bearings, from the place's own angle) that is 10 m or more off every road's centre line (the car never stands on the road the
+    /// player drives in by), 14 m from the player's start and every other car, 20 m from every building and on ground that is nearly level;
+    /// it faces the place. Written back into the description, so the check and the marks see where it stands.
+    /// </summary>
+    private static void ParkMarkers(GameInstall install, string basePath, RemixSpec spec, MapDocument doc)
+    {
+        var msn = new MissionFile(basePath);
+        var ter = TerrainTiles.Load(msn, I76.Formats.Assembly.MissionWorld.FindTerrain(install, msn) ?? throw new RemixError($"{spec.Base} has no terrain"));
+        var roads = RemixTraffic.Roads(msn);
+        var buildings = doc.Objects.Where(o => o.ObjectType == 2).Select(o => (X: (double)o.Position.X, Z: (double)o.Position.Z)).ToList();
+        double D(double ax, double az, double bx, double bz) => Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+        foreach (var (name, c) in spec.Cars.Where(kv => kv.Value.Marker).OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        {
+            var (px, pz) = XZ(c.At, $"car {name}");
+            double a0 = ((Math.Abs(px) * 7 + Math.Abs(pz) * 13) % 360) * Math.PI / 180;
+            double[]? best = null;
+            for (double rad = 14; rad <= 38 && best is null; rad += 4)
+                for (int k = 0; k < 16 && best is null; k++)
+                {
+                    double a = a0 + k * Math.PI / 8, x = px + rad * DetMath.Sin(a), z = pz + rad * DetMath.Cos(a);
+                    if (roads.Any(r => D(r.X, r.Z, x, z) < 10)) continue;
+                    if (spec.Start?.At is [var sx, var sz] && D(sx, sz, x, z) < 14) continue;
+                    if (spec.Cars.Any(o => o.Key != name && o.Value.At is [var ox, var oz] && D(ox, oz, x, z) < 14)) continue;
+                    if (buildings.Any(b => D(b.X, b.Z, x, z) < 20)) continue;
+                    float h0 = GroundAt(ter, (float)x, (float)z);
+                    if (new[] { (3f, 0f), (-3f, 0f), (0f, 3f), (0f, -3f) }.Any(d => Math.Abs(GroundAt(ter, (float)x + d.Item1, (float)z + d.Item2) - h0) > 0.9f)) continue;
+                    best = [Math.Round(x), Math.Round(z)];
+                }
+            best ??= [Math.Round(px + 14 * DetMath.Sin(a0)), Math.Round(pz + 14 * DetMath.Cos(a0))];
+            c.Heading = Math.Round((DetMath.Atan2(px - best[0], pz - best[1]) * 180 / Math.PI + 360) % 360);
+            c.At = best;
+            c.Marker = false;
+        }
+    }
+
     public static float GroundAt(TerrainTiles ter, float x, float z)
     {
         float fx = x / MissionFile.WorldScale, fz = z / MissionFile.WorldScale;

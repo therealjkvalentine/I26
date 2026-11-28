@@ -50,15 +50,15 @@ public sealed class RemixMarks
                 break;
             case "deliver":
                 Zone(o.Pickup, "PICKUP");
-                Zone(o.Home, "HOME");
+                Zone(o.Home, Keeper(spec, o.Home, "HOME"));
                 break;
             case "tail":
-                Zone(o.Hideout, "HIDEOUT");
+                Zone(o.Hideout, Keeper(spec, o.Hideout, "HIDEOUT"));
                 break;
             case "intercept" or "ambush" when o.Convoy is { } cv:
                 if (place(cv.Route) is { Count: > 1 } route) m.Lines.Add(("ROUTE", [.. route]));
                 if (car(cv.Lead) is { } lead) m.Add("CONVOY", lead);
-                Zone(cv.Exit, "EXIT");
+                Zone(cv.Exit, ConvoyEscape);
                 break;
             case "escort" when o.Escort is { } es:
                 if (place(es.Route) is { Count: > 1 } eroute) m.Lines.Add(("ROUTE", [.. eroute]));
@@ -69,10 +69,10 @@ public sealed class RemixMarks
             case "raid":
                 if (o.Arrive is { } ra) Zone(ra, "TARGET");
                 else if (o.Targets.Count > 0 && car(o.Targets[0]) is { } t) m.Add("TARGET", t);
-                Zone(o.Escape, "ESCAPE");
+                Zone(o.Escape, Keeper(spec, o.Escape, "ESCAPE"));
                 break;
         }
-        if (o.Finish is { } fin) Zone(fin, FinishLabel(spec));
+        if (o.Finish is { } fin && !(place(fin.Place) is [var fa, ..] && m.Points.Any(p => Vector2.Distance(p.At, fa) < 150 && p.Label.Split(" / ").Contains(FinishLabel(spec))))) Zone(fin, FinishLabel(spec));
         foreach (var l in spec.Landmarks) if (l.At is [var lx, var lz]) m.Landmarks.Add((l.Name, new Vector2((float)lx, (float)lz)));
         foreach (var (clip, words) in spec.Radio.Words) m.Words[clip] = words;
         // each objective's place (none for one that has no place: shake the tail, the targets once there, a fight where he is)
@@ -94,8 +94,20 @@ public sealed class RemixMarks
         return m;
     }
 
-    /// <summary>What the map calls a job's finish: the safe house after a tail's hideout, home after anything else.</summary>
-    public static string FinishLabel(RemixSpec spec) => spec.Objective.Template == "tail" ? "SAFE HOUSE" : "HOME";
+    /// <summary>
+    /// What the map calls a job's finish: whoever waits there (SKEETER, TAURUS: the owner, "no 'home' or 'hideout' just skeeter or taurus"),
+    /// an escort's goal, else (a hand-written remix) the safe house after a tail's hideout and home after anything else.
+    /// </summary>
+    public static string FinishLabel(RemixSpec spec) =>
+        spec.Objective.Template == "escort" && spec.Objective.Escort is not null && !spec.Who.ContainsKey(spec.Objective.Finish?.Place ?? "") ? "GOAL"
+        : Keeper(spec, spec.Objective.Finish, spec.Objective.Template == "tail" ? "SAFE HOUSE" : "HOME");
+
+    /// <summary>Where a convoy gets away (the convoy's way out, not the player's).</summary>
+    public const string ConvoyEscape = "CONVOY ESCAPE";
+
+    /// <summary>A friendly place's mark: the name of who waits there, else the template's word for it.</summary>
+    public static string Keeper(RemixSpec spec, ZoneSpec? z, string fallback) =>
+        z is not null && spec.Who.TryGetValue(z.Place, out var who) ? who.ToUpperInvariant() : fallback;
 
     /// <summary>A mark; one at (nearly) the place of an earlier one joins its label ("START / HOME").</summary>
     public void Add(string label, Vector2 at)

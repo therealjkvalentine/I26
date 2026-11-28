@@ -397,7 +397,7 @@ public class RemixMissionTests
     {
         if (Built() is null) return;
         foreach (var (stem, labels) in new[] { ("x07farm", "START|DEFEND"), ("x05grab", "START / HOME|PICKUP"), ("x14back", "START|HOME"),
-            ("x10tail", "START|HIDEOUT|SAFE HOUSE"), ("x02conv", "START / HOME|CONVOY|EXIT") })
+            ("x10tail", "START|HIDEOUT|SAFE HOUSE"), ("x02conv", "START / HOME|CONVOY|CONVOY ESCAPE") })
         {
             Assert.True(RemixMarks.IsRemix(stem), stem);
             var m = RemixMarks.For(stem)!;

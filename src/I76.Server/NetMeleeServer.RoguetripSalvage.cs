@@ -29,12 +29,12 @@ public sealed partial class NetMeleeServer
     /// <summary>The draft running now (tests), or null.</summary>
     public RoguetripDraft? Draft { get { lock (_lock) return _rtDraft; } }
 
-    /// <summary>A job's wrecks feed its salvage pool (the roguetrip's: no map cap), the crew's own cars left out.</summary>
+    /// <summary>A job's wrecks feed its salvage pool (the roguetrip's: no map cap), the crew's own cars and their side's left out.</summary>
     private void RoguetripWatchWrecks(MeleeHost built, string map)
     {
         var pool = _rtPool = SalvagePool.Roguetrip(RemixRun.SalvageStem(map));
         var world = built.Setup.World;
-        built.Setup.Damage.Salvageable += v => { if (!world.IsHuman(v)) pool.AddDeadCar(v); };
+        pool.WatchRoguetrip(built.Setup, world.IsHuman);   // not the crew's side: Skeeter's van, Taurus' car
     }
 
     /// <summary>A player's garage as the host keeps it, or one made from the car they drive (a player new to it).</summary>
