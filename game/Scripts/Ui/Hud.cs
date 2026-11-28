@@ -7,6 +7,8 @@ namespace I76.Game.Ui;
 /// What is drawn over the view: the external instruments outside the car
 /// (with Ext. Instrum. Disp.), the target brackets, the CB handset and the
 /// line on the CB. The cockpit's own instruments are its textures (Cockpit).
+/// The original's overlays reach the screen through the same display as the
+/// 3D view; here they draw with <see cref="HudToneMaterial"/> for that.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
@@ -65,10 +67,10 @@ public partial class Hud : CanvasLayer
         SetProcess(false);   // in the tree while its steps run, frames drawn between them: not processed until all of it is made
         // the crosshair under the 2D instrument panels, the target brackets over them, the handset over all
         if (Combat is not null && Origin is not null)
-            AddChild(new ChaseCrosshair { Player = () => Car?.Invoke(), Combat = Combat, Origin = Origin, CarOf = CarOf, Pit = Pit, InCockpit = () => InCockpit?.Invoke() == true, Faithful = () => Faithful?.Invoke() == true, Name = "Crosshair" });
-        if (Pit is not null) AddChild(new CockpitReticle { Pit = Pit, InCockpit = () => InCockpit?.Invoke() == true, Name = "CockpitReticle" });
+            AddChild(new ChaseCrosshair { Player = () => Car?.Invoke(), Combat = Combat, Origin = Origin, CarOf = CarOf, Pit = Pit, InCockpit = () => InCockpit?.Invoke() == true, Faithful = () => Faithful?.Invoke() == true, Name = "Crosshair", Material = HudToneMaterial.Material });
+        if (Pit is not null) AddChild(new CockpitReticle { Pit = Pit, InCockpit = () => InCockpit?.Invoke() == true, Name = "CockpitReticle", Material = HudToneMaterial.Material });
         yield return null;
-        if (Pit is not null) AddChild(_instruments = new ExtInstruments { Pit = Pit, InCockpit = () => InCockpit?.Invoke() == true, Name = "ExtInstruments", Visible = false });
+        if (Pit is not null) AddChild(_instruments = new ExtInstruments { Pit = Pit, InCockpit = () => InCockpit?.Invoke() == true, Name = "ExtInstruments", Visible = false, Material = HudToneMaterial.Material });
         _cb = Label(18);
         _cb.HorizontalAlignment = HorizontalAlignment.Left;
         _cb.AnchorTop = _cb.AnchorBottom = 1;
@@ -76,7 +78,7 @@ public partial class Hud : CanvasLayer
         AddChild(_cb);
         yield return null;
         if (Combat is not null && Origin is not null)
-            AddChild(new TargetIndicator { Player = () => Car?.Invoke(), Combat = Combat, Origin = Origin, CarOf = CarOf, Name = "Target",
+            AddChild(new TargetIndicator { Player = () => Car?.Invoke(), Combat = Combat, Origin = Origin, CarOf = CarOf, Name = "Target", Material = HudToneMaterial.Material,
                 Look1997 = new TargetIndicator1997 { On = () => Faithful?.Invoke() == true, Combat = Combat, Origin = Origin, CarOf = CarOf, Texture = n => Texture?.Invoke(n), Palette = Palette } });
         yield return null;
         // the binoculars' frame: over the view, the brackets and the handset, under the text (drawn after the
@@ -149,7 +151,7 @@ public partial class Hud : CanvasLayer
             _handsetHalf = Upright(Texture?.Invoke($"ZCBH6{Variant}01"));
             _handsetUp = Upright(Texture?.Invoke($"ZCBH6{Variant}02"));
             if (_handsetUp is null) return;
-            _handset = new TextureRect { Name = "Handset", StretchMode = TextureRect.StretchModeEnum.Scale, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+            _handset = new TextureRect { Name = "Handset", StretchMode = TextureRect.StretchModeEnum.Scale, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Material = HudToneMaterial.Material };
             AddChild(_handset);
             if (_binoMask is not null) MoveChild(_handset, _binoMask.GetIndex());
         }

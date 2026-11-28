@@ -4,6 +4,8 @@
 // rows stored bottom-up. The 1997 look draws the art's own pixels (ExtInstruments._Draw).
 shader_type canvas_item;
 
+#include "res://Shaders/hud_tone.gdshaderinc"
+
 uniform sampler2D art : source_color, filter_nearest;
 uniform sampler2D edge : filter_linear;
 uniform sampler2D fill : source_color, filter_nearest;
@@ -17,5 +19,5 @@ float cut(float f) {
 void fragment() {
 	vec2 auv = vec2(UV.x * clip.x / art_size.x, 1.0 - UV.y * clip.y / art_size.y);
 	vec4 a = texture(art, auv);
-	COLOR = vec4(a.a >= 0.5 ? a.rgb : texture(fill, auv).rgb, cut(texture(edge, auv).r));
+	COLOR = vec4(hud_tone(a.a >= 0.5 ? a.rgb : texture(fill, auv).rgb), cut(texture(edge, auv).r));
 }

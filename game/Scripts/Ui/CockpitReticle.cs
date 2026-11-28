@@ -6,6 +6,8 @@ namespace I76.Game.Ui;
 /// The 3D dash's gunsight ring drawn as vector geometry (<see cref="ReticleArt"/>): where the hood's ring mesh (RTC1, or RTC6 in the binoculars)
 /// sits, each point of the ring's design carried through the mesh's own texture mapping into the cockpit's space and projected by the eye's
 /// camera, so it moves with the dash and is as large on the screen as the ring's quad is. The modern look only; the 1997 look keeps the mesh.
+/// The sprite is the cockpit's own art, which the engine draws unlit: in the mission palette's colours (the cockpit's ReticleTint) and through
+/// the HUD's display curve (the node's HudToneMaterial), as the dash shows it; no scene light, fog or night shading.
 /// </summary>
 public partial class CockpitReticle : Control
 {
@@ -80,6 +82,6 @@ public partial class CockpitReticle : Control
             var world = gt * (pl.Origin + pl.U * uv.X + pl.V * uv.Y);
             return cam.IsPositionBehind(world) ? null : cam.UnprojectPosition(world);
         }
-        ReticleArt.Draw(this, bino ? ReticleArt.Fine : ReticleArt.Coarse, Map);
+        ReticleArt.Draw(this, bino ? ReticleArt.Fine : ReticleArt.Coarse, Map, pit.ReticleTint);
     }
 }

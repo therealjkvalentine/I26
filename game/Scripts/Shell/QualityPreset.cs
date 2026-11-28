@@ -24,7 +24,7 @@ public static class QualityPreset
     /// <summary>
     /// The rows and, per column (Original, Balanced, High, Ultra), the row's value as its index in the row's words (the texture rows: a
     /// size, 0 the install's own). Balanced is every row's default: today Render Scale 100 %, Anti-Aliasing 2x, Shadow Detail Low, Terrain
-    /// Shadows On, Road Detail Off, Ambient Occlusion and Reflections Off, Vegetation Low, Haze, Glow, Smoke Linger (Normal), Smoke
+    /// Shadows On, Road Detail Off, Ambient Occlusion and Reflections Off, Vegetation Low, Haze, Glow, Smoke Linger (5 min), Smoke
     /// Lighting and Heat Shimmer Off, Mirror Rate Alternate, Mirror AA Off, Visibility Range following the look (Max in the modern look)
     /// and the textures' first-start sizes.
     /// </summary>
@@ -45,7 +45,7 @@ public static class QualityPreset
         (GraphicsRow.MirrorAa,         [0, Default, 4, 4]),      // Off, SMAA* (Ultra's view is SMAA too: As View would draw the same, but follow the view row)
         (GraphicsRow.CarTextures,      [0, Default, 8, 8]),      // 1997, 8x* (4x where only 4x is installed)
         (GraphicsRow.Glow,             [0, Default, 1, 1]),      // Off, Lamps*
-        (GraphicsRow.SmokeLinger,      [0, Default, 1, 1]),      // Normal, Long*
+        (GraphicsRow.SmokeLinger,      [2, Default, 6, 9]),      // 16 s (the lives at 400 %), 2 min*, 5 min* (the default)
         (GraphicsRow.SmokeLighting,    [0, Default, 1, 1]),
         (GraphicsRow.HeatShimmer,      [0, Default, 1, 2]),      // Off, Fires*, Fires + Road*
     ];

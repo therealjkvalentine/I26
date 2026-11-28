@@ -69,6 +69,10 @@ U = {
  'taurus-91': 'clean, then the truck stop', 'taurus-92': ('return', 'place:hideout fought'), 'taurus-95': ('lost', 'place:hideout clear'),
 }
 
+# Jade is dead by the time Groove drives (the story), so she never speaks to him: her lines are kept with the moments they were
+# placed for (above) but never said; the radio of a generated job is Taurus's (and Groove's own reports)
+SILENT_VOICES = {'jade': "Jade is dead by Groove's time: a generated job's radio is Taurus's"}
+
 d = json.load(open(SRC, encoding='utf-8'))
 crcs = dict(RADIO_CRCS)
 lines = []
@@ -79,6 +83,8 @@ for l in d['lines']:
     radio = radio or rd
     if rd != radio: sys.exit(f"{l['id']}: a radio treatment unlike the others'")
     u = U.get(l['id'], 'not yet placed: give it moments and needs in tools/remix-voice-table.py')
+    if l['voice'] in SILENT_VOICES:
+        u = SILENT_VOICES[l['voice']] + (f" (placed for: {u[0]})" if not isinstance(u, str) else f" ({u})")
     pieces = []
     for p in r['pieces']:
         k = f"{p['game']}:{p['clip']}"

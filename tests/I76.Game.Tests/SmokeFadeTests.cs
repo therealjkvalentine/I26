@@ -42,10 +42,10 @@ public class SmokeFadeTests
     [Fact]
     public void UnderNormalAPuffGrowsThroughItsLifeAndIsNothingWhenRemoved()
     {
-        bool was = SmokeHaze.Long;
+        int was = SmokeLinger.Seconds;
         try
         {
-            SmokeHaze.Long = false;
+            SmokeLinger.Seconds = 16;
             foreach (float end in new[] { 1.6f, 2.5f, 4.8f, 6.2f })
             {
                 float prev = 0f, prevRate = float.MaxValue;
@@ -65,7 +65,7 @@ public class SmokeFadeTests
                 Assert.Equal(0f, 0.84f * SmokeFade.Out(1f));
             }
         }
-        finally { SmokeHaze.Long = was; }
+        finally { SmokeLinger.Seconds = was; }
     }
 
     /// <summary>
@@ -83,11 +83,11 @@ public class SmokeFadeTests
             float t = Math.Clamp((lf - 0.75f) / 0.25f, 0f, 1f);
             return size * (1f + 0.6f * t * (2f - t));
         }
-        Assert.Equal(400, SmokeLinger.Default);
+        Assert.Equal(4f, SmokeLinger.HazeFactor);   // the lives at 400 %, the curve the haze takes them on from
         foreach (float end in new[] { 1.6f, 3f, 4.8f, 6.2f })
             foreach (float baseLife in new[] { 2f, 3f, 4f })
             {
-                float oldLife = baseLife * 2f, newLife = baseLife * SmokeLinger.Default / 100f;
+                float oldLife = baseLife * 2f, newLife = baseLife * SmokeLinger.HazeFactor;
                 float oldPeak = 0f, oldBirth = (Old(end, 0.001f) - Old(end, 0f)) / (0.001f * oldLife);
                 for (int i = 0; i < 1000; i++)
                 {
@@ -150,11 +150,16 @@ public class SmokeFadeTests
     }
 
     [Fact]
-    public void NoSlotStillShowingIsTakenForANewPuff()
+    public void ANewPuffTakesAFreeSlotElseTheFaintestGivesWay()
     {
         string dmg = Repo("game", "Scripts", "Sim", "DamageSmoke.cs"), rocket = Repo("game", "Scripts", "Sim", "RocketSmoke.cs");
-        Assert.Contains("if (_mp[_mnext].Live) { _skipped++; return; }", dmg);
-        Assert.Contains("if (s._mp[s._mnext].Live) return;", dmg);
+        // the damage smoke's pool (every car's, the wrecks', the guns', the haze): a free slot, else the faintest in reach, one already
+        // fading out first; never a dropped puff (a shot's always shows)
+        Assert.Contains("if (!q.Live) { pick = at; break; }", dmg);
+        Assert.Contains("float shown = q.Gone > 0f ? -1f : q.Dens * (q.Haze ? 1f : 4f);", dmg);
+        Assert.DoesNotContain("_skipped++", dmg);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(dmg, @"Slot\((SmokeHaze\.On \? CapM : SmokeLinger\.Pool\(CapBase\)|CapM)\)").Count);   // a car's or a wreck's, a gun's, an adopted one
+        // a rocket's trail lives only until the haze takes it on: its own pool still skips a puff rather than cut one short
         Assert.Contains("if (_pool[_next].Live) return;", rocket);
     }
 }

@@ -539,7 +539,7 @@ public sealed partial class MeleeScreen : ShellScreen
             // choice of jobs (RoguetripScreen), whose Esc comes back here while no job of the new run has been taken
             if (msn == I76.Formats.Remix.RemixRun.Stem)
             {
-                if (RoguetripScreen.InProgress() is { } going) { Shell.Go(new RoguetripScreen { Run = going }); return; }
+                if (RoguetripScreen.InProgress() is { } going) { Shell.Go(new RoguetripScreen { Run = going, Resumed = true }); return; }
                 void Begin(int? number)
                 {
                     int n = number is > 0 ? number.Value : System.Random.Shared.Next(1, 1_000_000);
@@ -654,6 +654,12 @@ public sealed class ListPopup : ShellScreen
     public int Cursor { get; init; }
     /// <summary>The pad picks (the port's): the D-pad and the left stick move a cursor, A picks, B and Start cancel. Always on now; the screens that asked for it still may.</summary>
     public bool PadPicks { get; init; }
+    /// <summary>The keyboard picks too (the port's: a menu of its own, the roguetrip's RUN MENU): Up and Down move the cursor, Enter picks.</summary>
+    public bool KeysPick { get; init; }
+    /// <summary>The list's header in place of the art's VARIANT (sprite 9: the roguetrip's RUN MENU), or null.</summary>
+    public string? Header { get; init; }
+    /// <summary>Inside sprite 9's header box (its border kept), relative to the popup.</summary>
+    private static readonly Rect2I HeaderBox = new(15, 32, 142, 12);
     public override bool OwnsPad => true;
     /// <summary>The cursor shows from the start (the list was opened from the pad); else on the D-pad's first press.</summary>
     public bool CursorShown { get; set; }
@@ -696,6 +702,12 @@ public sealed class ListPopup : ShellScreen
         Frame.Blit(Art, X, Y);
         Frame.Fill(X + 6, Y + _h, _w, 6, 0x0f);
         Frame.Fill(X + _w, Y + 6, 6, _h, 0x0f);
+        // a header of the caller's own over the art's printed VARIANT (sprite 9's box, its fill from the box itself)
+        if (Header is { } head && Sprite == 9 && NativeSprite is null && Art is { Width: > 160, Height: > 46 } a)
+        {
+            Frame.Fill(X + HeaderBox.Position.X, Y + HeaderBox.Position.Y, HeaderBox.Size.X, HeaderBox.Size.Y, a.Pixels[38 * a.Width + 20]);
+            Frame.Text(Shell.Db.Font(0x47), X + HeaderBox.Position.X + HeaderBox.Size.X / 2, Y + HeaderBox.Position.Y, "~" + head, ShellFrame.DefaultInk);
+        }
         // an entry marked '*' (a list header) is drawn without it
         for (int k = 0; k < Visible && _scroll + k < Items.Count; k++) Frame.Text(Font, X + TextX, Y + TextY + Row * k, Items[_scroll + k].StartsWith('*') ? Items[_scroll + k][1..] : Items[_scroll + k]);
         if (DrawnDelete is { } d) DrawDeleteButton(d);
@@ -820,6 +832,19 @@ public sealed class ListPopup : ShellScreen
         if (Shell.Current != this) return;
         // Esc cancels, as the pad's B does (the port's: the original's lists took only CANCEL)
         if (Shell.Keys.Contains(Key.Escape)) { Close(-1); return; }
+        if (KeysPick)
+        {
+            if ((Shell.Keys.Contains(Key.Enter) || Shell.Keys.Contains(Key.KpEnter)) && CursorShown && _cursor < Items.Count) { Close(_cursor); return; }
+            int step = Shell.Keys.Contains(Key.Up) ? -1 : Shell.Keys.Contains(Key.Down) ? 1 : 0;
+            if (step != 0)
+            {
+                if (CursorShown) _cursor = Math.Clamp(_cursor + step, 0, Items.Count - 1);
+                CursorShown = true;
+                _scroll = Math.Clamp(_scroll, _cursor - Visible + 1, _cursor);
+                Shell.Sound(82);
+                Draw();
+            }
+        }
         if (Shell.Wheel != 0) { _scroll = Math.Clamp(_scroll + Shell.WheelRows, 0, Math.Max(0, Items.Count - Visible)); Draw(); }
         var p = Shell.Mouse;
         if (DrawnDelete is not null)

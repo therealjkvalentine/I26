@@ -39,6 +39,7 @@ public static class MenuTips
 
         // ---- the Esc menu's other pads
         ["Replay"] = "Replay: start this mission again from its beginning.",
+        ["Restart Run"] = "Restart Run: the roguetrip again from job one, the same run number, in the car you picked for it. This job is not counted.",
         ["Reconfigure"] = "Reconfigure: back to the garage to change the car, then start the mission again.",
         ["Exit Game"] = "Exit Game: quit to the desktop.",
         ["Retry from Checkpoint"] = "Retry from Checkpoint: back to the last checkpoint kept, with the car and the scene as they were.",

@@ -691,11 +691,16 @@ public sealed partial class MeleeScreen
     {
         if (ListCount == 0) return;
         string stem = Arenas[Math.Clamp(Area, 0, ListCount - 1)].Msn;
+        // ROGUETRIP's row: its jobs are generated, so its area is the region the run crosses (RoguetripRegionSketch)
+        bool region = stem.Equals(I76.Formats.Remix.CoopJob.Stem, StringComparison.OrdinalIgnoreCase);
         // (a downloaded map's from its folder, under its own key: another map may have its name)
-        if (ArenaSketches.Of(DownloadedArenas.InstallOf(Shell.Install, stem), DownloadedArenas.FileOf(stem), SketchSize.X, SketchSize.Y, key: stem) is not { } s) return;
-        var (x0, y0, x1, y1) = s.InkBounds() ?? (0, 0, SketchSize.X - 1, SketchSize.Y - 1);
+        var s = region ? RoguetripRegionSketch.Box(SketchSize.X, SketchSize.Y)
+            : ArenaSketches.Of(DownloadedArenas.InstallOf(Shell.Install, stem), DownloadedArenas.FileOf(stem), SketchSize.X, SketchSize.Y, key: stem);
+        if (s is null) return;
+        var (x0, y0, x1, y1) = region ? RoguetripRegionSketch.Bounds(SketchSize.X, SketchSize.Y) : s.InkBounds() ?? (0, 0, SketchSize.X - 1, SketchSize.Y - 1);
+        string legend = region ? RoguetripRegionSketch.Legend : s.SizeText;
         PrintedType.LeePath ??= Shell.Install.FindFile("Lee_____.ttf");
-        int w = (int)MathF.Ceiling(PrintedType.Measure(Shell.Db, s.SizeText, SizeCap, PrintedType.Face.Hand));
+        int w = (int)MathF.Ceiling(PrintedType.Measure(Shell.Db, legend, SizeCap, PrintedType.Face.Hand));
         // the span as a map's legend: under the drawing (its foot is the ink's), centred on it, a few px of paper between
         int nx = (x0 + x1 + 1 - w) / 2, ny = y1 + 1 + LegendGap + SizeCap;
         // the scrap: the sketch's and the legend's extent with a margin of paper
@@ -707,7 +712,8 @@ public sealed partial class MeleeScreen
         int room = SketchMargin.Size.X, left = Math.Max(SketchSpace.Position.X + 3, SketchMargin.Position.X + Math.Max(0, (room - scrap.Size.X) / 2) - ScrapLeft);
         int mid = SketchMargin.Position.Y + SketchMargin.Size.Y / 2 + SketchDrop;
         int bx = left - sx0, by = mid - scrap.Size.Y / 2 - sy0;
-        if (_art is { } art) ArenaSketches.DrawScrap(Frame, art, BlankPaper, stem, s, bx, by, scrap, s.SizeText, nx, ny, SizeCap, HandInk);
+        if (_art is { } art) ArenaSketches.DrawScrap(Frame, art, BlankPaper, stem, s, bx, by, scrap, legend, nx, ny, SizeCap, HandInk,
+            region ? (k, aliased) => RoguetripRegionSketch.Ink(SketchSize.X, SketchSize.Y, k, aliased) : null);
     }
 
     /// <summary>
@@ -1281,9 +1287,12 @@ public sealed partial class MeleeScreen
         Draw();
     }
 
-    /// <summary>CHOOSE A TEAM (<paramref name="ctfTeams"/> 2–4: the Nitro Pack's CTF popup of that many teams), then the team (1..) picked.</summary>
-    private void ChooseTeam(int ctfTeams, Action<int> then) =>
-        Shell.Modal(new TeamPopup { Font = _font, CtfTeams = Nitro ? ctfTeams : 0, Picked = t => { Draw(); if (t >= 0) then(t + 1); } });
+    /// <summary>
+    /// CHOOSE A TEAM (<paramref name="ctfTeams"/> 2–4: the Nitro Pack's CTF popup of that many teams), its X first on team
+    /// <paramref name="start"/> (1..; the original's first row), then the team (1..) picked.
+    /// </summary>
+    private void ChooseTeam(int ctfTeams, Action<int> then, int start = 1) =>
+        Shell.Modal(new TeamPopup { Font = _font, CtfTeams = Nitro ? ctfTeams : 0, Start = start - 1, Picked = t => { Draw(); if (t >= 0) then(t + 1); } });
 
     /// <summary>BROADCAST GAME: CHOOSE A TEAM with team play or CTF, then a listen server with the form's rules, joined at once.</summary>
     private void Broadcast()
@@ -1420,7 +1429,8 @@ public sealed partial class MeleeScreen
         }
         void Team(string password)
         {
-            if (TeamPopup.ChoiceFor(g.Info.Kind, g.Info.TeamPlay, g.Info.Teams, g.Info.Coop) is { } teams) ChooseTeam(teams, t => Go(t, password));
+            // the X starts on the people's team, so a joiner sides with them and not the bots unless they pick otherwise
+            if (TeamPopup.ChoiceFor(g.Info.Kind, g.Info.TeamPlay, g.Info.Teams, g.Info.Coop) is { } teams) ChooseTeam(teams, t => Go(t, password), TeamPopup.StartFor(g.Info.Drivers, Nitro ? teams : 0));
             else Go(0, password);
         }
         // a locked game (its listing says so, or it refused us before) asks for its password first
@@ -1469,7 +1479,16 @@ public sealed class TeamPopup : ShellScreen
     public int CtfTeams { get; init; }
     /// <summary>The row picked (0..), or −1 for CANCEL.</summary>
     public required Action<int> Picked { get; init; }
+    /// <summary>The row the X starts on (0..): the original's first, or for a joiner the people's team (<see cref="StartFor"/>).</summary>
+    public int Start { get; init; }
     public override bool EscapeOpensOptions => false;
+
+    /// <summary>
+    /// The team (1..) a joiner's CHOOSE A TEAM starts on: the one most of the game's people are on, else the lowest no bot is on
+    /// (<see cref="I76.Sim.Missions.TeamSides.ForPerson"/>; a bot is known by its name). <paramref name="ctfTeams"/> as <see cref="CtfTeams"/>.
+    /// </summary>
+    public static int StartFor(IEnumerable<SessionDriver> drivers, int ctfTeams) =>
+        I76.Sim.Missions.TeamSides.ForPerson(drivers.Select(d => ((int)d.Team, I76.Sim.Missions.BotNames.IsBot(d.Name))), ctfTeams > 0 ? Math.Clamp(ctfTeams, 2, 4) : 8);
 
     /// <summary>
     /// Which CHOOSE A TEAM a game opens before it starts: null for none (no team play, or co-op), 0 for the eight teams,
@@ -1500,7 +1519,7 @@ public sealed class TeamPopup : ShellScreen
     private Layout? _layout;
     private int _team;
 
-    public override void Enter() => Draw();
+    public override void Enter() { _team = Math.Clamp(Start, 0, L.Names.Count - 1); Draw(); }
 
     private void Draw()
     {

@@ -97,6 +97,7 @@ public sealed partial class RoguetripScreen : ShellScreen
     {
         var run = RemixRun.Load(Dir);
         if (run is null) return new MeleeScreen { Mode = 1, Roguetrip = true };
+        if (RestartFromJob(run) is { } restarted) return restarted;
         if (run.Phase == "playing")
         {
             if (result is null)
@@ -151,6 +152,10 @@ public sealed partial class RoguetripScreen : ShellScreen
     private RoguetripMapLayer? _layer;
     private RoguetripLayout.RegionPlan? _plan;
     private RoguetripLayout.PagePlan? _page;
+    /// <summary>The slip where it stands out of the page over the region (a tall job map's): the region's words keep off it.</summary>
+    private RoguetripLayout.Box? _slipOut;
+    /// <summary>I76_ROGUE_TALL=page: the slip always on the page (round eight's), for comparing.</summary>
+    private static bool TallInPage => System.Environment.GetEnvironmentVariable("I76_ROGUE_TALL") == "page";
     /// <summary>I76_ROGUE_NOTEPAD=beside: the slip always in a band of its own under a smaller job map (the alternative layout, for comparing).</summary>
     private static bool NotepadBeside => System.Environment.GetEnvironmentVariable("I76_ROGUE_NOTEPAD") == "beside";
 
@@ -165,17 +170,19 @@ public sealed partial class RoguetripScreen : ShellScreen
         // the choice to the debrief and back on one screen, so the map's layers are made whatever it shows first
         if (CoopView is not null && !Shell.Faithful) MapLayers();
         if (CoopEnter()) return;
+        // a run made by another version of the generator rolls other jobs from the same number: never played on as if it did not
+        // (RoguetripScreen.Run.cs): restart it under this version, or drop it
+        bool stale = Run.Stale;
         // a won job's salvage and garage: the trip's own screens on the run's inventory
-        if (Run.Phase == "salvage") { Salvage(); return; }
-        if (Mood == "choose") _offers = Run.Offers(RemixNodes.Builtin(), Shell.Install.IsNitro);
+        if (Run.Phase == "salvage" && !stale) { Salvage(); return; }
+        if (Run.Phase == "choose") _offers = Run.Offers(RemixNodes.Builtin(), Shell.Install.IsNitro);
         _sel = 0;
         // the modern look: the region's lines and rings at the window's resolution (the 1997 look: the frame's pixels)
         if (!Shell.Faithful && Mood == "choose") MapLayers();
         Repaint();
-        // a run made by another version of the generator rolls other jobs from the same number: say so
-        if (Notice is null && Run.Builder != RemixBuilder.Version && Mood == "choose")
-            Shell.Modal(new NoticePopup { Sprite = 17, Ok = new Rect2I(119, 61, 42, 16), Closed = Repaint, Text = $"This run was made by builder v{Run.Builder}; this game's is v{RemixBuilder.Version}, so its jobs differ." });
+        if (stale) { AskStale(); return; }
         if (Notice is { Length: > 0 } n) Shell.Modal(new NoticePopup { Sprite = 17, Ok = new Rect2I(119, 61, 42, 16), Text = n, Closed = Repaint });
+        else if (Resumed && HasRunMenu && !Run.Over) OpenRunMenu();
     }
 
     /// <summary>The region's drawing and the atlas under it, as layers over the frame (the modern look); they show only on the choice.</summary>
@@ -258,7 +265,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         bool atlas = _atlasShown = RoguetripLayout.AtlasShown(_atlasState);
         // the map fills the sheet; the shown offer's scrap lies over its east side (no word goes under it)
         _plan = RoguetripLayout.Region(reg, RoguetripLayout.View, _offers.Select(o => o.Map).ToList(), _sel, Run.Legs.Select(l => l.Map).ToList(), Run.Map,
-            t => _map.Measure(t) * RoguetripLayout.MapScale, RoguetripLayout.MapCell, atlas, _offers.Count > 0 ? RoguetripLayout.ScrapBox : null);
+            t => _map.Measure(t) * RoguetripLayout.MapScale, RoguetripLayout.MapCell, atlas, _offers.Count > 0 ? RoguetripLayout.ScrapBox : null, _slipOut);
         var plan = _plan;
         byte ink = Frame.Nearest(RoguetripMapLayer.Ink), road = Frame.Nearest(RoguetripMapLayer.Road), pencil = Frame.Nearest(RoguetripMapLayer.Pencil),
             red = Frame.Nearest(RoguetripMapLayer.Marker), redPencil = Frame.Nearest(RoguetripMapLayer.RedPencil);
@@ -287,6 +294,7 @@ public sealed partial class RoguetripScreen : ShellScreen
                     case RoguetripLayout.Ink.State: Pen(R(s.X0), R(s.Y0), R(s.X1), R(s.Y1), pencil, 5, 3); break;
                     case RoguetripLayout.Ink.Run: Pen(R(s.X0), R(s.Y0), R(s.X1), R(s.Y1), red, 3, 2, 2); break;
                     case RoguetripLayout.Ink.Approach: Pen(R(s.X0), R(s.Y0), R(s.X1), R(s.Y1), red, 4, 3, 2); break;
+                    case RoguetripLayout.Ink.Leader: Pen(R(s.X0), R(s.Y0), R(s.X1), R(s.Y1), ink); Frame.Fill(R(s.X0) - 1, R(s.Y0) - 1, 3, 3, ink); break;
                     default: Pen(R(s.X0), R(s.Y0), R(s.X1), R(s.Y1), road); break;
                 }
             foreach (var d in plan.Dots)
@@ -426,7 +434,8 @@ public sealed partial class RoguetripScreen : ShellScreen
         foreach (float r in rules)
         {
             int y = (int)MathF.Round(r * k);
-            for (int x = 3 * k; x < W - 3 * k; x++) for (int t = 0; t < Math.Max(1, k / 3); t++) Put(x, y + t, blue, aliased ? 1 : 0.55f);
+            // (the 1997 look: a dotted rule, every other pixel, so the palette's blue does not print it heavy)
+            for (int x = 3 * k; x < W - 3 * k; x++) for (int t = 0; t < Math.Max(1, k / 3); t++) if (!aliased || x % 2 == 0) Put(x, y + t, blue, aliased ? 1 : 0.55f);
         }
         int mx = (int)MathF.Round(5f * k);
         for (int y = 2 * k; y < H - 2 * k; y++) for (int t = 0; t < Math.Max(1, k / 3); t++) Put(mx + t, y, RoguetripMapLayer.Marker, aliased ? 1 : 0.5f);
@@ -591,33 +600,57 @@ public sealed partial class RoguetripScreen : ShellScreen
                 Title("ROGUETRIP");
                 // the map fills the sheet, the offers' rings on it; the shown offer on its scrap over the map's east side
                 _hits.Clear();
-                DrawRegion();
-                if (_offers.Count == 0) { _page = null; Centre(_hand, 200, "No jobs on the road from here."); }
-                else
+                _slipOut = null;
+                RunOffer? shown = null;
+                if (_offers.Count > 0)
                 {
                     int sel = Math.Clamp(_sel, 0, _offers.Count - 1);
-                    var offer = _offers[sel];
+                    var offer = shown = _offers[sel];
                     string run = $"Run {num}, job {Run.Legs.Count + 1} of {RemixRun.Jobs}{(Run.Busts > 0 ? $" ({Run.Busts} busted)" : "")}. {Run.Model}: {condition}. "
                         + (Run.Map.Length == 0 ? "Pick where the run starts." : $"Leaving {MapName(Run.Map)}.");
                     string count = $"{sel + 1} of {_offers.Count}";
                     // the right half: the job's own map as large as it allows, the offer's words on a notepad slip laid where the map
-                    // carries nothing (RoguetripLayout.Page)
+                    // carries nothing (RoguetripLayout.Page); a tall map keeps the page's height with the slip standing out beside it
+                    // over the region's lower part, off its rings and routes
                     (I76.Formats.Mission.ArenaSketch Sketch, RoguetripLayout.MarkPlan Marks)? Map(int w, int h) => JobMapAt(offer, w, h);
+                    var pre = RoguetripLayout.Region(RemixRegion.Builtin(), RoguetripLayout.View, _offers.Select(o => o.Map).ToList(), _sel, Run.Legs.Select(l => l.Map).ToList(), Run.Map,
+                        _ => 0, RoguetripLayout.MapCell, false, RoguetripLayout.ScrapBox);
+                    var forbid = pre.Offers.Select(o => new RoguetripLayout.Box(o.X - o.Radius - 2, o.Y - o.Radius - 2, 2 * o.Radius + 4, 2 * o.Radius + 4)).Concat(pre.Dots.Where(d => d.Kind != "town").Select(d => new RoguetripLayout.Box(d.X - 5, d.Y - 5, 10, 10))).ToList();
+                    var forbidRoutes = pre.Segments.Where(sg => sg.Kind is RoguetripLayout.Ink.Run or RoguetripLayout.Ink.Approach or RoguetripLayout.Ink.Leader).ToList();
                     _page = RoguetripLayout.Page(RoguetripLayout.PageArea, Map, OfferTitle(offer, sel), count, offer.Flavour, Notes(), run,
-                        t => _hand.Measure(t), t => _small.Measure(t), NotepadBeside);
+                        t => _hand.Measure(t), t => _small.Measure(t), NotepadBeside, Frame.Modern ? RoguetripLayout.RunScale : 1,
+                        TallInPage ? null : RoguetripLayout.WidePage, forbid, forbidRoutes);
                     if (_page.Overflow.Count > 0) GD.PrintErr($"roguetrip: the offer's page overflows: {string.Join(" | ", _page.Overflow)}");
-                    DrawOfferPage(offer, _page);
-                    // written on the slip: in the form's hand, the title in its big hand (over the pictures, kept whole under them)
-                    foreach (var l in _page.Lines) Frame.Text(l.Big ? _hand : _small, R(l.X), R(l.Y), l.Text, ShellFrame.OverlayInk);
+                    if (!_page.Slip.Within(RoguetripLayout.PageArea)) _slipOut = _page.Slip;
+                }
+                DrawRegion();
+                if (shown is null) { _page = null; Centre(_hand, 200, "No jobs on the road from here."); }
+                else if (_page is not null)
+                {
+                    DrawOfferPage(shown, _page);
+                    // written on the slip: in the form's hand, the title in its big hand (over the pictures, kept whole under them); the run's
+                    // line smaller (the modern look: the hand fitted to a smaller box; the 1997 look has no smaller hand)
+                    int handInk = ShellFrame.InkOf(_small, ShellFrame.OverlayInk);
+                    foreach (var l in _page.Lines)
+                    {
+                        if (l.Run && Frame.Modern && handInk >= 0)
+                        {
+                            float rs = RoguetripLayout.RunScale;
+                            Frame.Caption(new Rect2I(R(l.X), R(l.Y + 1), (int)MathF.Ceiling(_small.Measure(l.Text) * rs), (int)MathF.Round(_small.Height * rs)), l.Text, (byte)handInk);
+                        }
+                        else Frame.Text(l.Big ? _hand : _small, R(l.X), R(l.Y), l.Text, ShellFrame.OverlayInk);
+                    }
                     var (ct, cx, cy) = _page.Count;
                     Frame.Text(_small, R(cx), R(cy), ct, Solid(_small, Frame.Nearest(RoguetripMapLayer.RedPencil)));
                 }
                 // the help in the sheet's foot, left of the buttons (as round six had it under the sheet)
                 int hy = 444;
-                foreach (var hl in Wrap(_small, CoopHelp ?? "Up, Down, 1-3 or the map's rings choose; Enter takes the job; Esc: back.", Take.Position.X - 30))
+                foreach (var hl in Wrap(_small, CoopHelp ?? "Up, Down, 1-3 or a ring choose; Enter takes the job; R: run menu; Esc: back.", Take.Position.X - 30))
                 { Frame.Text(_small, 26, hy, hl, ShellFrame.OverlayInk); hy += 12; }
-                Button(Take, "TAKE THE JOB");
+                // a co-op guest cannot take a job: the button says whose choice it is (and does nothing, as before)
+                Button(Take, CoopView is { Host: false } ? "HOST CHOOSES" : "TAKE THE JOB");
                 Button(Later, "BACK");
+                if (HasRunMenu) Button(RunButton, "RUN MENU");
                 break;
             case "reward":
                 Title("JOB WON");
@@ -655,8 +688,19 @@ public sealed partial class RoguetripScreen : ShellScreen
                     y += 4;
                     if (y > 300) break;
                 }
-                y = Math.Max(y + 10, 318);
-                Centre(_small, y, $"{l.Kills} kills. The car: {condition}.");
+                // co-op: every crew member's car as the host last told it (the state carries them), else your own
+                var crew = CoopView?.State()?.Crew ?? [];
+                y = Math.Max(y + 10, crew.Count > 0 ? 300 : 318);
+                if (crew.Count == 0) Centre(_small, y, $"{l.Kills} kills. The car: {condition}.");
+                else
+                {
+                    Centre(_small, y, $"{l.Kills} kills. The crew's cars:");
+                    foreach (var c in crew)
+                    {
+                        y += 14;
+                        Centre(_small, y, c.Out ? $"{c.Name}: out of it" : $"{c.Name}: armour {c.Armour}%, chassis {c.Chassis}%, ammo {c.Ammo}%");
+                    }
+                }
                 string next = how switch
                 {
                     RemixRun.Outcome.Won => Run.Legs.Count >= RemixRun.Jobs ? "That was the last job of the run." : CoopView is not null ? CoopWonNext : "Next: what's left of their cars, in FIELD SALVAGE, then the garage.",
@@ -681,8 +725,10 @@ public sealed partial class RoguetripScreen : ShellScreen
                     Centre(_small, y, $"{MapName(l.Map)}: {RemixRun.JobWord(l.Template).ToLowerInvariant()} at {l.Challenge:0.0}, {res}, {l.Kills} kills");
                     y += 20;
                 }
-                Centre(_small, 390, $"Run number {num} offers the same jobs again: type it on ROGUETRIP.");
+                Centre(_small, 390, CoopView is not null ? $"The host's run, number {num}: the host chooses what comes next."
+                    : $"RUN MENU plays run {num} again from job one, or starts another.");
                 Button(Later, "DONE");
+                if (HasRunMenu) Button(RunButton, "RUN MENU");
                 break;
             }
         }
@@ -733,7 +779,8 @@ public sealed partial class RoguetripScreen : ShellScreen
 
     public override IReadOnlyList<PadRegion> PadRegions =>
         Mood == "debrief" ? [PadRegion.Of(Later), .. Developer ? new[] { PadRegion.Of(Retry) } : []]
-        : [.. Enumerable.Range(0, Count).Select(i => PadRegion.Of(Box(i))), PadRegion.Of(Take), PadRegion.Of(Later)];
+        : Mood == "end" ? [PadRegion.Of(Later), .. HasRunMenu ? new[] { PadRegion.Of(RunButton) } : []]
+        : [.. Enumerable.Range(0, Count).Select(i => PadRegion.Of(Box(i))), PadRegion.Of(Take), PadRegion.Of(Later), .. HasRunMenu ? new[] { PadRegion.Of(RunButton) } : []];
 
     /// <summary>Where the atlas was when the region was last drawn: once it is read, the region is drawn again with it.</summary>
     private RoguetripLayout.AtlasState _atlasState;
@@ -749,9 +796,11 @@ public sealed partial class RoguetripScreen : ShellScreen
             else if (k is >= Key.Key1 and <= Key.Key3 && (int)(k - Key.Key1) < Count) { _sel = (int)(k - Key.Key1); Shell.Sound(82); Repaint(); }
             else if (k is Key.Enter or Key.KpEnter or Key.Space) { Act(); return; }
             else if (k is Key.Escape) { GoBack(); return; }
+            else if (k is Key.R && HasRunMenu) { OpenRunMenu(); return; }
         }
         if (!Shell.Clicked) return;
         var m = Shell.Mouse;
+        if (HasRunMenu && RunButton.HasPoint(m)) { OpenRunMenu(); return; }
         if (Mood == "debrief")
         {
             if (Later.HasPoint(m)) { Act(); return; }
@@ -832,6 +881,8 @@ public sealed partial class RoguetripScreen : ShellScreen
         Shell.Go(new FieldSalvageScreen
         {
             Own = inv,
+            // the picks so far kept in the run as the salvage and the garage hand over: a game closed between them comes back to them
+            Kept = now => { run.Inventory = now.Save(); Save(run); },
             Finished = (done, scrapped) =>
             {
                 var car = run.State;

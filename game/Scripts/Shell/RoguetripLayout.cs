@@ -21,7 +21,7 @@ public static class RoguetripLayout
     }
 
     /// <summary>What a line on the region is: a highway, the state line, the run's road so far, the way to the chosen offer.</summary>
-    public enum Ink { Highway, State, Run, Approach }
+    public enum Ink { Highway, State, Run, Approach, Leader }
 
     public sealed record Segment(float X0, float Y0, float X1, float Y1, Ink Kind);
 
@@ -52,6 +52,44 @@ public static class RoguetripLayout
     public sealed record OfferRing(int Index, float X, float Y, bool Selected)
     {
         public float Radius => Selected ? OuterRing : Ring;
+        /// <summary>The trip map's true point: a ring moved off it (two offers' maps close together) has a leader to it.</summary>
+        public float TrueX { get; init; } = float.NaN;
+        public float TrueY { get; init; } = float.NaN;
+        public bool Moved => !float.IsNaN(TrueX) && (MathF.Abs(TrueX - X) > 0.5f || MathF.Abs(TrueY - Y) > 0.5f);
+    }
+
+    /// <summary>
+    /// Offer rings spread apart where they would overlap (two offers on one map, or on neighbouring maps such as Roswell and the Pecos
+    /// bridge): pushed apart along the line between them (sideways when they coincide) until a gap of <paramref name="gap"/> px parts
+    /// every pair, kept inside <paramref name="box"/> and out of <paramref name="keepOut"/>. The rings keep their true points for leaders.
+    /// </summary>
+    public static List<OfferRing> Spread(List<OfferRing> rings, Box box, Box? keepOut, float gap = 3)
+    {
+        var x = rings.Select(r => r.X).ToArray();
+        var y = rings.Select(r => r.Y).ToArray();
+        for (int iter = 0; iter < 200; iter++)
+        {
+            bool moved = false;
+            for (int i = 0; i < rings.Count; i++)
+                for (int j = i + 1; j < rings.Count; j++)
+                {
+                    float need = rings[i].Radius + rings[j].Radius + gap, dx = x[j] - x[i], dy = y[j] - y[i], d = MathF.Sqrt(dx * dx + dy * dy);
+                    if (d >= need) continue;
+                    if (d < 0.01f) { dx = 1; dy = 0; d = 1; }
+                    float push = (need - d) / 2 + 0.05f, ux = dx / d, uy = dy / d;
+                    x[i] -= ux * push; y[i] -= uy * push; x[j] += ux * push; y[j] += uy * push;
+                    moved = true;
+                }
+            for (int i = 0; i < rings.Count; i++)
+            {
+                float r = rings[i].Radius + 1;
+                x[i] = Math.Clamp(x[i], box.X + r, box.Right - r);
+                y[i] = Math.Clamp(y[i], box.Y + r, box.Bottom - r);
+                if (keepOut is { } k && x[i] + r > k.X - 2) x[i] = k.X - 2 - r;
+            }
+            if (!moved) break;
+        }
+        return [.. rings.Select((r, i) => r with { X = x[i], Y = y[i], TrueX = r.X, TrueY = r.Y })];
     }
 
     public sealed class RegionPlan
@@ -83,6 +121,11 @@ public static class RoguetripLayout
     public static readonly Box ScrapBox = new(334, 46, 274, 382);
     /// <summary>The offer's page inside the scrap's paper: the job's map fills it, the notepad slip lies on it.</summary>
     public static readonly Box PageArea = new(ScrapBox.X + 7, ScrapBox.Y + 7, ScrapBox.W - 14, ScrapBox.H - 14);
+    /// <summary>
+    /// Where a slip may stand out of the page over the region (its lower right, below the trip's maps and right of their rings): so a
+    /// tall job map can keep the page's whole height with the slip beside it. Off the region's rings and routes (Page's forbid).
+    /// </summary>
+    public static readonly Box WidePage = new(196, 150, PageArea.Right - 196, PageArea.Bottom - 150);
     /// <summary>An offer's ring and the chosen one's outer ring, shell pixels.</summary>
     public const float Ring = 10, OuterRing = 14;
 
@@ -172,13 +215,13 @@ public static class RoguetripLayout
     /// towns and words are left to the atlas: only the trip's maps, the run's road and the offers are drawn.
     /// </summary>
     public static RegionPlan Region(RemixRegion reg, RegionView view, IReadOnlyList<string> offerMaps, int sel, IReadOnlyList<string> visited, string here,
-        Func<string, float> measure, float textH, bool backdrop = false, Box? cover = null)
+        Func<string, float> measure, float textH, bool backdrop = false, Box? cover = null, Box? cover2 = null)
     {
         var plan = new RegionPlan();
         var box = view.Map;
         (float X, float Y) At(double[] latLon) => view.Project(latLon);
         // (the scrap over the map: no word goes under it, and no town under it is named)
-        bool Covered(float x, float y) => cover is { } cv && new Box(x, y, 0, 0).Within(cv.Grow(2));
+        bool Covered(float x, float y) => (cover is { } cv && new Box(x, y, 0, 0).Within(cv.Grow(2))) || (cover2 is { } c2 && new Box(x, y, 0, 0).Within(c2.Grow(2)));
         void Line((float X, float Y) p, (float X, float Y) q, Ink kind)
         {
             if (Clip(box, ref p, ref q)) plan.Segments.Add(new Segment(p.X, p.Y, q.X, q.Y, kind));
@@ -196,18 +239,26 @@ public static class RoguetripLayout
         for (int i = 0; i + 1 < visited.Count; i++)
             if (reg.Maps.TryGetValue(visited[i], out var a) && reg.Maps.TryGetValue(visited[i + 1], out var c)) Line(At(a), At(c), Ink.Run);
         // the offers: rings, the chosen one's way from where the run is
+        var rings = new List<OfferRing>();
         for (int i = 0; i < offerMaps.Count; i++)
         {
             if (!reg.Maps.TryGetValue(offerMaps[i], out var at)) continue;
             var p = At(at);
-            int same = offerMaps.Count(m => m == offerMaps[i]);
-            if (same > 1) p = (p.X + (offerMaps.Take(i).Count(m => m == offerMaps[i]) - (same - 1) / 2f) * 20, p.Y);
-            plan.Offers.Add(new OfferRing(i, p.X, p.Y, i == sel));
+            rings.Add(new OfferRing(i, p.X, p.Y, i == sel));
+        }
+        // rings that would overlap (one map's offers, neighbouring maps') spread apart, each with a leader to its map's point
+        plan.Offers.AddRange(Spread(rings, box, cover));
+        foreach (var o in plan.Offers.Where(o => o.Moved))
+        {
+            // from the map's point to the ring's edge (not into its number)
+            float dx = o.X - o.TrueX, dy = o.Y - o.TrueY, d = MathF.Max(0.01f, MathF.Sqrt(dx * dx + dy * dy)), e = MathF.Max(0, d - o.Radius - 1);
+            if (e > 1) plan.Segments.Add(new Segment(o.TrueX, o.TrueY, o.TrueX + dx / d * e, o.TrueY + dy / d * e, Ink.Leader));
         }
         if (here.Length > 0 && reg.Maps.TryGetValue(here, out var hh) && plan.Offers.FirstOrDefault(o => o.Selected) is { } chosen)
             Line(At(hh), (chosen.X, chosen.Y), Ink.Approach);
         foreach (var o in plan.Offers) plan.Marks.Add(new Box(o.X - o.Radius - 1, o.Y - o.Radius - 1, 2 * o.Radius + 2, 2 * o.Radius + 2));
         if (cover is { } c0) plan.Marks.Add(c0.Grow(3));
+        if (cover2 is { } c1) plan.Marks.Add(c1.Grow(3));
         // the trip's maps: small rings (filled where the run has been)
         foreach (var (map, at) in reg.Maps)
         {
@@ -422,7 +473,16 @@ public static class RoguetripLayout
     private const float SlipPadX = 9, SlipPadTop = 7, SlipPadFoot = 7;
 
     /// <summary>A line on the slip: its text, top left, and whether it is in the big hand.</summary>
-    public readonly record struct SlipLine(string Text, float X, float Y, bool Big);
+    public readonly record struct SlipLine(string Text, float X, float Y, bool Big)
+    {
+        /// <summary>The run's line: set smaller than the rest where the look allows (<see cref="Page"/>'s runScale).</summary>
+        public bool Run { get; init; }
+    }
+
+    /// <summary>The run's line's size against the slip's small hand in the modern look (the 1997 look has no smaller hand: 1).</summary>
+    public const float RunScale = 0.78f;
+    /// <summary>The space between the smaller run lines (their boxes are the hand's height scaled, with nothing above or below).</summary>
+    public const float RunLeading = 1.5f;
 
     /// <summary>
     /// The offer's page: the sketch's box on the sheet (the job's map as large as the right half allows), the slip's box and its lines,
@@ -432,21 +492,27 @@ public static class RoguetripLayout
 
     /// <summary>The slip's words for a width: the title (big), the offer's words, the objectives and notes, the run's line, the help.</summary>
     public static (List<SlipLine> Lines, float H, (string Text, float X, float Y) Count) SlipText(float w, string title, string count, string words, IReadOnlyList<string> notes,
-        string run, Func<string, float> big, Func<string, float> small)
+        string run, Func<string, float> big, Func<string, float> small, float runScale = 1)
     {
         var lines = new List<SlipLine>();
         float inner = w - 2 * SlipPadX, cw = small(count), y = SlipPadTop;
         // the run's line as a small header beside the "1 of 3", then the title, the offer's words, its objectives and notes
-        var head = Wrap(run, inner - cw - 6, small);
-        if (head.Count > 0) { lines.Add(new SlipLine(head[0], SlipPadX, y, false)); y += SlipLineH; }
-        foreach (var l in Wrap(string.Join(" ", head.Skip(1)), inner, small)) { lines.Add(new SlipLine(l, SlipPadX, y, false)); y += SlipLineH; }
+        Func<string, float> runW = t => small(t) * runScale;
+        var head = Wrap(run, inner - cw - 6, runW);
+        // (the smaller hand is the small one's caption fitted to a smaller box, its capitals and descenders to the box's edges: a little
+        // leading between its lines, or they touch)
+        float runPitch = runScale < 1 ? SlipLineH * runScale + RunLeading : SlipLineH;
+        if (head.Count > 0) { lines.Add(new SlipLine(head[0], SlipPadX, y, false) { Run = true }); y += runPitch; }
+        foreach (var l in Wrap(string.Join(" ", head.Skip(1)), inner, runW)) { lines.Add(new SlipLine(l, SlipPadX, y, false) { Run = true }); y += runPitch; }
         y += 2;
         foreach (var l in Wrap(title, inner, big)) { lines.Add(new SlipLine(l, SlipPadX, y, true)); y += TitleLine; }
         y += 1;
         foreach (var l in Wrap(words, inner, small)) { lines.Add(new SlipLine(l, SlipPadX, y, false)); y += SlipLineH; }
         if (notes.Count > 0) y += 3;
         foreach (var n in notes) foreach (var l in Wrap(n, inner, small)) { lines.Add(new SlipLine(l, SlipPadX, y, false)); y += SlipLineH; }
-        return (lines, y + SlipPadFoot, (count, w - SlipPadX - cw, SlipPadTop));
+        // a word wider than the slip (a long name in the big hand): this width will not do
+        bool fits = lines.All(l => (l.Big ? big(l.Text) : small(l.Text) * (l.Run ? runScale : 1)) <= inner + 0.01f);
+        return (lines, fits ? y + SlipPadFoot : float.MaxValue, (count, w - SlipPadX - cw, SlipPadTop));
     }
 
     /// <summary>
@@ -455,7 +521,7 @@ public static class RoguetripLayout
     /// covering the least of the sketch's ink; null when none does.
     /// </summary>
     public static (Box Slip, List<SlipLine> Lines, (string, float, float) Count, int Cost)? PlaceSlip(Box area, IReadOnlyList<Box> keep, IReadOnlyList<Segment> routes, Func<Box, int> ink,
-        Func<float, (List<SlipLine> Lines, float H, (string, float, float) Count)> text, IReadOnlyList<float> widths)
+        Func<float, (List<SlipLine> Lines, float H, (string, float, float) Count)> text, IReadOnlyList<float> widths, Box? wide = null)
     {
         (Box, List<SlipLine>, (string, float, float), int)? best = null;
         int bestCost = int.MaxValue;
@@ -467,13 +533,18 @@ public static class RoguetripLayout
             // the corners and the edges' middles first, then every place on a 12 px grid
             var places = new List<(float X, float Y)> { (l, t), (r, t), (l, b), (r, b), (mx, t), (mx, b), (l, my), (r, my) };
             for (float y = t; y <= b; y += 12) for (float x = l; x <= r; x += 12) places.Add((x, y));
+            // and, given a wider place (the region's lower part beside the page), its places too: the slip may stand out of the page
+            if (wide is { } wd && h <= wd.H)
+                for (float y = wd.Bottom - h; y >= wd.Y; y -= 12) for (float x = wd.X; x <= wd.Right - w; x += 12) places.Add((x, y));
             foreach (var (x, y) in places)
             {
                 var c = new Box(x, y, w, h);
+                bool inside = c.Within(area);
+                if (!inside && (wide is not { } wb || !c.Within(wb))) continue;
                 if (keep.Any(k => k.Intersects(c)) || routes.Any(sg => Crosses(sg, c))) continue;
-                // the least ink covered, then the widest (fewest lines), then the nearest an edge
-                float edge = Math.Min(Math.Min(x - l, r - x), Math.Min(y - t, b - y));
-                int cost = ink(c) * 4 + (int)(area.W - w) + (int)edge;
+                // the least ink covered, then the widest (fewest lines), then the nearest an edge; out of the page costs a little
+                float edge = inside ? Math.Min(Math.Min(x - l, r - x), Math.Min(y - t, b - y)) : 0;
+                int cost = ink(c) * 4 + (int)(area.W - w) + (int)edge + (inside ? 0 : 150);
                 if (cost < bestCost) { bestCost = cost; best = (c, lines, count, cost); }
             }
         }
@@ -486,15 +557,16 @@ public static class RoguetripLayout
     /// (<paramref name="beside"/>: always so, the alternative layout). <paramref name="map"/> makes the job's map at a size (null: none).
     /// </summary>
     public static PagePlan Page(Box area, Func<int, int, (I76.Formats.Mission.ArenaSketch Sketch, MarkPlan Marks)?> map, string title, string count, string words,
-        IReadOnlyList<string> notes, string run, Func<string, float> big, Func<string, float> small, bool beside = false)
+        IReadOnlyList<string> notes, string run, Func<string, float> big, Func<string, float> small, bool beside = false, float runScale = 1,
+        Box? wide = null, IReadOnlyList<Box>? forbid = null, IReadOnlyList<Segment>? forbidRoutes = null)
     {
         var overflow = new List<string>();
         // down to 45 % of the page: a tall map at the page's height leaves a narrow side free for the slip, wrapped longer
         float[] widths = [area.W, area.W * 0.84f, area.W * 0.7f, area.W * 0.6f, area.W * 0.52f, area.W * 0.45f];
-        (List<SlipLine>, float, (string, float, float)) Text(float w) => SlipText(w, title, count, words, notes, run, big, small);
+        (List<SlipLine>, float, (string, float, float)) Text(float w) => SlipText(w, title, count, words, notes, run, big, small, runScale);
         void Check(List<SlipLine> lines, float w)
         {
-            foreach (var l in lines) if ((l.Big ? big(l.Text) : small(l.Text)) > w - 2 * SlipPadX + 0.01f) overflow.Add(l.Text);
+            foreach (var l in lines) if ((l.Big ? big(l.Text) : small(l.Text) * (l.Run ? runScale : 1)) > w - 2 * SlipPadX + 0.01f) overflow.Add(l.Text);
         }
         if (!beside)
         {
@@ -514,13 +586,20 @@ public static class RoguetripLayout
                 {
                     var sk = new Box(area.X + dx, area.Y + dy, sw, sh);
                     var (keep, routes) = Obstacles(full.Marks, sk);
+                    // (a slip standing out over the region keeps off its rings and routes)
+                    if (forbid is not null) keep.AddRange(forbid);
+                    if (forbidRoutes is not null) routes.AddRange(forbidRoutes);
+                    // what the slip hides: the drawing's ink, and the drawing's area itself (a slip over the middle of a tall map hides it,
+                    // however few its lines there)
+                    var content = new Box(sk.X + cx0, sk.Y + cy0, cx1 - cx0, cy1 - cy0);
                     int Ink(Box c)
                     {
                         int n = 0;
                         for (int y = (int)c.Y; y < (int)c.Bottom; y += 2) for (int x = (int)c.X; x < (int)c.Right; x += 2) if (full.Sketch.Inked(x - (int)sk.X, y - (int)sk.Y)) n++;
-                        return n;
+                        float ow = Math.Min(c.Right, content.Right) - Math.Max(c.X, content.X), oh = Math.Min(c.Bottom, content.Bottom) - Math.Max(c.Y, content.Y);
+                        return n + (ow > 0 && oh > 0 ? (int)(ow * oh / 16) : 0);
                     }
-                    if (PlaceSlip(area, keep, routes, Ink, Text, widths) is { } p)
+                    if (PlaceSlip(area, keep, routes, Ink, Text, widths, wide) is { } p)
                     {
                         int cost = p.Cost + (int)((1 - f) * 1500);
                         if (cost >= chosenCost) continue;
@@ -531,7 +610,7 @@ public static class RoguetripLayout
             }
             if (chosen is not null)
             {
-                foreach (var l in chosen.Lines) if ((l.Big ? big(l.Text) : small(l.Text)) > chosen.Slip.W - 2 * SlipPadX + 0.01f) overflow.Add(l.Text);
+                foreach (var l in chosen.Lines) if ((l.Big ? big(l.Text) : small(l.Text) * (l.Run ? runScale : 1)) > chosen.Slip.W - 2 * SlipPadX + 0.01f) overflow.Add(l.Text);
                 return chosen;
             }
         }

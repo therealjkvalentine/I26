@@ -29,7 +29,19 @@ public abstract partial class GarageBase : TripScreen
     public Action<TripInventory, int>? Finished { get; init; }
     /// <summary>A co-op roguetrip's salvage draft and garage (GarageScreens.Coop.cs): the shared field, the turns, the way back to the lobby; null otherwise.</summary>
     public CoopSalvage? Coop { get; init; }
+    /// <summary>A roguetrip's: the inventory as it stands, kept in the run each time the salvage and the garage hand over (a game closed between them finds its picks).</summary>
+    public Action<TripInventory>? Kept { get; init; }
     protected bool Roguetrip => Own is not null;
+
+    /// <summary>
+    /// FIELD SALVAGE again from the garage (its SALVAGE button, DONE's NO): a roguetrip's goes back to the same inventory (the job's field,
+    /// the picks taken) and keeps its way out; only the trip's reads the trip's own. (Before, a roguetrip's SALVAGE opened the trip's.)
+    /// </summary>
+    public static FieldSalvageScreen SalvageAgain(TripInventory? own, Action<TripInventory, int>? finished, Action<TripInventory>? kept, CoopSalvage? coop = null)
+    {
+        if (own is not null) kept?.Invoke(own);
+        return own is null ? new FieldSalvageScreen() : new FieldSalvageScreen { Own = own, Finished = finished, Kept = kept, Coop = coop };
+    }
 
     protected void Setup(TripInventory? inv = null)
     {
@@ -383,7 +395,7 @@ public sealed partial class FieldSalvageScreen : GarageBase
 
     private void ToGarage()
     {
-        if (Roguetrip) { Shell.Go(new GarageScreen { Own = Inv, Finished = Finished, Coop = Coop }); return; }
+        if (Roguetrip) { Kept?.Invoke(Inv); Shell.Go(new GarageScreen { Own = Inv, Finished = Finished, Kept = Kept, Coop = Coop }); return; }
         if (Shell.Trip.Mission == 3 && !Shell.Trip.GarageVisited) Notice(32, () => Shell.Go(new GarageScreen()));     // REMEMBER, USE THE "SAVE BOOKMARK" BUTTON…
         else Shell.Go(new GarageScreen());
     }
@@ -665,7 +677,7 @@ public sealed partial class GarageScreen : GarageBase, IChassisForm
         }
         else if (In(m, RepairR)) { Click(); RepairClick(m); }
         else if (In(m, DefenseR)) { Click(); if (Defense(m)) { _hold.Begin(0); _repeatAtMouse = m; } }
-        else if (In(m, SalvageR)) { Click(); Shell.StopVoice(); Shell.Go(new FieldSalvageScreen()); }
+        else if (In(m, SalvageR)) { Click(); Shell.StopVoice(); Shell.Go(SalvageAgain(Roguetrip ? Inv : null, Finished, Kept, Coop)); }
         else if (In(m, DoneR)) { Click(); Done(); }
         else if (In(m, BookmarkR)) { if (!Roguetrip) { Click(); SaveBookmark(); } }
     }
@@ -1088,7 +1100,7 @@ public sealed partial class GarageScreen : GarageBase, IChassisForm
             {
                 Lines = [$"{left} part{(left == 1 ? "" : "s")} left in 'Field Salvage'", "get scrapped for armour plate.", "You okay with that?"],
                 At = [new(215, 180), new(225, 200), new(265, 220)],
-                Answer = yes => { if (yes) Go(); else Shell.Go(new FieldSalvageScreen { Own = Inv, Finished = Finished }); },
+                Answer = yes => { if (yes) Go(); else Shell.Go(SalvageAgain(Inv, Finished, Kept, Coop)); },
             });
             return;
         }

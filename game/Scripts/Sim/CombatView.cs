@@ -644,14 +644,56 @@ public partial class CombatView : Node3D
         }
     }
 
-    private readonly Dictionary<Weapon, double> _lastGunPuff = [];
-
-    /// <summary>A gun's smoke puff ([port] gun_smoke): at most one every GunSmoke.Puff.Every seconds a gun, at the muzzle.</summary>
-    private void GunPuff(ShotFired s, GunSmoke.Puff gp)
+    /// <summary>
+    /// A gun's smoke ([port] gun_smoke): a puff at the muzzle for every round the shot fired (RoundsOf), from the shot event its sound and
+    /// flash come from; a tick's batched rounds are spaced back by the gun's interval, each older by it and left where the muzzle was then.
+    /// </summary>
+    private void GunPuff(ShotFired s, GunSmoke.Puff gp, int rounds)
     {
-        if (_lastGunPuff.TryGetValue(s.Weapon, out var last) && _t - last < gp.Every) return;
-        _lastGunPuff[s.Weapon] = _t;
-        DamageSmoke.GunPuff(s.Muzzle + s.Forward * 0.4f, GunSmoke.Start(s.Shooter.Vel, s.Forward), gp);
+        float interval = s.Weapon.Def.Rate > 0 ? 1f / s.Weapon.Def.Rate : 0f;
+        var vel = GunSmoke.Start(s.Shooter.Vel, s.Forward);
+        for (int k = 0; k < rounds; k++)
+        {
+            float age = k * interval;
+            if (DamageSmoke.GunPuff(s.Muzzle + s.Forward * 0.4f - s.Shooter.Vel * age, vel, gp, age)) _gunStat.Puffs++;
+        }
+    }
+
+    /// <summary>
+    /// The rounds a shot fired (a machine gun's or a .45's shots in one tick are one ShotFired and one Round of that Count, as the original
+    /// batches them): its round, the oldest of that gun's not yet counted that left within the last few ticks; 1 when none is found
+    /// (a network client's remote shot).
+    /// </summary>
+    private int RoundsOf(ShotFired s)
+    {
+        foreach (var list in (ReadOnlySpan<List<Round>>)[Combat.Rounds, Combat.PredictedRounds])
+        {
+            Round? pick = null;
+            for (int i = list.Count - 1, seen = 0; i >= 0 && seen < 96; i--, seen++)
+            {
+                var r = list[i];
+                if (r.Shooter == s.Shooter && r.Def == s.Weapon.Def && r.Age <= 4 * SimClock.Tick && !_roundsCounted.Contains(r)) pick = r;
+            }
+            if (pick is null) continue;
+            if (_roundsCounted.Count > 512) _roundsCounted.RemoveWhere(r => r.Age > 1f || !Combat.Rounds.Contains(r) && !Combat.PredictedRounds.Contains(r));
+            _roundsCounted.Add(pick);
+            return Math.Max(1, pick.Count);
+        }
+        return 1;
+    }
+    private readonly HashSet<Round> _roundsCounted = [];
+
+    /// <summary>I76_SMOKE_STATS=1: every 2 s a "gun smoke:" line, the guns' shots (ShotFired), their rounds and the smoke puffs made for them.</summary>
+    private (int Shots, int Rounds, int Puffs, int Cannon, double From) _gunStat;
+    private static readonly bool SmokeStats = System.Environment.GetEnvironmentVariable("I76_SMOKE_STATS") == "1";
+
+    private void GunStat()
+    {
+        if (!SmokeStats) return;
+        if (_gunStat.From == 0) _gunStat.From = _t;
+        if (_t - _gunStat.From < 2.0) return;
+        if (_gunStat.Shots > 0) GD.Print($"gun smoke: {_gunStat.Shots} shots ({_gunStat.Cannon} cannon), {_gunStat.Rounds} rounds, {_gunStat.Puffs} puffs over {_t - _gunStat.From:0.00} s");
+        _gunStat = (0, 0, 0, 0, _t);
     }
 
     /// <summary>The modern muzzle lights on each weapon (MuzzleReach), re-lit by every shot: the near, the far and the cabin's, shown for the flash's life.</summary>
@@ -929,8 +971,14 @@ public partial class CombatView : Node3D
                             _evenFlashes.Add((_t + System.Math.Max(0, s.Lead - (Alpha?.Invoke() ?? 1f) * SimClock.Tick), s, ml));
                         else Animate(ml, s.Muzzle + s.Forward * 0.3f, CarOf?.Invoke(s.Shooter), s.Weapon.MuzzlePos + s.Weapon.MuzzleRot.Forward * 0.3f);
                     }
-                    // [port] gun_smoke: the guns' smoke through the smoke layer, from the cockpit too (GunSmoke)
-                    if (IsModern && MuzzleLook(s.Weapon.Def.MuzzleFlash) is not null && GunSmoke.For(s.Weapon.Def.Kind, GunSmoke.Now) is { } gp) GunPuff(s, gp);
+                    // [port] gun_smoke: a puff a round through the smoke layer, from the cockpit too (GunSmoke)
+                    if (MuzzleLook(s.Weapon.Def.MuzzleFlash) is not null && s.Weapon.Def.Kind is 1 or 6 or 0x12)
+                    {
+                        var gp = IsModern ? GunSmoke.For(s.Weapon.Def.Kind, GunSmoke.Now) : null;
+                        int nr = gp is not null || SmokeStats ? RoundsOf(s) : 1;
+                        if (SmokeStats) { _gunStat.Shots++; _gunStat.Rounds += nr; if (s.Weapon.Def.Kind == 6) _gunStat.Cannon++; }
+                        if (gp is { } gq) GunPuff(s, gq, nr);
+                    }
                     if (IsModern && !IsDropped(s.Weapon.Def.Kind) && s.Weapon.Def.Class != 5 && G(s.Muzzle).DistanceTo(CameraPos()) < 250)
                         MuzzleLight(s);
                     break;
@@ -964,7 +1012,7 @@ public partial class CombatView : Node3D
                             ? System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Reflect(d, n) * 0.6f + n * 0.4f)
                             : System.Numerics.Vector3.Normalize(-d * 0.5f + System.Numerics.Vector3.UnitY);
                         _fx.Strike(G(i.Hit), Coords.ToGodot(spray), i.Victim is null || i.Victim is I76.Sim.Collision.StaticObject, i.Kind == 6);
-                        // into the dirt under a plant's crown: leaves and twigs, and the plant shaken (World/BrushImpacts.cs)
+                        // into the dirt under a plant's crown: the plant shaken (World/BrushImpacts.cs)
                         if (i.Victim is null) I76.Game.World.BrushImpacts.Round(G(i.Hit), Coords.ToGodot(d), i.Kind == 6);
                     }
                     else if (i.Effect.Length == 0 || i.Effect.Equals("null", StringComparison.OrdinalIgnoreCase)) Flash(i.At, 0.5f, 0.08);
@@ -1008,6 +1056,7 @@ public partial class CombatView : Node3D
             }
         }
         Combat.Events.Clear();
+        GunStat();
         StopIdleGuns();
         LockTones();
 

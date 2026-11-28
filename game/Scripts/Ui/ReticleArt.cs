@@ -1,4 +1,5 @@
 using Godot;
+using I76.Formats.Imaging;
 
 namespace I76.Game.Ui;
 
@@ -12,7 +13,10 @@ namespace I76.Game.Ui;
 /// ticks are bevelled, light on the left of the upright ones and the lower side of the level ones, shadowed on the other. That shading is
 /// measured from the 128x128's texels (it matches the 32x32's as closely as a fit to the 32x32 itself does) and drawn as a shaded mesh
 /// with antialiased edges. One state only: the original's ring has no locked, in-range or weapon colour and does not animate. The shape
-/// is in half-tile units, y down, centred on the tile.
+/// is in half-tile units, y down, centred on the tile. The greys are the sprite's under the base palette (p01.act); the sprite's texels are
+/// palette indices, so the mission's palette colours it (a night mission's, T06's, a darker blue-grey): <see cref="TintFrom"/> carries the
+/// greys to the mission's colours, as the sprite shows them. It is drawn as the cockpit's art is, unlit (no scene light, fog or night shading),
+/// through the HUD's display curve (HudToneMaterial: the 3D dash's tonemap and colour correction).
 /// </summary>
 public static class ReticleArt
 {
@@ -95,16 +99,63 @@ public static class ReticleArt
     /// to canvas pixels: the ticks, then the ring over their outer ends, each a mesh shaded across its width (and the ring along its angle), its edges
     /// feathered over a screen pixel for antialiasing. <paramref name="map"/> may be a perspective projection.
     /// </summary>
-    public static void Draw(CanvasItem ci, Shape s, Func<Vector2, Vector2?> map)
+    public static void Draw(CanvasItem ci, Shape s, Func<Vector2, Vector2?> map, Color[]? tint = null)
     {
-        if (Build(s, map) is { } m) RenderingServer.CanvasItemAddTriangleArray(ci.GetCanvasItem(), m.Index, m.Point, m.Colour);
+        if (Build(s, map, tint) is { } m) RenderingServer.CanvasItemAddTriangleArray(ci.GetCanvasItem(), m.Index, m.Point, m.Colour);
+    }
+
+    /// <summary>
+    /// The mission palette's colour for each grey of the base palette's (256 entries, by the grey 0..255), from the ring sprites'
+    /// <paramref name="sprites"/> texels: each texel's index is a grey under <paramref name="reference"/> and a colour under
+    /// <paramref name="mission"/>; between those greys the colour is interpolated, beyond them scaled. Null when no texel gives a grey
+    /// (a sprite with its own palette, no palette).
+    /// </summary>
+    public static Color[]? TintFrom(IEnumerable<IndexedTexture> sprites, Palette reference, Palette mission)
+    {
+        var sum = new Dictionary<int, (double R, double G, double B, int N)>();
+        foreach (var t in sprites)
+        {
+            if (t.Palette is not null) continue;
+            foreach (byte i in t.Indices)
+            {
+                if (i == TextureReader.TransparentIndex) continue;
+                var (rr, rg, rb) = reference[i];
+                if (rr != rg || rg != rb || rg == 0) continue;
+                var (mr, mg, mb) = mission[i];
+                var a = sum.GetValueOrDefault(rg);
+                sum[rg] = (a.R + mr, a.G + mg, a.B + mb, a.N + 1);
+            }
+        }
+        if (sum.Count == 0) return null;
+        var keys = sum.Keys.Order().ToArray();
+        Color At(int k) { var a = sum[k]; return new Color((float)(a.R / a.N / 255), (float)(a.G / a.N / 255), (float)(a.B / a.N / 255)); }
+        var table = new Color[256];
+        for (int g = 0; g < 256; g++)
+        {
+            int hi = Array.FindIndex(keys, k => k >= g);
+            Color c;
+            if (hi == 0 || hi < 0) { int k = hi == 0 ? keys[0] : keys[^1]; c = At(k) * (g / (float)k); }
+            else { int k0 = keys[hi - 1], k1 = keys[hi]; c = At(k0).Lerp(At(k1), (g - k0) / (float)(k1 - k0)); }
+            table[g] = new Color(Mathf.Clamp(c.R, 0, 1), Mathf.Clamp(c.G, 0, 1), Mathf.Clamp(c.B, 0, 1));
+        }
+        return table;
+    }
+
+    /// <summary>The colour for grey <paramref name="g"/> (0..1) through <paramref name="tint"/> (<see cref="TintFrom"/>), or that grey without one.</summary>
+    public static Color Tinted(Color[]? tint, float g, float alpha = 1f)
+    {
+        if (tint is null) return new Color(g, g, g, alpha);
+        float x = Math.Clamp(g, 0f, 1f) * 255f;
+        int i = Math.Min((int)x, 254);
+        var c = tint[i].Lerp(tint[i + 1], x - i);
+        return new Color(c.R, c.G, c.B, alpha);
     }
 
     /// <summary>
     /// The triangles <see cref="Draw"/> hands the renderer, or null when nothing is drawn. The arrays are kept and reused by the next call (the
     /// main thread's): read or hand them on before building again.
     /// </summary>
-    public static (int[] Index, Vector2[] Point, Color[] Colour)? Build(Shape s, Func<Vector2, Vector2?> map)
+    public static (int[] Index, Vector2[] Point, Color[] Colour)? Build(Shape s, Func<Vector2, Vector2?> map, Color[]? tint = null)
     {
         var c = map(Vector2.Zero); var ex = map(Vector2.Right); var ey = map(Vector2.Down);
         if (c is not { } c0 || ex is not { } x0 || ey is not { } y0) return null;
@@ -112,6 +163,7 @@ public static class ReticleArt
         if (unit < 2f) return null;
         var mesh = Shared;
         mesh.Clear();
+        mesh.Tint = tint;
         float band = s.RingOut - s.RingIn;
         for (int k = 0; k < 4; k++)
         {
@@ -145,6 +197,8 @@ public static class ReticleArt
         public readonly List<Vector2> Point = [];
         public readonly List<Color> Colour = [];
         public readonly List<int> Index = [];
+        /// <summary>The mission palette's colours for the greys (<see cref="TintFrom"/>), or none: grey.</summary>
+        public Color[]? Tint;
         private Vector2[] _grid = [];
         private int[] _index = [];
         private Vector2[] _point = [];
@@ -197,7 +251,7 @@ public static class ReticleArt
                     else if (!closed && i == 0) q += along * 0.5f;
                     float g = grey(r, jj);
                     Point.Add(q);
-                    Colour.Add(new Color(g, g, g, alpha));
+                    Colour.Add(Tinted(Tint, g, alpha));
                 }
             }
             int total = rows + cap, strips = closed ? total : total - 1;
@@ -215,6 +269,6 @@ public static class ReticleArt
     }
 
     /// <summary>The ring as the 2D dash draws the sprite: the 32x32 tile at <paramref name="topLeft"/>, <paramref name="scale"/> pixels a texel.</summary>
-    public static void DrawFlat(CanvasItem ci, Vector2 topLeft, float scale)
-        => Draw(ci, Coarse, u => topLeft + (u + Vector2.One) * 16f * scale);
+    public static void DrawFlat(CanvasItem ci, Vector2 topLeft, float scale, Color[]? tint = null)
+        => Draw(ci, Coarse, u => topLeft + (u + Vector2.One) * 16f * scale, tint);
 }

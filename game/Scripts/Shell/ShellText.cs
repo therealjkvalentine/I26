@@ -342,7 +342,14 @@ public partial class ShellTextLayer : Control
                 var k = src.Size / box.Size;
                 return new Rect2(src.Position + (part.Position - box.Position) * k, part.Size * k);
             }
-            if (g.Picture is { } pic) DrawTextureRectRegion(pic, dest, Sub(new Rect2(Vector2.Zero, pic.GetSize())));
+            if (g.Picture is { } pic && g.Parts is { } parts)
+            {
+                // drawn over in places (a pop-up over a scrap): only the parts left, each the same part of the picture
+                var k = pic.GetSize() / box.Size;
+                foreach (var p in parts)
+                    DrawTextureRectRegion(pic, new Rect2(off + (Vector2)p.Position * s, (Vector2)p.Size * s), new Rect2(((Vector2)p.Position - box.Position) * k, (Vector2)p.Size * k));
+            }
+            else if (g.Picture is { } pic2) DrawTextureRectRegion(pic2, dest, Sub(new Rect2(Vector2.Zero, pic2.GetSize())));
             else if (g.Caption is { } text)
             {
                 var t = g.Label ? ShellGlyphs.Label(text, g.Box.Size.X, g.Box.Size.Y) : ShellGlyphs.Caption(text, g.Box.Size.X, g.Box.Size.Y);

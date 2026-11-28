@@ -56,7 +56,7 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
     {
         var f = Db().Font(L.MapFont);
         var reg = RemixRegion.Builtin();
-        int plans = 0, labels = 0, onSmall = 0;
+        int plans = 0, labels = 0, onSmall = 0, spread = 0;
         var dropped = new Dictionary<string, int>();
         foreach (var run in Runs())
         {
@@ -74,6 +74,10 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
                         var ring = new L.Box(o.X - o.Radius - 1, o.Y - o.Radius - 1, 2 * o.Radius + 2, 2 * o.Radius + 2);
                         Assert.False(ring.Intersects(L.ScrapBox), $"{what}: the scrap covers offer {o.Index + 1}'s ring");
                         Assert.True(ring.Within(L.MapBox), $"{what}: offer {o.Index + 1}'s ring leaves the map");
+                        // no ring on another (offers on one map or on neighbouring maps are spread, each with a leader to its point)
+                        foreach (var q in plan.Offers.Where(q => q.Index > o.Index))
+                            Assert.True(MathF.Sqrt((o.X - q.X) * (o.X - q.X) + (o.Y - q.Y) * (o.Y - q.Y)) >= o.Radius + q.Radius + 2, $"{what}: offer {o.Index + 1}'s ring on offer {q.Index + 1}'s");
+                        if (o.Moved) spread++;
                     }
                     foreach (var s in plan.Segments.Where(s => s.Kind is L.Ink.Run or L.Ink.Approach))
                         Assert.False(L.Crosses(s, L.ScrapBox), $"{what}: the scrap covers the route");
@@ -87,6 +91,7 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
                     onSmall += plan.Labels.Count(l => plan.Small.Any(m => m.Intersects(l.Rect)));
                 }
         }
+        output.WriteLine($"{spread} rings spread off their map's point (with a leader)");
         output.WriteLine($"{plans} region plans, {labels} words placed ({onSmall} over a trip map's small ring or a town's dot, where nothing clear was left); left out: {string.Join(", ", dropped.Select(kv => $"{kv.Key} x{kv.Value}"))}");
     }
 
@@ -104,6 +109,7 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
         var map = db.Font(L.MapFont);
         int pages = 0, band = 0, words = 0, besideDropped = 0;
         var inkShare = new List<float>();
+        int outside = 0;
         float minMap = float.MaxValue;
         var bases = new HashSet<string>();
         var extremes = new List<(float Aspect, string What)>();
@@ -118,16 +124,31 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
                 (I76.Formats.Mission.ArenaSketch Sketch, L.MarkPlan Marks)? Map(int w, int h) =>
                     made.TryGetValue((w, h), out var m) ? m : made[(w, h)] = L.JobMap(TestInstall.Install, spec, w, h, t => map.Measure(t) * L.JobScale, L.JobCell, L.JobRing);
                 string runLine = $"Run {run.Number}, job {run.Legs.Count + 1} of 4 (1 busted). ABX Leprechaun: armour 100%, chassis 100%, ammo 100%. Leaving Fort Stockton.";
-                foreach (bool beside in new[] { false, true })
+                // the region's rings and routes, as the screen keeps a slip standing out over the region off them
+                var pre = L.Region(RemixRegion.Builtin(), L.View, offers.Select(x => x.Map).ToList(), sel, run.Legs.Select(l => l.Map).ToList(), run.Map, _ => 0, L.MapCell, false, L.ScrapBox);
+                var forbid = pre.Offers.Select(x => new L.Box(x.X - x.Radius - 2, x.Y - x.Radius - 2, 2 * x.Radius + 4, 2 * x.Radius + 4)).Concat(pre.Dots.Where(d => d.Kind != "town").Select(d => new L.Box(d.X - 5, d.Y - 5, 10, 10))).ToList();
+                var forbidRoutes = pre.Segments.Where(sg => sg.Kind is L.Ink.Run or L.Ink.Approach or L.Ink.Leader).ToList();
+                foreach (var (beside, runScale) in new[] { (false, L.RunScale), (false, 1f), (true, 1f) })
                 {
                     var page = L.Page(L.PageArea, Map, RoguetripScreen.OfferTitle(o, sel), $"{sel + 1} of {offers.Count}", o.Flavour, Notes(spec), runLine,
-                        t => big.Measure(t), t => small.Measure(t), beside);
-                    string what = $"run {run.Number} offer {sel + 1} ({o.Map} {o.Template}){(beside ? " beside" : "")}";
+                        t => big.Measure(t), t => small.Measure(t), beside, runScale, L.WidePage, forbid, forbidRoutes);
+                    string what = $"run {run.Number} offer {sel + 1} ({o.Map} {o.Template}){(beside ? " beside" : "")} run scale {runScale}";
                     Assert.True(page.Overflow.Count == 0, $"{what}: {string.Join(" | ", page.Overflow)}");
-                    Assert.True(page.Slip.Within(L.PageArea), $"{what}: the slip leaves the page");
+                    Assert.True(page.Slip.Within(L.PageArea) || page.Slip.Within(L.WidePage), $"{what}: the slip leaves the page");
+                    Assert.False(forbid.Any(f => f.Intersects(page.Slip)) || forbidRoutes.Any(r => L.Crosses(r, page.Slip)), $"{what}: the slip covers a ring or route of the region");
+                    if (!beside && runScale < 1 && !page.Slip.Within(L.PageArea)) outside++;
                     foreach (var l in page.Lines)
-                        Assert.True(new L.Box(l.X, l.Y, (l.Big ? big : small).Measure(l.Text), l.Big ? big.Height : small.Height - 1).Within(page.Slip), $"{what}: '{l.Text}' leaves the slip");
+                        Assert.True(new L.Box(l.X, l.Y, (l.Big ? big : small).Measure(l.Text) * (l.Run ? runScale : 1), l.Big ? big.Height : (small.Height - 1) * (l.Run ? runScale : 1)).Within(page.Slip), $"{what}: '{l.Text}' leaves the slip");
                     Assert.True(new L.Box(page.Count.X, page.Count.Y, small.Measure(page.Count.Text), small.Height).Within(page.Slip));
+                    // the smaller run lines (the modern look's caption, its ink filling a box of the hand's height scaled) never touch the
+                    // next line, nor the "1 of 3" beside the first (round eleven: they touched)
+                    var runs = page.Lines.Where(l => l.Run).ToList();
+                    float runH = runScale < 1 ? MathF.Round(small.Height * runScale) : small.Height - 1;
+                    for (int k = 0; k + 1 < page.Lines.Count; k++)
+                        if (page.Lines[k].Run)
+                            Assert.True(page.Lines[k].Y + 1 + runH <= page.Lines[k + 1].Y + (page.Lines[k + 1].Run ? 1 : 0) + 0.01f, $"{what}: run line '{page.Lines[k].Text}' touches the next");
+                    if (runs.Count > 0)
+                        Assert.False(new L.Box(runs[0].X, runs[0].Y, small.Measure(runs[0].Text) * runScale, runH).Intersects(new L.Box(page.Count.X, page.Count.Y, small.Measure(page.Count.Text), small.Height - 1)), $"{what}: the run line runs into the count");
                     // nothing cut: the title, the offer, the notes, the run's line and the help, every word, in order
                     Assert.Equal(string.Join(" ", new[] { runLine, RoguetripScreen.OfferTitle(o, sel), o.Flavour }.Concat(Notes(spec)).SelectMany(t => t.Split(' ', StringSplitOptions.RemoveEmptyEntries))),
                         string.Join(" ", page.Lines.Select(l => l.Text)));
@@ -146,7 +167,7 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
                         if (!beside && m.Sketch.InkBounds() is var (x0, y0, x1, y1)) extremes.Add(((x1 - x0 + 1f) / (y1 - y0 + 1f), $"run {run.Number} offer {sel + 1} {o.Map}"));
                         words += m.Marks.Labels.Count;
                     }
-                    if (!beside)
+                    if (!beside && runScale < 1)
                     {
                         pages++;
                         if (page.Band) band++;
@@ -160,7 +181,7 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
             }
         }
         extremes.Sort();
-        output.WriteLine($"{pages} pages ({band} with the slip in a band of its own), {words} mark words, maps {string.Join(" ", bases.OrderBy(b => b))}; the map at least {minMap:0} px high; the alternative left out {besideDropped} mark words; the map's drawing covers {inkShare.Order().ElementAt(inkShare.Count / 2):P0} of the page (median), {inkShare.Min():P0} at the least");
+        output.WriteLine($"{pages} pages ({band} with the slip in a band of its own), {words} mark words, maps {string.Join(" ", bases.OrderBy(b => b))}; the map at least {minMap:0} px high; the alternative left out {besideDropped} mark words; {outside} slips stand out of the page over the region; the map's drawing covers {inkShare.Order().ElementAt(inkShare.Count / 2):P0} of the page (median), {inkShare.Min():P0} at the least");
         output.WriteLine($"tallest: {extremes[0].What} ({extremes[0].Aspect:0.00}); widest: {extremes[^1].What} ({extremes[^1].Aspect:0.00})");
         Assert.Equal(16, bases.Count);
     }

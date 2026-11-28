@@ -449,6 +449,10 @@ left out, the job's prize in its place), the trip's thinning, its repair order (
 roguetrip's own: every part left in the field when DONE is pressed is scrapped for armour plate, a tenth of the car's full armour
 each, the weakest side first, then the chassis (`RemixRun.Patch`); the guns are reloaded, as the trip's are. The next job's car is
 the garage's (served from memory as vehrun.vcf, its parts' state from the inventory), its armour and chassis carried.
+The job's field is put into the run's inventory once, as the job hands back, and every way back to FIELD SALVAGE (the garage's
+SALVAGE button, DONE's NO, the debrief again, a game closed between them) shows that same field with the picks already taken; the
+inventory is written to run.yaml at each hand-over between the two screens. (Until round eleven the garage's SALVAGE button opened
+the story trip's own salvage, and its DONE would have launched the trip.) Co-op has no salvage screens (the crew's cars are patched).
 
 ### Rosters and salvage
 
@@ -572,8 +576,25 @@ Every generated job's launch writes one line to the game log and (a roguetrip's)
 `remix: RUN 004242 JOB 2/4 #637742 builder v5 map t07 (the farms on 380) template deliver challenge 1.2 car vppirna1.vcf commit
 abc1234 (i76 remix roll --run 4242 --job 2 --picks 0,1b)`; RANDOM JOB's: `remix: JOB #N builder v5 map ... commit ...`. The pause
 pad's free rows 9 and 10 show "RUN 004242 JOB 2/4 #637742" and "(t07 the farms on 380, delivery) v5" (both looks; the original's rows
-untouched). `i76 remix roll --run N --job K --picks A,Bb,C` rolls that job again (a `b` after a pick that was busted). A run made by
-another builder version says so on its choice screen; older versions are not kept (the director's code is the version).
+untouched; each line's last word, the job's number and the builder's version, in the value column, the rest kept left of its
+rule). `i76 remix roll --run N --job K --picks A,Bb,C` rolls that job again (a `b` after a pick that was busted). A run made by
+another builder version is never played on as if nothing changed ("The run menu" below); older versions are not kept (the
+director's code is the version).
+
+### The run menu
+
+The owner: "need a way to restart or save/load roguetrips to finish one and test the next version". The run is kept in run.yaml
+between launches (above); RUN MENU (the button in the sheet's head right of the title, R, or the pad on it; on the choice and the
+run's end) has CONTINUE, RESTART RUN (the same number from job one, in the car picked for it, nothing carried, under this game's
+builder), NEW RUN (the same car; its number typed, Up for the recent ones, blank for a new one: a known run replayed after a fix)
+and ABANDON RUN (the run kept as `run-last.yaml`, then the car pick). Restart, new run and abandon of a run with a job played are
+asked first on the shell's receipt confirm; a run just begun, or finished, is not. When MELEE > ROGUETRIP takes a kept run up, the
+menu comes up first with CONTINUE under the cursor (Enter, A or a click goes on). A run whose file names another builder version
+(or none: written before the field) asks before anything else: "Run 004242 is from builder v7; this game's v8 rolls other jobs."
+YES restarts it from job one under this version, NO drops it, Esc leaves it for later. In a job, the Esc menu's Abort pad has
+RESTART RUN on its first row (Replay's, which a roguetrip's job never had), asked as Exit Game is; the job is not counted.
+Co-op: the host's route map has the same menu without ABANDON (the host's server starts the run again for the lobby, the guests see
+it; no wire change), and a kept co-op run of another builder version starts again from job one when it is hosted, the host told so.
 
 ### Loading, the map, finding the places
 
@@ -601,6 +622,14 @@ for the mission detail map and notes/objectives".
   Kermit, Monahans, Midland, Van Horn, Kent, Toyah; I-20, I-10, NM 18, US 180, 82 west of Artesia, 90; quiet ones named only where clear).
   Offer rings have a 10 px radius (the shown one ringed again at 14), the trip's maps are small rings, the run's road and the way to
   the shown offer in red pencil.
+- **Rings apart.** Offer rings that would overlap (two offers on one map, or on neighbouring maps such as Roswell and the Pecos bridge)
+  are pushed apart until a gap parts every pair (`RoguetripLayout.Spread`), each moved ring with a fine leader and a dot at its map's
+  true point; the numbers stay inside whole rings, the chosen one ringed twice.
+- **The slip's run line** is set smaller than the rest in the modern look (the hand fitted to a box 0.78 of the small hand's; the 1997
+  look's smallest hand is the small hand). **A tall job map** keeps the page's height: what a slip would hide of the drawing's own area
+  counts against that place, and the slip may stand out of the page over the region's lower right (from x 196, y 150), never on an offer's
+  ring, a trip map's ring, the run's road or a leader; the region's words keep off it (59 of 157 rolled offers, the mesa's among them).
+  `I76_ROGUE_TALL=page` keeps it on the page, for comparing.
 - **One offer at a time, on a page** laid over the map's east side (334-608 x 46-428), where no trip map lies, so it never covers a
   ring or the route (the test holds that for every run and pick). The owner: "The mission map can be bigger like the right half and the
   notepad/details can go on the top of that stuff so you can see the important stuff". The page is a scrap of the sheet's paper (torn
@@ -677,6 +706,11 @@ takes bad; the good-rated "More creepers coming from the east." is Nitro Pack wo
 know. A description's `radio.words` gives each clip's words: an install without the clip letters them instead.
 
 ## Roguetrip in co-op
+
+Round nine's co-op sheet: a guest's TAKE THE JOB reads HOST CHOOSES (it never did anything); the run's end says it was the host's run
+(co-op never asks for a run number); the debrief lists every crew member's car as the host's state carries them (armour, chassis and
+ammo left, or "out of it"); and the host form's ROGUETRIP row shows the region the run crosses on its scrap of paper
+(`RoguetripRegionSketch`: the state line, the highways, the towns, the trip's maps ringed), where the other rows show their arena.
 
 The owner, playing co-op with a second player: "can we get the RogueTrip on the coop melee form please and play that together?". A
 roguetrip played by a crew of one to eight in a co-op lobby game (`CoopRun`, `CoopJob` in `src/I76.Formats/Remix/RemixCoop.cs`; the
@@ -769,10 +803,17 @@ several places of the lobby screen and the server's lobby, and a stand-in for th
 
 The owner: "Eventually we could try to remix the audio files to say different things", "would prefer to use audio recorded from the
 same game when possible", lines short and mostly nameless. A generated job's radio moments say new lines recombined from the game's
-own recorded dialogue (Taurus, Jade, and Groove where the stock game has the player speak), rebuilt at run time from the player's
+own recorded dialogue (Taurus, and Groove where the stock game has the player speak; Jade's are kept but not said, below), rebuilt at run time from the player's
 install. The splice work (outside the repository) cut and joined the takes and the owner rated them over five rounds; 116 lines are
 in the table (its round-five set): 104 the owner heard and rated good, 11 rebuilt or reworded since from heard pieces but not heard
 whole ("unheard"), 1 okay.
+
+**Who speaks.** The owner: "jade doesn't talk to groove she's dead so it would be taurus and skeeter talking to him". Every
+generated job is Groove's, so Jade's 19 lines stay in the table but are never said (each marked unused, with the moment it was
+placed for), and no text names her; the radio is Taurus's, with Groove's own reports. The approved set has no Skeeter. Three moments
+then have no line of the table: the fight's opening keeps the stock "Pick your shots." (Taurus), the police coming (a tail's start)
+the stock "Uh oh." (Groove), and the two-minute warning is not said (the 45-second one is). `RemixSpeakersTests` holds it, and checks
+every base map's kept library routines (leaving the map, taunts, hit chatter) for a clip of hers: there is none.
 
 **What is in the repository** (`src/I76.Formats/Remix/Voice/lines.json`, embedded; `RemixVoice`): each line's text (ours: the
 sentence we composed, lettered on screen), its voice and rating, the radio moments it may be said at and what must be true of the job
@@ -803,6 +844,13 @@ without the clips letters them only. (The notepad and the objectives' lettering 
 **On screen**: as a line goes on the air, its speaker and words are lettered under the objective's line at the top of the screen
 ("Taurus: Get over to the oil field.") for its length and two seconds more; Groove's own lines are said from the player's car, so the
 CB handset comes up as for the stock lines he speaks.
+
+**The stock leave-map warnings** (the library routine every job keeps: a clip at 275 m from an exit, another at 175 m, the failure at
+50 m) are lettered the same way, in the remix's own words for what each means: "You're leaving the area. Turn back." and "Last
+warning: turn back." (in the player's voice "I'm leaving the area." and "Last chance to turn back."), then "You can't just
+leave.", with the clip's speaker by its stem's voice code (sgc Groove, sta and tau Taurus, jad Jade). Which clip is which is read
+from the routine's code (`CoopRoutines.LeaveLines`: its radio lines in order), not from the clips; in co-op the host sends each
+player his own warning and his game letters it. Lettering only: the routine and the radio are as they were.
 
 **Which line where** (`RemixVoice.Plan`, called by the director after a job is filled, on a stream of its own from the job's seed: the
 rest of the roll is unchanged). Each template's radio moments (start, contact, each step, reinforcements one by one, counts, the clock,

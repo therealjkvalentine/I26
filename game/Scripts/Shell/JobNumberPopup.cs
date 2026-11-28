@@ -35,7 +35,7 @@ public sealed class JobNumberPopup : ShellScreen
         int w = s?.Width ?? 282, h = s?.Height ?? 93;
         Frame.Fill(X + 6, Y + h, w, 6, 0x0f);
         Frame.Fill(X + w, Y + 6, 6, h, 0x0f);
-        string ask = _text.Length == 0 ? (Recent.Count > 0 ? $"{Noun}: blank for new, Up for recent" : $"{Noun}: blank for a new one") : Noun;
+        string ask = _text.Length == 0 ? (Recent.Count > 0 ? $"{Noun}: blank new, Up recent" : $"{Noun}? Blank: a new one") : Noun;
         Frame.Text(Font, X + w / 2, Y + 14, "~" + AddressBookPopup.Fit(Font, ask, w - 24));
         Frame.Text(Font, X + w / 2, Y + 36, "~" + (_text.Length == 0 ? "NEW_" : _text + "_"));
     }

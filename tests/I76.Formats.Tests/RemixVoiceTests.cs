@@ -67,7 +67,9 @@ public class RemixVoiceTests
             Assert.All(ids, id => Assert.Contains(RemixVoice.ById(id)!.Sound, all));
         }
         Assert.True(problems.Count == 0, string.Join("\n", problems.Take(20)));
-        Assert.True(said > moments * 0.8, $"{said} of {moments}");
+        // (Jade's lines are never said: Groove's radio is Taurus's; the fight's, the police's and the two-minute warning then keep the
+        // description's stock clip, about 78 % said from the table where 90 % were)
+        Assert.True(said > moments * 0.75, $"{said} of {moments}");
     }
 
     /// <summary>The check catches a line that names something the job lacks (the truck stop on a map with none).</summary>

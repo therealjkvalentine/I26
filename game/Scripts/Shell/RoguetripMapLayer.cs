@@ -48,6 +48,7 @@ public partial class RoguetripMapLayer : Control
                 RoguetripLayout.Ink.State => (new Color(Pencil, 0.7f), 0.8f, 5f, 3f),
                 RoguetripLayout.Ink.Run => (new Color(Marker, 0.9f), 1.8f, 3f, 2f),
                 RoguetripLayout.Ink.Approach => (new Color(Marker, 0.85f), 1.6f, 4f, 3f),
+                RoguetripLayout.Ink.Leader => (Ink, 0.9f, 0f, 0f),
                 _ => (new Color(Road, 0.7f), 1.3f, 0f, 0f),
             };
             if (halo) Pen(sg.X0, sg.Y0, sg.X1, sg.Y1, glow, w + 2.2f, 0, 0);
@@ -60,6 +61,8 @@ public partial class RoguetripMapLayer : Control
             else if (d.Kind == "visited") DrawCircle(T(d.X, d.Y), 2.4f * _s, Ink, true, -1, true);
             else DrawArc(T(d.X, d.Y), 2.2f * _s, 0, Mathf.Tau, 24, halo ? Ink : Pencil, (halo ? 1f : 0.8f) * _s, true);
         }
+        // a ring moved off its map's point: a dot at the point (its leader is among the segments)
+        foreach (var o in plan.Offers.Where(o => o.Moved)) DrawCircle(T(o.TrueX, o.TrueY), 1.8f * _s, Ink, true, -1, true);
         foreach (var o in plan.Offers)
         {
             var c = o.Selected ? Marker : Ink;

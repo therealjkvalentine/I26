@@ -527,8 +527,8 @@ public partial class Main : Node3D
 				+ "The folder must contain I76.ZFS (or nitro.zfs).\n\nFolders checked:\n"
 				+ (checkedDirs.Length > 0 ? checkedDirs : "    (none)");
 			GD.PrintErr(_status);
-			// with "Use a GOG installer...": extracted, this scene starts again on the new install
-			AddChild(new InstallerScreen { Message = _status, OnInstalled = _ => GetTree().ReloadCurrentScene() });
+			// the no-install page (Downloads searched, an installer or a game folder picked): with a game, this scene starts again on it
+			AddChild(new InstallerScreen { Message = _status, Checked = [.. _opt.Checked], OnInstalled = _ => GetTree().ReloadCurrentScene() });
 			return;
 		}
 		(Load Start, Node3D? World, System.Exception? Error)? built = null;
@@ -754,24 +754,40 @@ public partial class Main : Node3D
 	/// <summary>A spoken line on the air (docs/remix-missions.md "Spoken lines"): its words lettered under the objective's, with who says it, whether or not its audio was built.</summary>
 	private void RemixSpoken(I76.Game.Ui.RemixRadioLine line)
 	{
+		// the stock leave-map routine's warnings (its clips, said as the player nears an exit): lettered in the remix's own words
+		var leave = _script!.Vm is { } vm ? I76.Game.Ui.RemixLeaveLines.Of(vm.Program) : new Dictionary<string, (string, string)>();
 		void Spoken(I76.Sim.Missions.CbRadio.Line l)
 		{
-			if (I76.Formats.Remix.RemixVoice.Of(l.Name) is not { } v || !GodotObject.IsInstanceValid(line)) return;
+			if (!GodotObject.IsInstanceValid(line)) return;
+			if (I76.Formats.Remix.RemixVoice.Of(l.Name) is not { } v)
+			{
+				if (leave.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(l.Name), out var w))
+				{
+					GD.Print($"[voice] leaving the map: {l.Name} ({w.Item1}): {w.Item2}");
+					line.Radio(w.Item1, w.Item2, l.Length);
+					Shot(System.IO.Path.GetFileNameWithoutExtension(l.Name), l.Length);
+				}
+				return;
+			}
 			GD.Print($"[voice] on the air: {v.Id} ({v.Speaker}, {l.Length:0.00} s): {v.Text}");
 			line.Radio(v.Speaker, v.Text, l.Length);
-			// I76_REMIX_VOICE_SHOTS=PREFIX (docs/dev-hooks.md): the screen a second into each spoken line, PREFIX-NNN-ID.png
+			Shot(v.Id, l.Length);
+		}
+		void Shot(string id, float seconds)
+		{
+			// I76_REMIX_VOICE_SHOTS=PREFIX (docs/dev-hooks.md): the screen a second into each spoken line (half way into a shorter one), PREFIX-NNN-ID.png
 			if (System.Environment.GetEnvironmentVariable("I76_REMIX_VOICE_SHOTS") is { Length: > 0 } prefix)
 			{
 				int n = ++_voiceShots;
-				GetTree().CreateTimer(1.0, processAlways: true).Timeout += () =>
+				GetTree().CreateTimer(System.Math.Min(1.0, seconds * 0.5), processAlways: true).Timeout += () =>
 				{
-					var path = $"{prefix}-{n:000}-{v.Id}.png";
+					var path = $"{prefix}-{n:000}-{id}.png";
 					GetViewport().GetTexture().GetImage().SavePng(path);
 					GD.Print($"[voice] shot {path}");
 				};
 			}
 		}
-		_script!.Host.Cb.Started += Spoken;
+		_script.Host.Cb.Started += Spoken;
 		if (_script.Host.Cb.Current is { } now) Spoken(now);
 	}
 
@@ -917,6 +933,11 @@ public partial class Main : Node3D
 				BackFromNetwork(NetRows(), null);   // Leave Match: the tree's exit says goodbye (a host's closes the game for the others)
 				break;
 			case MenuOutcome.Abort:
+				EndMission(false);
+				break;
+			case MenuOutcome.RestartRun:
+				// a roguetrip's RESTART RUN: back to the shell as an abort, where the run starts again from job one instead of counting the job
+				I76.Game.Shell.RoguetripScreen.RestartPending = _launch is { Roguetrip: true };
 				EndMission(false);
 				break;
 			case MenuOutcome.Exit:
@@ -1763,7 +1784,7 @@ public partial class Main : Node3D
 			MissionBuilder.Trace("rehearsal: rounds");
 			yield return null;
 		}
-		// the plants' answer to a blast (leaves thrown, a bush set alight) in the modern look
+		// the plants' answer to a blast (a bush set alight) in the modern look
 		if (!_mode1997) { I76.Game.World.BrushImpacts.Warm(away); MissionBuilder.Trace("rehearsal: plants"); yield return null; }
 		// under a playing briefing (the rest of the load running under it, BuildBehindCard): its frames draw the world into a small
 		// viewport of its own, the main one's 3D still off (the renderer's pipelines for the world are made there: 124 of them in a
@@ -2164,7 +2185,7 @@ public partial class Main : Node3D
 
 	/// <summary>The same brackets and health bar inside the rear-view mirror (inMirror = 1), on the cockpit there is.</summary>
 	private void AddMirrorTarget(I76.Sim.Weapons.Combat combat) =>
-		_pit?.AddMirrorOverlay(new TargetIndicator { Player = () => _car?.Sim, Combat = combat, Origin = () => _origin, CarOf = v => _carNodes.GetValueOrDefault(v), Name = "MirrorTarget", Mirror = true,
+		_pit?.AddMirrorOverlay(new TargetIndicator { Player = () => _car?.Sim, Combat = combat, Origin = () => _origin, CarOf = v => _carNodes.GetValueOrDefault(v), Name = "MirrorTarget", Mirror = true, Material = I76.Game.Ui.HudToneMaterial.Material,
 			Look1997 = new TargetIndicator1997 { On = () => _mode1997, Combat = combat, Origin = () => _origin, CarOf = v => _carNodes.GetValueOrDefault(v), Texture = n => _builder?.Resolver?.FindByStem(n) is { } m ? _builder.Textures?.Get(m)?.Texture : null, Palette = _builder?.ActPalette } });
 
 	/// <summary>
@@ -2822,7 +2843,7 @@ public partial class Main : Node3D
 		// and those the rest of the load makes under the briefing (the views, the cockpit, the effects): loaded here, on the still card
 		"horizon_ring_depth", "cockpit_mirror", "mirror_rim", "binocular_mask", "drop_shadow_1997", "tracer", "tracer_line_1997", "muzzle_flash",
 		"fire_patch", "fireball_tail", "flipbook", "damage_smoke", "damage_smoke_modern", "smoke_layer", "skid_mark", "headlight_glare", "rotor_disc",
-		"wreck_flame", "wreck_smoke", "cluster_fire", "napalm_stream", "static_flame", "cab_clip", "mirror_2d", "panel_edge_2d",
+		"wreck_flame", "wreck_smoke", "cluster_fire", "napalm_stream", "static_flame", "cab_clip", "mirror_2d", "panel_edge_2d", "hud_tone",
 	];
 	private static readonly List<Shader> _builtShaders = [];
 
@@ -3615,6 +3636,7 @@ public partial class Main : Node3D
 		I76.Game.World.StationLight.Apply(night: _calibratedLight is { IsDay: false }, gain: 1f / (float)c.Exposure);
 		RenderingServer.GlobalShaderParameterSet("i76_object_sky", (float)c.Sky);
 		RenderingServer.GlobalShaderParameterSet("i76_glass_pane", card && _calibratedSky is not null ? (float)I76.Formats.Imaging.LightingCalibration.CardGlassPane : 0.3f);
+		ApplyHudTone();
 		MoodApply();   // the mood prototypes (MainMood.cs; nothing unless I76_MOOD or I76_SHOT_SEQ asks)
 	}
 
@@ -4348,6 +4370,17 @@ public partial class Main : Node3D
 	/// <summary>The modern look's Monitor Brightness: 7% a step either side of the shipped 3.</summary>
 	private static float ModernBrightness(int level) => 1f + (level - 3) * 0.07f;
 
+	/// <summary>
+	/// The HUD's colours through the view's display (HudTone): the 2D overlays as the 3D dash's art shows, through the card's curve or
+	/// Filmic in the modern look, the 3D card's curve or the software renderer's palette curve in the 1997 look, at Monitor Brightness.
+	/// </summary>
+	private void ApplyHudTone()
+	{
+		var d = _mode1997 ? (I76.Game.World.SoftwareLook.Active ? I76.Formats.Imaging.HudTone.Display.Software1997 : I76.Formats.Imaging.HudTone.Display.Card1997)
+			: IsCard(_lighting) ? I76.Formats.Imaging.HudTone.Display.ModernCard : I76.Formats.Imaging.HudTone.Display.ModernFilmic;
+		I76.Game.Ui.HudToneMaterial.Set(I76.Formats.Imaging.HudTone.Table(d, _brightnessLevel, ModernBrightness(_brightnessLevel)));
+	}
+
 	private readonly Dictionary<int, ImageTexture> _cardCurves = [];
 
 	/// <summary>
@@ -4406,6 +4439,7 @@ public partial class Main : Node3D
 		MissionBuilder.Trace("look: roads, terrain");
 		if (sliced) yield return null;
 		_env.Environment = on ? _env1997 : _modernEnv;
+		ApplyHudTone();
 		// 1997: no shadow map (the original had none: its drop shadows are projected polygons, DropShadows)
 		_sun.ShadowEnabled = !on;
 		UpdateDrops();

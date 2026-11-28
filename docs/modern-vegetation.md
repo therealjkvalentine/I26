@@ -461,8 +461,9 @@ reads; hidden with the plants in the 1997 look; shell.cfg `[port] brush_impacts=
   it darkens toward char. No per-plant state: thousands of plants cost one texture fetch each. The map's placed trees
   (Seminole's pines) are solid and left out.
 - **Rounds.** A round striking the ground within a plant's crown (its root within the crown's reach, the hit below its
-  top) shakes it along the round's way and throws 12 leaves and 2 twigs (18 and 4 for the heavy guns), straw off the
-  grasses; at most 4 bursts a frame and 40 alive.
+  top) shakes it along the round's way, harder for the heavy guns. Nothing is thrown off the plant (a burst of 10 to 18
+  pale leaf, straw and twig cards a plant, none of them the plant's own parts, was removed); the round's own dust and
+  sparks where it lands are the weapons' (ModernFx).
 - **Cars.** Every car on the ground (CabClip's, within 120 m) knocks down each plant whose crown (three quarters of its
   reach) its footprint (its collision box, swept over the frame) touches: the plant's cell starts to fall at once, along
   the car's way and out to the side it was struck on, and is down after `BrushKnock.Seconds` = 0.05 + 1.2 / speed (m/s)
@@ -482,12 +483,12 @@ reads; hidden with the plants in the 1997 look; shell.cfg `[port] brush_impacts=
   `[port] bush_knock` picks another of the reviews' variants A to H, `BrushKnock.Variants`, among them the shell's page turn,
   pencil scratch and a slice of the map's paper rustle, or `off`; `I76_BUSH_KNOCK` tries any sound, pitch, level, start,
   length and fade-in on top),  ±1.5 dB per plant, at most one every 0.08 s a car, 12 a second in all and 4 at once (its own voice
-  name: the signs' knock is never taken). A car at more than 4 m/s knocking a shrub of 0.5 m or more throws its leaves.
+  name: the signs' knock is never taken).
   The shader's existing parting (Cars and plants) still bends the plants round the car while it is there; the field keeps
   them down after it has gone.
 - **Blasts.** A blast of the modern look's explosion table (car deaths, buildings, grenades, mines, missiles, ...; the
   fireball's burst as a small one) lays the plants within 2.2 times its drawn size (4 to 16 m) outward, three quarters
-  down at most, shakes them, scorches the middle, and throws leaves off the five nearest shrubs.
+  down at most, shakes them and scorches the middle.
 - **Fire.** A fire near a leafy plant (stiffness under 0.6: not the cacti, yuccas and succulents) can set it smouldering
   for 7 to 13 s, and now and then burning for 3 to 6 s of that, scorched and slumped where it burns: a flame thrower's
   stream where it lands (0.8 a second), a fire drop's pool (0.15), a burning wreck (0.12 times its flames), a blast with
@@ -502,8 +503,8 @@ reads; hidden with the plants in the 1997 look; shell.cfg `[port] brush_impacts=
   plant of u 0.15 or more, 1 to 5, 3.5 cm, drifting up at about 1 m/s for 1.6 s; a warm flickering light of energy
   0.5 + 0.6 u over 2.5 + 2 h / 1.2 m (it was 1.8 over 7 m). As it burns the plant chars toward black; burnt through (the
   field's scorch over 0.6) its leaves and blades go in patches (`vegetation.gdshaderinc`, a 14 cm cell of the world each, no varying, so a plant that never burned pays only that test) and it sinks to 60 % of its height, standing still in the wind, splaying a little, leaving the charred twigs where it stood (it
-  was laid over sideways a third of the way, and stood up again green-black). The leaves follow `effects_size`; the
-  smoke and flames are sized to the plant, and all of them follow `effects_brightness` and `effects_opacity`.
+  was laid over sideways a third of the way, and stood up again green-black). The smoke and flames are sized to the
+  plant and follow `effects_brightness` and `effects_opacity`.
 
 Measured (T01 as an Instant Melee arena, High, 1280 x 960, the player firing the MG along the roadside, frames 300 to 900,
 frame profiler medians, 3 runs each way alternated on one machine): GPU 2.94 ms on against 2.90 off (+0.05), the main

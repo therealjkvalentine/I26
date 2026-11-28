@@ -13,6 +13,6 @@ public class RemixStampTests
     [Fact]
     public void TheStampIsTheSameOnEveryPlatform()
     {
-        Assert.Equal($"remix {RemixBuilder.Version} spec 2615983e5e883151 base t03 e3b0c44298fc1c14", RemixBuilder.Stamp(RemixDirector.Roll(1), []));
+        Assert.Equal($"remix {RemixBuilder.Version} spec 98a9428a1884fb39 base t03 e3b0c44298fc1c14", RemixBuilder.Stamp(RemixDirector.Roll(1), []));
     }
 }
