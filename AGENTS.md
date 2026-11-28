@@ -11,7 +11,7 @@ time before. Read [CHARTER.md](CHARTER.md) first; it is short.
 | `src/I76.Sim` | the simulation: vehicles, weapons, damage, AI, mission scripts, the trip. Deterministic, no Godot. |
 | `src/I76.Net`, `src/I76.Server` | network melee: snapshots, input queues, the wire protocol, the dedicated server. |
 | `game/` | the Godot 4.7 .NET project: rendering (modern look and 1997 look), sound, input, the front end (`Scripts/Shell`). |
-| `tests/` | xUnit: `I76.Sim.Tests`, `I76.Net.Tests`, `I76.Editor.Tests` (no install needed), `I76.Formats.Tests` (skips without an install). |
+| `tests/` | xUnit: `I76.Sim.Tests`, `I76.Net.Tests`, `I76.Editor.Tests` (no install needed), `I76.Game.Tests` (the game layer's engine-free logic, run without Godot; some skip without an install), `I76.Formats.Tests` (skips without an install). |
 | `src/I76.Editor` | the map editor's logic (document, brushes, undo, saving through the map writers). No Godot. The editor's windows are `game/Scripts/Editor`; see docs/map-editor.md. |
 | `tools/` | `I76.Cli` (inspect files, run a mission headless), `shot.sh` (off-screen captures), `release.sh`, asset fetchers. |
 | `docs/` | the design notes and specifications the code follows: `architecture.md`, `deviations.md`, `frame-rate.md`, `multiplayer.md`, ... |
@@ -112,5 +112,5 @@ This checkout is the integration fork: `main` (called `play` until pass 19) is u
 `main` also carries the fork's bookkeeping (the tracker, the manifest, the sync script). New here? [docs/play-setup.md](docs/play-setup.md) gets a developer from
 nothing to a running playtest build on Windows or macOS and explains how a branch travels to upstream;
 [docs/play-tracker.md](docs/play-tracker.md) is the ranked list of every change with its evidence and PR order;
-`tools/sync-play.ps1` rebuilds `play`. Never commit to `play` directly, never push to upstream, and keep every commit
-public-safe.
+`tools/sync-play.ps1` rebuilds `main`. Never commit code to `main` directly (only the bookkeeping files are edited there), never
+push to upstream, and keep every commit public-safe: `main` is public.
