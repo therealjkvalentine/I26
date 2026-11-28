@@ -29,6 +29,32 @@ public static class RemixCommand
         if (argv.Count >= 2 && argv[1] == "traffic") return RemixTrafficCommand.Run(install, argv);
         if (argv.Count >= 2 && argv[1] == "survey") return RemixJobSurvey.Run(install, argv);
         if (argv.Count >= 2 && argv[1] == "trap") return RemixTrapSurvey.Run(install, argv);
+        if (argv.Count >= 2 && argv[1] == "guns")
+        {
+            foreach (var t in RemixNodes.Builtin())
+                if (I76.Sim.Missions.RemixRest.Guns(install, t) is { Count: > 0 } g)
+                    Console.WriteLine($"{t.Base}	guns: [{string.Join(", ", g.Select(p => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"[{p[0]:0}, {p[1]:0}]")))}]");
+            return 0;
+        }
+        if (argv.Count >= 2 && argv[1] == "rest")
+        {
+            // each place a job may start at: the nearest pose at which a crew of eight stays put (RemixRest)
+            var ic = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var t in RemixNodes.Builtin().Where(t => argv.Count < 3 || argv.Skip(2).Where(a => a.StartsWith('t') && a.Length == 3).DefaultIfEmpty("").Contains(t.Base) || !argv.Skip(2).Any(a => a.StartsWith('t') && a.Length == 3)))
+                foreach (var (name, at, hd, fx) in I76.Sim.Missions.RemixRest.Places(t))
+                {
+                    // --have FILE: places already measured (a line of an earlier run) are printed again, not driven again
+                    if (argv.IndexOf("--have") is var hv and >= 0 && File.ReadAllLines(argv[hv + 1]).FirstOrDefault(l => l.StartsWith($"{t.Base}	{name}	", StringComparison.Ordinal) && !l.Contains("NONE")) is { } had)
+                    { Console.WriteLine(had); continue; }
+                    double d0 = I76.Sim.Missions.RemixRest.Drift(install, t.Base, at, hd) ?? double.NaN;
+                    var f = argv.Contains("--relaxed") ? I76.Sim.Missions.RemixRest.Find(install, t, at, hd, fx, 250, 3.5)
+                        : I76.Sim.Missions.RemixRest.Find(install, t, at, hd, fx) ?? I76.Sim.Missions.RemixRest.Find(install, t, at, hd, fx, 250);
+                    Console.WriteLine(f is { } r
+                        ? string.Create(ic, $"{t.Base}	{name}	{r.At[0]:0}	{r.At[1]:0}	{r.Heading:0}	moved {Math.Sqrt((r.At[0] - at[0]) * (r.At[0] - at[0]) + (r.At[1] - at[1]) * (r.At[1] - at[1])):0} m	turned {Math.Abs(((r.Heading - hd) % 360 + 540) % 360 - 180):0}	drift {d0:0.0} -> {r.Drift:0.0} m	tried {r.Tried}")
+                        : string.Create(ic, $"{t.Base}	{name}	NONE					drift {d0:0.0} m"));
+                }
+            return 0;
+        }
         if (argv.Count >= 2 && argv[1] == "pullouts")
         {
             foreach (var t in RemixNodes.Builtin().Where(t => argv.Count < 3 || argv.Skip(2).Contains(t.Base)))

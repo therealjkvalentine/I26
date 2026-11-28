@@ -13,24 +13,24 @@ cast:
   - {name: 6 Nora 6, side: police}
 stock_action: [[5205, 47715], [3410, 47710], [4500, 47715], [2495, 47715], [1945, 47435], [1655, 47515], [1195, 47890], [800, 47930], [3930, 47715], [3970, 48020], [4265, 48515], [3840, 48420], [3640, 48065], [5705, 46795], [2838, 47752]]
 starts:
-  - {name: east_380, at: [6600, 47720], heading: 270, called: on 380 at the east end}
-  - {name: before_roadblock, at: [5318, 47718], heading: 270, called: on 380 east of the roadblock}
-  - {name: tatum_road, at: [1500, 47640], heading: 90, called: on 380 just east of Tatum}
-  - {name: east_north, at: [7455, 48514], heading: 180, called: on the north road at the east end}
-  - {name: tatum_south, at: [930, 47434], heading: 0, called: on the road south out of Tatum}
+  - {name: east_380, at: [6600, 47720], heading: 270, called: on 380 at the east end, rest: [6744, 47724, 0]}
+  - {name: before_roadblock, at: [5318, 47718], heading: 270, called: on 380 east of the roadblock, rest: [5394, 47720, 270]}
+  - {name: tatum_road, at: [1500, 47640], heading: 90, called: on 380 just east of Tatum, rest: [1495, 47674, 180]}
+  - {name: east_north, at: [7455, 48514], heading: 180, called: on the north road at the east end, rest: [7455, 48514, 0]}
+  - {name: tatum_south, at: [930, 47434], heading: 0, called: on the road south out of Tatum, rest: [930, 47434, 180]}
 nodes:
-  - {name: tatum, kinds: [hideout, home], at: [820, 47950], called: 'downtown Tatum, by the bank'}
-  - {name: tatum_north, kinds: [hideout, pickup], at: [930, 48274], called: the road north out of Tatum}
-  - {name: tatum_south, kinds: [hideout, pickup, home], at: [930, 47434], called: the road south out of Tatum}
-  - {name: lure_loop, kinds: [pickup, hideout], at: [4100, 48650], called: the top of the dirt loop north of the roadblock}
-  - {name: billboard, kinds: [pickup], at: [2850, 47740], called: the billboard on 380}
-  - {name: south_loop, kinds: [pickup, hideout], at: [3100, 47120], called: the bottom of the dirt loop south of 380}
-  - {name: east_end, kinds: [home, hideout], at: [6900, 47720], called: 380 at the east end}
-  - {name: east_north, kinds: [pickup, hideout], at: [7455, 48514], called: the north road at the east end}
-  - {name: east_south, kinds: [pickup, hideout, home], at: [7536, 47072], called: the south road at the east end}
+  - {name: tatum, kinds: [hideout, home], at: [820, 47950], called: 'downtown Tatum, by the bank', rest: [805, 47930, 0]}
+  - {name: tatum_north, kinds: [hideout, pickup], at: [930, 48274], called: the road north out of Tatum, rest: [930, 48274, 315]}
+  - {name: tatum_south, kinds: [hideout, pickup, home], at: [930, 47434], called: the road south out of Tatum, rest: [930, 47434, 180]}
+  - {name: lure_loop, kinds: [pickup, hideout], at: [4100, 48650], called: the top of the dirt loop north of the roadblock, rest: [4100, 48720, 180]}
+  - {name: billboard, kinds: [pickup], at: [2850, 47740], called: the billboard on 380, rest: [2850, 47740, 0]}
+  - {name: south_loop, kinds: [pickup, hideout], at: [3100, 47120], called: the bottom of the dirt loop south of 380, rest: [3100, 47040, 0]}
+  - {name: east_end, kinds: [home, hideout], at: [6900, 47720], called: 380 at the east end, rest: [6903, 47724, 0]}
+  - {name: east_north, kinds: [pickup, hideout], at: [7455, 48514], called: the north road at the east end, rest: [7455, 48514, 0]}
+  - {name: east_south, kinds: [pickup, hideout, home], at: [7536, 47072], called: the south road at the east end, rest: [7540, 47261, 180]}
   # places of note: the summit of the dirt road on the mountain, the dead end of the south dirt road
-  - {name: summit, kinds: [start, hideout, home], at: [3837, 48413], sort: overlook, called: 'the summit of the mountain dirt road'}
-  - {name: south_spur, kinds: [start, pickup, hideout], at: [3905, 46965], sort: spur, called: 'the dead end of the dirt road south of 380'}
+  - {name: summit, kinds: [start, hideout, home], at: [3837, 48413], sort: overlook, called: 'the summit of the mountain dirt road', rest: [3819, 48365, 0]}
+  - {name: south_spur, kinds: [start, pickup, hideout], at: [3905, 46965], sort: spur, called: 'the dead end of the dirt road south of 380', rest: [3855, 46965, 180]}
 entries:
   - {name: east, at: [[7050, 47720], [6950, 47720]]}
   - {name: northeast, at: [[7440, 48600], [7440, 48400]]}

@@ -10,26 +10,26 @@ cast:
   - {name: Road Knight, side: gang}
 stock_action: [[7470, 43910], [6455, 43335], [8475, 43975], [7795, 44030], [8175, 44100], [10470, 45000], [10525, 45295], [10470, 44355], [8220, 44520], [8785, 44520], [10685, 44565], [10055, 44845], [9675, 44720], [10960, 44425], [6340, 42165], [6420, 44770], [6870, 44460], [6700, 43910], [10335, 43690], [9472, 44058], [9162, 44548], [9868, 43562], [10722, 45908]]
 starts:
-  - {name: west_road, at: [8078, 44528], heading: 90, called: on the north road west of the oil field}
-  - {name: fisher, at: [6455, 43350], heading: 0, called: on the west road}
-  - {name: crossing, at: [9475, 44020], heading: 270, called: at the crossing in the middle}
-  - {name: south_spur, at: [8570, 42347], heading: 0, called: half way down the long dirt road south}
+  - {name: west_road, at: [8078, 44528], heading: 90, called: on the north road west of the oil field, rest: [8078, 44528, 90]}
+  - {name: fisher, at: [6455, 43350], heading: 0, called: on the west road, rest: [6450, 43341, 180]}
+  - {name: crossing, at: [9475, 44020], heading: 270, called: at the crossing in the middle, rest: [9475, 44020, 270]}
+  - {name: south_spur, at: [8570, 42347], heading: 0, called: half way down the long dirt road south, rest: [8720, 42347, 0]}
 nodes:
-  - {name: wreck, kinds: [pickup], at: [10640, 44560], called: the wrecks east of the crossroads}
-  - {name: middle, kinds: [pickup], at: [8380, 44020], called: the fenced yard on the middle road}
-  - {name: south_bend, kinds: [pickup, hideout], at: [9830, 43560], called: the bend south of the crossing}
-  - {name: watch, kinds: [pickup], at: [6700, 43920], called: the bend at the west end of the middle road}
-  - {name: west_road, kinds: [home], at: [8078, 44528], called: the north road west of the oil field}
-  - {name: fisher, kinds: [home, hideout], at: [6455, 43335], called: the west road}
-  - {name: south_road, kinds: [home, hideout], at: [8560, 42800], called: the dirt road south of the oil wells}
-  - {name: east_cross, kinds: [hideout], at: [10600, 44880], called: the crossroads on the east side}
-  - {name: south_spur, kinds: [pickup, hideout, home], at: [8570, 42347], called: half way down the long dirt road south}
-  - {name: southwest, kinds: [pickup, hideout, home], at: [6205, 41538], called: 'the southwest road, near its end'}
-  - {name: east_far, kinds: [pickup, home], at: [11133, 44880], called: the north road east of the crossroads}
+  - {name: wreck, kinds: [pickup], at: [10640, 44560], called: the wrecks east of the crossroads, rest: [10640, 44560, 180]}
+  - {name: middle, kinds: [pickup], at: [8380, 44020], called: the fenced yard on the middle road, rest: [8380, 43950, 0]}
+  - {name: south_bend, kinds: [pickup, hideout], at: [9830, 43560], called: the bend south of the crossing, rest: [9815, 43489, 0]}
+  - {name: watch, kinds: [pickup], at: [6700, 43920], called: the bend at the west end of the middle road, rest: [6700, 43920, 0]}
+  - {name: west_road, kinds: [home], at: [8078, 44528], called: the north road west of the oil field, rest: [8078, 44528, 90]}
+  - {name: fisher, kinds: [home, hideout], at: [6455, 43335], called: the west road, rest: [6450, 43341, 180]}
+  - {name: south_road, kinds: [home, hideout], at: [8560, 42800], called: the dirt road south of the oil wells, rest: [8595, 42739, 270]}
+  - {name: east_cross, kinds: [hideout], at: [10600, 44880], called: the crossroads on the east side, rest: [10605, 44889, 0]}
+  - {name: south_spur, kinds: [pickup, hideout, home], at: [8570, 42347], called: half way down the long dirt road south, rest: [8720, 42347, 0]}
+  - {name: southwest, kinds: [pickup, hideout, home], at: [6205, 41538], called: 'the southwest road, near its end', rest: [6255, 41538, 0]}
+  - {name: east_far, kinds: [pickup, home], at: [11133, 44880], called: the north road east of the crossroads, rest: [11133, 44870, 180]}
   # places of note: under the Sincere station's canopy, the canyon floor under the high bridge, the road along the rim
-  - {name: canopy, kinds: [start, pickup, home], at: [10504, 44907], heading: 180, sort: canopy, inside: {object: bfsince1, nth: 0}, out: [10504, 44884], called: 'under the Sincere station canopy at the east crossroads'}
-  - {name: canyon_floor, kinds: [hideout, pickup], at: [8985, 44040], sort: riverbed, called: 'the canyon floor under the high bridge'}
-  - {name: rim_road, kinds: [start, hideout, home], at: [8231, 44007], sort: overlook, called: 'the road along the canyon rim'}
+  - {name: canopy, kinds: [start, pickup, home], at: [10504, 44907], heading: 180, sort: canopy, inside: {object: bfsince1, nth: 0}, out: [10504, 44884], called: 'under the Sincere station canopy at the east crossroads', rest: [10504, 44907, 180]}
+  - {name: canyon_floor, kinds: [hideout, pickup], at: [8985, 44040], sort: riverbed, called: 'the canyon floor under the high bridge', rest: [8985, 44040, 0]}
+  - {name: rim_road, kinds: [start, hideout, home], at: [8231, 44007], sort: overlook, called: 'the road along the canyon rim', rest: [8205, 43992, 90]}
 entries:
   - {name: north_lot, at: [[10750, 44900], [10550, 44880]]}
   - {name: north_road, at: [[10395, 45580], [10450, 45300]]}

@@ -50,6 +50,48 @@ public static class RemixJobSurvey
             }
             return 0;
         }
+        if (argv.Contains("--still") && argv.SkipWhile(x => x != "--missions").Skip(1).FirstOrDefault() is { } ms)
+        {
+            foreach (var m in ms.Split(',')) Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{m}: the player's car moved {StillDrift(install, m, 1, 20f):0.0} m in 20 s, nobody touching anything"));
+            return 0;
+        }
+        if (argv.Contains("--still"))
+        {
+            // each rolled job built with a crew of eight, nobody touching anything for 20 s: how far each seat's car moves on its own
+            var ic = CultureInfo.InvariantCulture;
+            var ab2 = (argv.SkipWhile(x => x != "--seeds").Skip(1).FirstOrDefault() ?? "1-500").Split('-');
+            int a2 = int.Parse(ab2[0], ic), b2 = ab2.Length > 1 ? int.Parse(ab2[1], ic) : a2;
+            string dir = Path.Combine(Path.GetTempPath(), "i26-remix-still-" + Environment.ProcessId);
+            GameInstall.UserMissionDir = dir;
+            int cnt = 0, bad = 0;
+            var lines = new List<string> { "seed	map	template	start	max_drift" };
+            for (int seed = a2; seed <= b2; seed++)
+            {
+                var spec = RemixDirector.Roll(seed, new RemixDirector.JobAsk { Id = "xstill", Challenge = RemixRun.Challenges[seed % 4] });
+                if (argv.Contains("--across"))
+                {
+                    var msnA = new MissionFile(install.FindMission(spec.Base)!);
+                    var terA = TerrainTiles.Load(msnA, MissionWorld.FindTerrain(install, msnA)!);
+                    var (gx, gz) = RemixBuilder.Gradient(terA, spec.Start!.At[0], spec.Start.At[1]);
+                    double down = Math.Atan2(-gx, -gz) * 180 / Math.PI;
+                    double h1 = (down + 90 + 360) % 360, h2 = (down - 90 + 360) % 360;
+                    double Diff(double a, double b) => Math.Abs(((a - b) % 360 + 540) % 360 - 180);
+                    spec.Start.Heading = Diff(h1, spec.Start.Heading) < Diff(h2, spec.Start.Heading) ? h1 : h2;
+                }
+                RemixBuilder.Build(install, spec).WriteTo(dir);
+                double d = StillDrift(install, spec.Id, argv.SkipWhile(x => x != "--crew").Skip(1).FirstOrDefault() is { } cr ? int.Parse(cr, ic) : 8, 20f);
+                cnt++;
+                if (d > 2) bad++;
+                lines.Add(string.Create(ic, $"{seed}	{spec.Base}	{spec.Objective.Template}	{spec.Start!.At[0]:0},{spec.Start.At[1]:0}	{d:0.0}"));
+                var msn0 = new MissionFile(install.FindMission(spec.Base)!);
+                var ter0 = TerrainTiles.Load(msn0, MissionWorld.FindTerrain(install, msn0)!);
+                double sl = RemixBuilder.Slope(ter0, spec.Start.At[0], spec.Start.At[1]);
+                if (d > 2 || argv.Contains("--all")) Console.WriteLine(string.Create(ic, $"seed {seed} {spec.Base} {spec.Objective.Template} start {spec.Start.At[0]:0},{spec.Start.At[1]:0} slope {sl:0.0} deg: a seat moved {d:0.0} m in 20 s"));
+            }
+            if (argv.SkipWhile(x => x != "--tsv").Skip(1).FirstOrDefault() is { } tp) File.WriteAllLines(tp, lines);
+            Console.WriteLine($"{cnt} jobs; a seat of eight moved more than 2 m in 20 s, nobody touching anything, in {bad}");
+            return 0;
+        }
         if (argv.Contains("--drift"))
         {
             // every place a job may start the player at, the car left alone there 20 s: how far it rolls
@@ -80,6 +122,40 @@ public static class RemixJobSurvey
             }
             return 0;
         }
+        if (argv.SkipWhile(x => x != "--roadbox").Skip(1).Take(2).ToList() is [var rb, var box])
+        {
+            // the road centre samples (every 10 m, with their kind) inside a box x0,z0,x1,z1 of a map
+            var b4 = box.Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+            var msnR = new MissionFile(install.FindMission(rb)!);
+            var terR = TerrainTiles.Load(msnR, MissionWorld.FindTerrain(install, msnR)!);
+            foreach (var r in RemixTraffic.Roads(msnR).Where(r => r.X >= b4[0] && r.X <= b4[2] && r.Z >= b4[1] && r.Z <= b4[3]))
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{r.X:0} {r.Z:0} kind {r.Kind} h {RemixBuilder.GroundAt(terR, (float)r.X, (float)r.Z):0.0}"));
+            return 0;
+        }
+        if (argv.Contains("--turrets"))
+        {
+            // each map's gun emplacements in a generated job (a crew put at its first start): where, which side, its guns
+            string dir = Path.Combine(Path.GetTempPath(), "i26-remix-turrets-" + Environment.ProcessId);
+            GameInstall.UserMissionDir = dir;
+            foreach (var t in RemixNodes.Builtin())
+            {
+                var sp = new RemixSpec { Id = "xturr", Title = "TURRETS", Base = t.Base, Start = new PoseSpec { At = t.Starts[0].At, Heading = t.Starts[0].Heading } };
+                sp.Places["home"] = [[t.Starts[0].At[0] + 3000, t.Starts[0].At[1]]];
+                sp.Objective.Template = "deliver";
+                sp.Objective.Home = new ZoneSpec { Place = "home", Radius = 10 };
+                sp.Text.Objectives.Add("x"); sp.Text.Failures.AddRange(["a", "b"]);
+                RemixBuilder.Build(install, sp).WriteTo(dir);
+                var vfs = new AssetVfs(install);
+                var asm = new ModelAssembler(vfs);
+                var setup = MissionSetup.Build(vfs, new MissionWorld(vfs, asm, install.FindMission("xturr")!), asm, "vppirna1.vcf", rand: new I76.Sim.Rng.CrtRand(1), seed: 1);
+                foreach (var v in setup.World.Vehicles.Where(v => v.IsEmplacement))
+                {
+                    var e = setup.Entities.FirstOrDefault(x => x.Vehicle == v);
+                    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{t.Base} {v.Definition} at {v.Pos.X:0},{v.Pos.Z:0} team {e?.Team}"));
+                }
+            }
+            return 0;
+        }
         if (argv.Contains("--yards"))
         {
             foreach (var t in RemixNodes.Builtin())
@@ -90,6 +166,7 @@ public static class RemixJobSurvey
                 }
             return 0;
         }
+        Track = argv.Contains("--track");
         bool sim = argv.Contains("--sim"), convoy = argv.Contains("--convoy"), build = argv.Contains("--build");
         var tables = RemixNodes.Builtin();
         var ends = new Dictionary<string, List<double[]>>(StringComparer.OrdinalIgnoreCase);
@@ -141,7 +218,7 @@ public static class RemixJobSurvey
             if (mark) marked++;
             // 6. the start against the hostiles parked at tick 0 and the entries cars come in at
             var st = spec.Start?.At ?? [0, 0];
-            double h0 = Parked(spec, map).Select(p => Dist(p, st)).DefaultIfEmpty(double.PositiveInfinity).Min();
+            double h0 = Parked(spec, map).Concat(map.Guns).Select(p => Dist(p, st)).DefaultIfEmpty(double.PositiveInfinity).Min();
             double en = Entries(spec).Select(p => Dist(p, st)).DefaultIfEmpty(double.PositiveInfinity).Min();
             if (h0 < 500) under500[spec.Objective.Template] = under500.GetValueOrDefault(spec.Objective.Template) + 1;
             string seat0 = "", seatSpawn = "", spawnAt = "", conv = "";
@@ -190,6 +267,22 @@ public static class RemixJobSurvey
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{t.Base}: paved road {paved.Count * 10 / 1000.0:0.0} km; stock action on paved road {near}/{t.StockAction.Count} ({100.0 * near / Math.Max(1, t.StockAction.Count):0} %)"));
         }
         return 0;
+    }
+
+    /// <summary>The largest distance any of <paramref name="seats"/> cars moves on its own over <paramref name="seconds"/>, nobody at the controls (hostiles left as the job has them).</summary>
+    internal static double StillDrift(GameInstall install, string mission, int seats, float seconds)
+    {
+        var vfs = new AssetVfs(install);
+        var asm = new ModelAssembler(vfs);
+        var coop = seats > 1 ? new CoopSetup(Enumerable.Repeat<string?>(null, seats).ToList()) { RespawnDelay = 1e6f } : null;
+        var setup = MissionSetup.Build(vfs, new MissionWorld(vfs, asm, install.FindMission(mission)!), asm, "vppirna1.vcf", rand: new I76.Sim.Rng.CrtRand(1), coop: coop);
+        var s = new SimSession(setup);
+        var humans = coop is null ? [setup.World.Player!] : setup.Humans.ToList();
+        foreach (var h in humans) s.AddDriver(h);
+        var p0 = humans.Select(h => h.Pos).ToList();
+        var inputs = humans.Select(_ => new CarInput()).ToArray();
+        for (int k = 0; k < s.Rate.TicksFor(seconds); k++) { s.Tick(inputs); s.Combat?.Events.Clear(); (s.Combat?.Damage as I76.Sim.Damage.DamageModel)?.Events.Clear(); }
+        return humans.Select((h, i) => Math.Sqrt((h.Pos.X - p0[i].X) * (h.Pos.X - p0[i].X) + (h.Pos.Z - p0[i].Z) * (h.Pos.Z - p0[i].Z))).Max();
     }
 
     private static string F(double d) => double.IsInfinity(d) ? "" : d.ToString("0", CultureInfo.InvariantCulture);
@@ -259,7 +352,9 @@ public static class RemixJobSurvey
         Vector2 P(Entity e) => new((float)e.Vehicle!.Pos.X, (float)e.Vehicle.Pos.Z);
         double Near(Vector2 p) => seats.Min(q => Vector2.Distance(p, q));
         var out0 = hostile.Where(e => Vector2.Distance(P(e), lot) > 250).ToList();
-        double t0 = out0.Select(e => Near(P(e))).DefaultIfEmpty(double.PositiveInfinity).Min();
+        // and the map's own gun emplacements on the enemy's side
+        var guns = setup.World.Vehicles.Where(v => v.IsEmplacement && setup.Entities.FirstOrDefault(e => e.Vehicle == v)?.Team == RemixRoles.EnemyTeam).Select(v => new Vector2((float)v.Pos.X, (float)v.Pos.Z));
+        double t0 = out0.Select(e => Near(P(e))).Concat(guns.Select(Near)).DefaultIfEmpty(double.PositiveInfinity).Min();
         var waiting = hostile.Except(out0).ToHashSet();
         var inputs = humans.Select(_ => new CarInput()).ToArray();
         int ticks = s.Rate.TicksFor(120f);
@@ -278,6 +373,8 @@ public static class RemixJobSurvey
     /// A convoy job with the player put 500 m from the lead's parking (inside an intercept's 600 m roll; an ambush rolls by itself) on the
     /// line from the start, held there; the lead's path driven over the next two minutes, in metres.
     /// </summary>
+    internal static bool Track;
+
     internal static double ConvoyMoved(GameInstall install, RemixSpec spec)
     {
         var vfs = new AssetVfs(install);
@@ -311,10 +408,12 @@ public static class RemixJobSurvey
             s.Combat?.Events.Clear();
             (s.Combat?.Damage as I76.Sim.Damage.DamageModel)?.Events.Clear();
             if (I76.Sim.Weapons.Combat.IsDead(me)) { me.Pos = me.Pos; }
+            if (Track && t % (5 * s.Rate.Label) == 0) Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  [{t / s.Rate.Label,3} s] lead at ({lead.Pos.X:0},{lead.Pos.Z:0}) {lead.Speed:0.0} m/s"));
             double dx = lead.Pos.X - last.X, dz = lead.Pos.Z - last.Z;
             run += Math.Sqrt(dx * dx + dz * dz);
             last = lead.Pos;
         }
+        if (Track) Console.WriteLine($"  end: result {s.Script!.Result?.ToString() ?? "running"} at {setup.Script.Host.Now:0} s, fail line {setup.Script.Host.End?.FailMessage}; player dead {I76.Sim.Weapons.Combat.IsDead(me)}");
         return run;
     }
 
