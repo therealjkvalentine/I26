@@ -1,14 +1,16 @@
 I26 @BUILD@
 ===========================
 
-I26 is a fan-made reimplementation of Interstate '76 (Activision, 1997) and
-its Nitro Pack, built on the Godot engine. It plays the original game from
-your own copy of the files, with a modern renderer and, if you like, the 1997
-look.
+I26 is an engine for Interstate '76 and its Nitro Pack, built on the Godot
+engine. It plays the original game from your own copy of the files, with a
+modern renderer and, if you like, the 1997 look.
 
-It ships NO game data. You need a legally owned Interstate '76 or Interstate
-'76 Nitro Pack (the GOG release works). I26 is not affiliated with, endorsed
-by or connected to Activision or Microsoft; Interstate '76 is their trademark.
+I26 is an unofficial, fan-made engine for Interstate '76. It is not
+affiliated with, endorsed by or sponsored by Activision or Microsoft.
+Interstate '76 and related names are trademarks of their respective owners.
+I26 contains none of the game's data: to play, you need your own purchased
+copy of the game (sold by GOG: https://www.gog.com/en/game/interstate76; the
+GOG release works). It is made with affection for the original team's work.
 
 Install
 -------

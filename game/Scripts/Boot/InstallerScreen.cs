@@ -38,6 +38,11 @@ public partial class InstallerScreen : CanvasLayer
 
     public const string StoreUrl = "https://www.gog.com/en/game/interstate76";
 
+    /// <summary>The project's notice, as README.md and the release README give it (ProjectNoticeTests keeps them alike).</summary>
+    public const string Notice =
+        "I26 is an unofficial, fan-made engine for Interstate '76. It is not affiliated with, endorsed by or sponsored by Activision or Microsoft. " +
+        "Interstate '76 and related names are trademarks of their respective owners. I26 contains none of the game's data: to play, you need your own purchased copy of the game.";
+
     // the palette: a 70s dashboard, browns with orange, amber and rust stripes
     static readonly Color Ground = new("1c110b"), Panel = new("2e1c12"), Cream = new("f4e4c1"), Amber = new("f0a830"),
         Orange = new("e0701e"), Rust = new("b2401f"), Dim = new("c9b393");
@@ -234,7 +239,7 @@ public partial class InstallerScreen : CanvasLayer
     private void Home()
     {
         Page("We couldn't find Interstate '76",
-            "I26 plays your own copy of the game. Where is it?",
+            "I26 is an unofficial, fan-made engine and contains none of the game's data: it plays your own purchased copy of the game. Where is it?",
             () => GetTree().Quit(),
             ("I have the GOG installer...", ChooseInstaller),
             ("I have the game in a folder...", ChooseGameFolder),
@@ -264,7 +269,8 @@ public partial class InstallerScreen : CanvasLayer
         Page("Where do I get it?",
             "Interstate '76 is sold by GOG.com, together with its Nitro Pack.\n\n" +
             "With GOG Galaxy: install the game there, then start I26 again. It finds it.\n" +
-            "Without Galaxy: on your GOG library page, download the offline backup installer (setup_interstate76_...exe) into Downloads, then start I26 again.",
+            "Without Galaxy: on your GOG library page, download the offline backup installer (setup_interstate76_...exe) into Downloads, then start I26 again.\n\n" +
+            Notice,
             Home,
             ("Open the GOG store page", () => OS.ShellOpen(StoreUrl)),
             ("Back", Home));
