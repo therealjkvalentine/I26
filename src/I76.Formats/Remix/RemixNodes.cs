@@ -41,6 +41,8 @@ public sealed class RemixNodes
     public List<RouteNode> Traffic { get; set; } = [];
     /// <summary>Where a raid's trucks drive when they pull out of a yard (docs/remix-missions.md "Template raid"): written by i76 remix pullouts, held to the install by a test.</summary>
     public List<PulloutNode> Pullouts { get; set; } = [];
+    /// <summary>The stock gun emplacements on the enemy's side a generated job keeps on this map, [x, z] each (i76 remix guns; held to the install by a test).</summary>
+    public List<double[]> Guns { get; set; } = [];
     public List<ClusterNode> Clusters { get; set; } = [];
     /// <summary>Named characters of the game's own cast whose crews (gang) or patrols (police) a job on this map can set on the player.</summary>
     public List<CastNode> Cast { get; set; } = [];
@@ -86,6 +88,8 @@ public sealed class StartNode
     public double Heading { get; set; }
     /// <summary>Where it is, in the port's words ("on 380 at the east end"), for the notepad.</summary>
     public string Called { get; set; } = "";
+    /// <summary>Where a start here puts the crew so that it stays put, and its heading: [x, z, heading] (i76 remix rest; null: the place itself).</summary>
+    public double[]? Rest { get; set; }
 }
 
 public sealed class PointNode
@@ -111,6 +115,8 @@ public sealed class PointNode
     public List<OpenSpec> Open { get; set; } = [];
     /// <summary>Placements taken away before the start (a compound's wall section, its gate).</summary>
     public List<BindSpec> Remove { get; set; } = [];
+    /// <summary>Where a start here puts the crew so that it stays put, and its heading: [x, z, heading] (i76 remix rest; null: the place itself).</summary>
+    public double[]? Rest { get; set; }
     /// <summary>A friendly car parked there for a hideout (Skeeter's van in the barn): its .vcf stem, its point and heading.</summary>
     public CarSpec? Friend { get; set; }
     /// <summary>Whether a car can be put here as a start or a parked friend: inside or under a structure.</summary>
@@ -158,6 +164,8 @@ public sealed class RouteNode
     public bool Escort { get; set; }
     /// <summary>Where the route ends, in the port's words ("the dirt road east of town"), for an escort's objective.</summary>
     public string Called { get; set; } = "";
+    /// <summary>An escort route's: where the crew waits behind the escorted car so that it stays put, [x, z, heading] (i76 remix rest).</summary>
+    public double[]? Rest { get; set; }
 }
 
 public sealed class ClusterNode

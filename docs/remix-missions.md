@@ -197,8 +197,10 @@ actor; nothing with a script role of its own (a new gate, a moving object) is pl
 ### The map, the notepad and the radio line
 
 The marks file carries `NOTE` lines (the description's `text.notes`: where the places are, in words, and a rolled job's number and
-challenge): they are written under the objectives on the notepad and along the map's foot. A remix opens on the notepad half a
-second into the mission (once no cut-scene holds the view): any key closes it. As each objective opens its line is lettered across
+challenge): they are written under the objectives on the notepad and along the map's foot. A RANDOM JOB remix opens on the notepad
+half a second into the mission (once no cut-scene holds the view): any key closes it. A roguetrip's job does not (the owner: "dont need
+to open the notepad at the start of the mission anymore now that we have it in the selection and loading screens"): the offer screen's
+notepad and the loading card carry the same words, and the notepad key opens it as in any mission (`RemixStart`). As each objective opens its line is lettered across
 the top of the screen for eight seconds over the note sound (`RemixRadioLine`), besides the step's clip. The map picture is kept
 per stem, look and build stamp: RANDOM JOB rebuilds `xjob` for every roll, and a picture kept by the stem alone had shown the first
 job's map for every later roll in the same run (the owner's convoy "marked east, started west").
@@ -604,6 +606,22 @@ notes) on a paper column (`RemixLoadingCard`); PLEASE STAND BY stays in its corn
 table's clusters and places of note nearest the job), the marks to make for double-ringed. The stock game has no objective marker on
 the radar or a compass, so as each objective opens its line at the top of the screen adds how far and which way its place is from
 the player then ("Bring them home, and hurry! (1.2 km northeast)"; the marks file's `STEP` lines).
+The card's column makes its hand smaller (to three quarters) when the job's notes would run off the paper.
+
+### Preloading the selected job
+
+The owner: "maybe the selected trip item can start to preload or no?". Once the choice's selection has rested half a second, the
+offer's job is rolled and built to bytes on a worker thread (`RemixRun.BuildJob`, on a copy of the run); back on the main thread,
+once no earlier world preload is still reading the folder, its files are written as xrun's and the trip screens' `MissionPreload`
+builds its world beside the screen (its own low-priority thread, textures paced, the renderer's calls queued: nothing synchronous off
+the main thread). The preload's key carries a generated mission's build stamp (`STEM.remix`), so another offer's xrun is never taken.
+TAKE THE JOB on that offer skips the build, and the start takes the world (built or still building); another selection drops what is
+held (one job's worth: about 3 GB of the process's memory and 1 GB of video memory with the 8x world pack) and starts over; leaving the
+screen drops it. The files are the cold ones byte for byte and the session's state hash at tick 0 is the same (`RemixMissionTests`).
+Single player in the modern look (a network start never takes a preload; the 1997 look builds behind its card, the original's order);
+`I76_ROGUE_PRELOAD=0` turns it off. Measured on the desktop (GTX 1080 Ti, 1920x1080, the 8x and 4x world packs), TAKE THE JOB to
+driving: run 4242's first offer 14.3 s cold, 8.8 s preloaded; 166299's 17.4 s and 8.3 s; 277165's 17.3 s and 9.9 s; taken two
+seconds after the selection 13.8 s and 12.7 s.
 
 ### The choice map
 
@@ -648,6 +666,26 @@ for the mission detail map and notes/objectives".
   page's foot for the slip (none of 157 rolled offers: the drawing is also tried at 88 % and 76 % of the page, pushed aside, to free a column). Up and Down, Left and Right, 1-3, a click on a ring or the pad's focus on one
   change the offer shown; Enter or TAKE THE JOB takes it. In co-op the guest's page follows the host's highlight and says the host
   chooses. `I76_ROGUE_NOTEPAD=beside` lays every page out the other way (the slip always in its band under a smaller map), for comparing.
+- **Round fourteen: the map's scrap and the notepad apart (the modern look).** The owner: "can we get smaller fonts and some organized
+  readable formatting on the notes page, and please have the mission map drawn centered on the space on the beige paper? also the scrap
+  of beige paper does not have to go under the notepad it can be its own item same width as before just ending under the notepad height
+  wise". The offer's column (334-608 x 46-428; `RoguetripLayout.Column`) holds the notepad at its foot, the column's width (it may stand
+  out to the left over the region's lower part, off its rings, trip maps and the run's road, only as far as it must), and the
+  scrap above it, the same width, ending 6 px above the notepad, each with its shadow; the job's map is drawn as large as fits the
+  scrap's inside (a 10 px margin), its drawing (ink, rings, words) centred there. The notes (`RoguetripLayout.NotesText`) are set
+  smaller in the same hand (the header 0.66 of the small hand, the title 0.8 of the big hand, the rest 0.8, a little more leading) and
+  in sections: the run's line as a small header with "1 of 3" at its right, the title on its own, then JOB (what the job is), ALSO (its
+  other objectives shown from the start), and the director's notes each under its own label (PICKUP, TARGET, GOAL, START, CONVOY,
+  ESCORT, DEFEND, the keeper's name SKEETER or TAURUS for the hideout or the way out, RATING: the job's number and challenge, TRAFFIC),
+  each label in capitals in the red pencil in a column of its own and its words wrapped beside it, a little space between sections.
+  The labels come from the director (`TextSpec.Brief`, made with the notes: each note's label and words; presentation only, not saved
+  with the job: the notes, the mission and the builder's version are unchanged). Held by `RoguetripColumnTests` over 500 rolled jobs:
+  every word kept in order, no line on another or off the notepad, the scrap above the notepad and apart, the map's drawing inside the
+  scrap and centred. Notes long enough to leave the scrap under its least height (130 px) take the remedies in order, the first that
+  fits (`RoguetripLayout.NotesLevel`): the notepad wider to the left over the region, as above; then the sections closer and the lines
+  tighter; then the words a little smaller (0.72 of the small hand, the least); last the RATING section left out, then TRAFFIC too
+  (the game log says which). Over 500 rolled jobs under builder v13 none needs more than the first: one notepad stands out over the
+  region, the rest fit the column (the longest notes, run 290689 offer 1, are 248 px at its width). The 1997 look keeps the page above (its hands are bitmaps, which do not set smaller), as do the two comparison hooks.
 - **The job's map, lettered once for all three views** (the page above, the loading card and the map, M): one routine places its words
   (`RoguetripLayout.JobMarks`; `MissionPicture.LabelPlan` for the card and the map). Marks within a ring's width of each other share
   one ring ("START / HOME"; a long set of words each on its own round it); each word goes beside its ring (right, left, above, below,
@@ -696,6 +734,12 @@ paper shows through; the product matched to the palette), as before. Either way 
 of paper (the rings' insides cleared) so they read over its roads, and the region's own lines, towns and words are left to the picture.
 Until it is ready (being read), and without it or when it cannot be read, the drawn map on the paper sheet shows; the screen draws itself
 again the moment it is ready. Nothing of a map ships: the picture is the player's, in the user folder.
+
+**Pop-ups over the road map.** With the map behind the frame, the frame's paper is see-through where it is the sheet's colour; what a
+pop-up draws stays opaque even in those colours (`ShellScreen.FrameKeepsDrawn`; a run menu showed the map through its paper), and the
+region's drawing and the marker experiment's scrap go under the frame (`Shell.PlaceLayer`), so a pop-up covers them as it covers the map
+instead of their hiding while it is up. The notepad's smaller lines are kept where a pop-up covers part of one (drawn in what is left of
+it, as the scrap is), not dropped whole.
 
 **The job map in marker (an experiment, `I76_ROGUE_MARKER=1`).** The original's trip missions show their map (M) as a sketch in marker
 on a scrap of brown paper held in the hand (zmap6t01..t17): a few roads as strokes, paved ones outlined, dirt ones dashed, a trail
@@ -1143,10 +1187,141 @@ gear (fitted parts only) is unchanged, so the roster is not.
 No wire change. Not seen in the game: the garage after a won first job was not reached in a capture. The stock is tested headless
 (40 runs: 2-4 parts, never every fitted part, 8 or more different stocks).
 
+## Builder v13: what triggers where, and starts that stay put
+
+### How the original triggers things
+
+The owner asked: "since the radar is 600m that (or a tiny bit more) should be the range at which things trigger no? how does the
+original game do it?"
+
+**How this was measured.** Every proximity test in the stock mission scripts was collected: `isWithin` (a car to a car),
+`isWithinNav`/`isWithinSqNav` (a car to a path's point), `isWithinEnemy`. The 15 library routines (leave-map and the like) are
+left out. Each test's radius was resolved through its thread's arguments, and the tests that involve the player are classed by what
+the step then does. The tool is the lane's `triggers.py` over `i76 fsm-decompile` (kept outside the repo).
+
+**The radar.**
+- It shows a car within 600 m (or 100 m, R toggles it) whose engine is running (`Combat.IsContact`, `IsLive`).
+- A parked car standing with its engine off is not a contact, so in the original a waiting enemy appears on the radar at the moment
+  its script starts it.
+- The AI has no notice range of its own: a car sits, drives or attacks as its script orders. Once attacking, it fights within
+  180 m and searches beyond that (`TooFar`).
+
+| Mission | enemies start or attack (car to the player) | zones (to a path's point) | a line only | other |
+|---|---|---|---|---|
+| T01 | - | 70 | 90 | 70-150 |
+| T02 | 150 | 12-200 | 100 | 50-350 |
+| T03 | 30, 50, 150, 450 | 20-350 | 25 | - |
+| T05 | 100, 175, 200, 275, 300 | 5-125 | 100 | 15-150 |
+| T06 | - | 5-150 | - | 20 |
+| T07 | 50 | 40, 50 | 40, 140 | 600 (the gate closes) |
+| T08 | 200 | - | 80, 500 | 150-500 |
+| T09 | - | 230 | - | 100-450 |
+| T10 | 50, 200, 350 | 30-90 | 500 | 20, 350, 600 (the police's sirens on) |
+| T11 | 350, 400, 450 | 30-150 | 200 | 70, 300 |
+| T12 | 50 | 10-50 | 50, 300 | - |
+| T13 | 50, 200, 300 | 20-100 | - | 75-150 |
+| T14 | 500 | - | - | 450 |
+| T15 | - | 42-150 | 50 | 370 |
+| T16 | 200, 300, 350 | 20-150 | 100, 150 | 125-250 |
+| T17 | - | 20 (and the chicken run's 1000-1500 m leash square) | - | - |
+| S01-S07 | 15-300 | 9-400 | 100-550 | 10-400 |
+
+Across all of them:
+
+| Class | Tests | Median | Most | Within 300 m |
+|---|---|---|---|---|
+| enemies starting or attacking | 70 | 175 m | 500 m | 87 % |
+| zones | 162 | 46 m | 400 m (T17's leash aside) | 96 % |
+| lines | 48 | 200 m | 550 m | 90 % |
+
+**The answer.** The original triggers inside the radar's range, mostly well inside it. Enemies wake and come at 100-300 m, and
+places are small zones (tens of metres). Only two things are set off at the radar's 600 m, and both are things the player is meant
+to notice coming: T10's police switch their sirens on, and T07's gate closes ahead. A trigger's range is not tied to the radar.
+But because a waiting car's engine is off, whatever an enemy does when it starts, it does as it appears on the radar.
+
+### Triggers in the generated jobs (v13)
+
+Following the owner's intent, and the original's own long-range triggers (sirens, the gate):
+- A thing the player is meant to **see begin** starts at `RemixDirector.SeenRange`, 625 m: the radar's 600 m and a little more. It
+  is already under way when it becomes a contact. This applies to:
+  - an intercept's convoy rolling: 600 → 625 m;
+  - a raid's trucks pulling out: 450 → 625 m.
+- A civilian is put on the road, or back at its route's start, only when nobody is within `RemixTraffic.Unseen`, 650 m (was 400). A
+  civilian never appears on the radar out of nowhere.
+- **Kept, because the original argues for them:**
+  - the ambushers and guards (sleepers) still wake at 220-300 m: the original's ambushers wake at 100-300 m, because an ambush is
+    meant to surprise;
+  - a convoy's alert (its escorts turning on the player) stays at 250 m, and an ambush's at 120 m: the original's attack ranges;
+  - an escort's 220 m wait and 110 m go-on are about the player keeping up, not a sighting;
+  - the ambush (a trap) keeps its timing: on the radar about 15 s after the narration.
+
+### Starts that stay put
+
+**The problem.** A car nobody touches rolls on the maps' grades, as in the original's physics. 0.6 degrees is enough: about 18 m in
+20 s. Over 500 rolled jobs left alone for 20 s:
+- a single player's car moved more than 2 m in 265 jobs (225 of them not a tail's police pushing it);
+- a crew of eight had a seat move more than 2 m in 385 jobs.
+
+`i76 remix survey --still [--crew N]` measures it.
+
+**The fix.**
+- Every place a job can start at (a table's start, a node a start may use, an escort route's waiting point) has a `rest`
+  (`RemixRest`, written by `i76 remix rest`). The rest is the nearest pose at which a crew of eight built as the co-op server
+  builds it, left alone 20 s, moves no seat more than 2 m.
+- The search tries the place with its own heading, then turned round, then across the slope (a car facing across a grade does not
+  roll). Then it tries the road's points and the ground round it, nearest first, out to 90 m (250 m where none closer holds), kept
+  350 m from the exits and 100 m from the edge, and only where the ground under the crew is nearly level.
+- The director starts the player at the rest and at its heading.
+- `RemixJobs13Tests` holds every rest to the install. Trap timing after the move: 75 of 82 ambushes come on the radar 5-20 s after
+the narration (median 15.0 s). The run-up allowance went from 3 s to 5 s.
+
+**After:**
+- A single player's car moves more than 2 m in 9 jobs of 500. Eight of them are tails: the hot pursuit's police come in and push
+  the car. The ninth is a T03 intercept with civilians passing.
+- A crew of eight has a seat moving in 59 jobs, against 385. In a job, the formation keeps its seats off the script's paths and the
+  other cars' ways, so a teammate's slot can fall on a grade the rest's own test did not have.
+- 29 of the 230 places have no still pose within 250 m: T07's start on 380, T13's middle, the steep oil fields' roads, among
+  others. They are no starts. Seven escort routes whose waiting point rolls everywhere (T01's loop, T06's south road, T08's road
+  into Plains, T12's road to the school, T13's two, T17's) no longer offer an escort.
+
+**The maps' own guns.** Three maps keep stock gun emplacements in a generated job, on the enemy's side: T11's 20 round the
+riverbed and the bridge, T12's 3 at the helipad, and T15's 16 on the mesa. No rule counted them: under v12, 39 of 500 starts were
+77-480 m from one. The node tables now list them (`guns:`, `i76 remix guns`, held to the install), and a start keeps its 550 m
+from them as from any hostile. Now none is within 450 m, and 3 (T11 raids) are within 480 m, kept where no other place fits.
+
+**Intercepts.** An intercept's straight way back from where the convoy is caught is held to 1.7 km, because a rest further off had
+put one back leg over its pacing budget (`RemixDirector.BackLeg`).
+
+### Left from v12, fixed
+
+**T11's bridge.** The truss of the Pecos bridge (bebridg1, a box 10 m wide over the deck) turned a civilian on 380 off the deck's
+edge: one in three stalled there (seeds 20, 22). Two changes:
+- the retraced 380 legs now follow the deck's curve down at its west end;
+- T11's civilians drive 380 east of the bridge only (`RemixTraffic.NoCivilians`).
+
+After: no T11 civilian stalls on the bridge.
+
+**T12's ambushes.** The two that "stalled in Roswell" were not stalls. The idle player was shot dead about 15 s in by T12's three
+helipad turrets, 228 m from the start, and a dead player sees no radar contact. Fixed by the guns rule. The trap timing now has no
+ambush without a contact in 180 s (it had 2).
+
+**Yards.** T11's riverbed yard had no road out, and T09's east track yard's trucks stalled 60 m on in the pumps' ground. Neither is
+a yard any more: every yard left has a way out (test). Raids whose trucks drive 300 m or more once triggered: 48 of 50. The two
+left are T03 raids whose trucks stall at 78 and 109 m.
+
+**Found, not fixed (v13).**
+- T11's escort route runs through the riverbed's turret field. A player who only follows the van, as the test walk does (it shoots
+  cars, not turrets), is shot there.
+- One T09 escort (seed 11) loses the walk: the van and the walker are wrecked together 70 s in. The cause was not investigated.
+- Two T03 raids' trucks stall 78-109 m out of their yard.
+- A crew of eight still has a seat roll in 59 of 500 jobs, where the formation's slots avoid the job's own paths and cars and land
+  on a grade.
+- Seed 11's escort forced onto T01 loses its lone walker: he leaves the map 86 s in. A crew of two wins it. Not investigated.
+
 ## Briefings
 
 The owner: "let's please splice audio mission briefing to play over the radio from taurus and skeeter. if you need audio of them
-saying specific things they haven't said yet, lmk i can create some more for you". Builder v15 (13 and 14 are other lanes').
+saying specific things they haven't said yet, lmk i can create some more for you". Builder v14.
 
 **What a briefing says.** Each generated job opens with a spoken briefing over the radio, in the order the notes give it: an opener,
 the job ("Don't let that truck get away.", "You got creepers on your tail.", "Stay with the van."), where its place is ("It's north

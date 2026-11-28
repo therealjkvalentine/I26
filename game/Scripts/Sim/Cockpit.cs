@@ -88,8 +88,7 @@ public partial class Cockpit : Node
         foreach (var step in LoadArtSteps(prefetched: true)) yield return step;
         _rng = new System.Random();
         var shellSettings = I76.Game.Shell.ShellSettings.Load();
-        HeadTracker.Apply(shellSettings);
-        OpenTrackLauncher.AutoStart(shellSettings);   // Opentrack Auto: opentrack started when none runs (docs/playing.md)
+        HeadTracker.Apply(shellSettings);   // (Opentrack Auto starts opentrack at the game's start, not here: OpenTrackLauncher.AtStartup)
         _roundSetting = shellSettings.MirrorRound;
         _glassRoundSetting = shellSettings.SideMirrorRound;
         _headTurned = shellSettings.SideMirrorHeadTurned;

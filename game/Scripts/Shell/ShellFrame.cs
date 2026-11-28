@@ -41,6 +41,7 @@ public sealed class ShellFrame
             Array.Copy(p.Pixels, y * p.Width, _clean, y * W, Math.Min(W, p.Width));
         Array.Copy(_clean, _work, _clean.Length);
         Array.Copy(_clean, _loaded, _clean.Length);
+        Array.Clear(_touched);
         UnplaceAll();
         Palette = p.Palette;
         Record = record;
@@ -68,6 +69,7 @@ public sealed class ShellFrame
             Array.Copy(_clean, at, _work, at, w);
             // the background back: nothing drawn over a picture there any more (a pop-up closed shows the scrap under it again)
             Array.Clear(_written, at, w);
+            Array.Clear(_touched, at, w);
         }
         _dirty = true;
     }
@@ -183,7 +185,7 @@ public sealed class ShellFrame
     public ReadOnlySpan<byte> Background => _clean;
 
     /// <summary>The whole work buffer back to the background.</summary>
-    public void RestoreAll() { Array.Copy(_clean, _work, _clean.Length); UnplaceAll(); ForgetText(); _dirty = true; }
+    public void RestoreAll() { Array.Copy(_clean, _work, _clean.Length); Array.Clear(_touched); UnplaceAll(); ForgetText(); _dirty = true; }
 
     /// <summary>The sprite with its own header offset added (the garage's parts sit by it).</summary>
     public void BlitAt(Sprite? s, int x, int y) { if (s is not null) Blit(s, x + s.X0, y + s.Y0); }
@@ -410,7 +412,7 @@ public sealed class ShellFrame
     public void Fill(int x, int y, int w, int h, byte index)
     {
         Clip(ref x, ref y, ref w, ref h);
-        for (int r = 0; r < h; r++) { int at = (y + r) * W + x; Take(at, w); Unhide(at, w); Array.Fill(_work, index, at, w); Array.Fill(_written, _seq, at, w); }
+        for (int r = 0; r < h; r++) { int at = (y + r) * W + x; Take(at, w); Unhide(at, w); Array.Fill(_work, index, at, w); Array.Fill(_written, _seq, at, w); Array.Fill(_touched, true, at, w); }
         _dirty = true;
     }
 
@@ -533,7 +535,8 @@ public sealed class ShellFrame
     }
 
     /// <summary>A string set in the shell's handwriting and fitted to an ink box (the action names painted into record 16, when the upscale has none).</summary>
-    public void Caption(Rect2I box, string text, byte ink) => Claim(new HdGlyph { Caption = text, Box = box, Ink = ink });
+    /// <summary>A string in the hand fitted to a box; <paramref name="keep"/>: drawn in what is left of it where something is drawn over part of it (a pop-up over a line), not dropped whole.</summary>
+    public void Caption(Rect2I box, string text, byte ink, bool keep = false) => Claim(new HdGlyph { Caption = text, Box = box, Ink = ink, Keep = keep });
 
     /// <summary>A picture the text layer draws into a box at the window's resolution (the modern look), kept as a glyph is.</summary>
     public void Picture(Rect2I box, Texture2D picture, bool keep = false) => Claim(new HdGlyph { Picture = picture, Box = box, Keep = keep });
@@ -609,6 +612,7 @@ public sealed class ShellFrame
     private void Put(int i, byte v)
     {
         _written[i] = _seq;
+        _touched[i] = true;
         if (_owner[i] != 0) Take(i, 1);
         if (_hideOwner[i] != 0) Unhide(i, 1);
         _work[i] = v;
@@ -660,6 +664,20 @@ public sealed class ShellFrame
     }
 
     private bool[]? _keep;
+    // the pixels drawn since the background was put back there (a pop-up's art: its paper may be the background's colour exactly)
+    private readonly bool[] _touched = new bool[W * H];
+    private bool _keepDrawn;
+
+    /// <summary>
+    /// With <see cref="Transparent"/>: a pixel drawn since the background was put back there stays opaque even where it is the background's
+    /// colour (ROGUETRIP's choice over its road map: a pop-up's paper is the sheet's colours, and was shown full of holes). Off: as before,
+    /// the background's colour is see-through wherever it is (the garage's).
+    /// </summary>
+    public bool KeepDrawn
+    {
+        get => _keepDrawn;
+        set { if (_keepDrawn != value) { _keepDrawn = value; _dirty = true; } }
+    }
 
     /// <summary>Pixels presented opaque even where they are the background (where a borrowed upscale differs from it), or null.</summary>
     public bool[]? Keep
@@ -686,13 +704,13 @@ public sealed class ShellFrame
         else
         {
             var pal = Palette;
-            bool see = _transparent;
+            bool see = _transparent, drawn = _keepDrawn;
             var keep = _keep;
             for (int i = 0, o = 0; i < _work.Length; i++, o += 4)
             {
                 int c = _work[i] * 3;
                 rgba[o] = pal[c]; rgba[o + 1] = pal[c + 1]; rgba[o + 2] = pal[c + 2];
-                rgba[o + 3] = _hideOwner[i] != 0 || see && _work[i] == _clean[i] && keep?[i] != true && !_uncovered[i] ? (byte)0 : (byte)255;
+                rgba[o + 3] = _hideOwner[i] != 0 || see && _work[i] == _clean[i] && keep?[i] != true && !_uncovered[i] && !(drawn && _touched[i]) ? (byte)0 : (byte)255;
             }
             _dirty = false;
         }

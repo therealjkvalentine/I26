@@ -972,7 +972,7 @@ public partial class CarNode : Node3D
     // The player's car casts shadows from it; of the others, only the nearest few carry a real light. Its energy is
     // LampStrength's, turned down by day; its range and fall-off are [port] headlamp_throw's (HeadlampThrow), every car's alike.
     private const float HeadAngle = 42f, HeadPitch = -2.5f;
-    private float _lampDaylight = -1, _lampGain = -1;
+    private float _lampDaylight = -1, _lampGround = -1, _lampGain = -1;
     private bool _brightApplied;
     private int _throwApplied = -1;
     /// <summary>How many other cars' headlamps cast real light at once (the nearest to the camera); I76_HEADLIGHTS overrides it. The player's always do.</summary>
@@ -1336,11 +1336,12 @@ public partial class CarNode : Node3D
         for (int i = 0; i < _lamps.Length; i++) _lamps[i].Visible = lampLights && HeadHeld(i);
         // (the lamps' light set on the screen: LampStrength.Gain follows the calibration's exposure and the daylight; the 1997 look's 1)
         float gain = Modern ? LampStrength.Gain : 1f;
-        // Graphic Detail's Thrown Light (ThrownLight): Original throws nothing by day and nothing red behind; Bright as before. The 1997 look's own
+        // [port] thrown_light (ThrownLight.Lamp): the default's lamps throw a share by the scene's darkness, none in daylight; Bright as before. The 1997 look's own
         bool bright = !Modern || ThrownLight.BrightNow;
-        bool dayChanged = Daylight.Current != _lampDaylight || gain != _lampGain || bright != _brightApplied;
+        bool dayChanged = Daylight.Current != _lampDaylight || Daylight.Ground != _lampGround || gain != _lampGain || bright != _brightApplied;
         _brightApplied = bright;
         _lampDaylight = Daylight.Current;
+        _lampGround = Daylight.Ground;
         _lampGain = gain;
         int throwNow = HeadlampThrow.Current;
         if (dayChanged || _headRamp != _headApplied || throwNow != _throwApplied)
@@ -1351,16 +1352,16 @@ public partial class CarNode : Node3D
             _throwApplied = throwNow;
             // the filament's level on the energy, its colour cooling toward orange over the last of a fall (LampRamp.Warmth)
             _headApplied = _headRamp;
-            float headE = LampStrength.HeadEnergy * HeadlampThrow.EnergyScale(throwNow) * ThrownLight.Lamp(_lampDaylight, LampStrength.HeadDayFloor, bright) * _headRamp * gain;
+            float headE = LampStrength.HeadEnergy * HeadlampThrow.EnergyScale(throwNow) * ThrownLight.Lamp(_lampDaylight, LampStrength.HeadDayFloor, bright, _lampGround) * _headRamp * gain;
             var (wr, wg, wb) = LampRamp.Warmth(_headRamp);
             var warm = new Color(HeadColour.R * wr, HeadColour.G * wg, HeadColour.B * wb);
             foreach (var l in _lamps) { l.LightEnergy = headE; l.LightColor = warm; }
             if (Modern)
                 foreach (var g in _glare) { g.SetInstanceShaderParameter(SnLevel, _headRamp * halo); g.SetInstanceShaderParameter(SnWarmth, new Vector3(wr, wg, wb)); }
         }
-        // the rear lamps' light on the ground: the tail filament's with the lights on, the brake's brighter one over it, a night's
-        // only (RearLampLight); like the headlamps', the player's always and only the nearest few other cars'
-        float rearE = rearOk && ThrownLight.Rear(bright) ? RearLampLight.Energy(_tailLamp, _brakeLamp, Daylight.Current) * gain : 0f;
+        // the rear lamps' light on the ground: the tail filament's with the lights on, the brake's brighter one over it (RearLampLight),
+        // by the same rule as the headlamps' (ThrownLight.Lamp); like the headlamps', the player's always and only the nearest few other cars'
+        float rearE = rearOk ? RearLampLight.Energy(_tailLamp, _brakeLamp, 0f) * ThrownLight.Lamp(_lampDaylight, RearLampLight.DayFloor, bright, _lampGround) * gain : 0f;
         if (rearE != _rearGroundApplied)
         {
             _rearGroundApplied = rearE;

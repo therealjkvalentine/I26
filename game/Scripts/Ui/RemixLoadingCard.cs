@@ -45,15 +45,11 @@ public partial class RemixLoadingCard : Control
             });
         }
         // the notepad's text: the objectives shown at the start, then the notes
+        ObjectiveText? text = null;
         if (GameInstall.InUserMissionDir(Mission + ".npt") is { } npt)
-            try
-            {
-                var text = ObjectiveText.Parse(File.ReadAllText(npt));
-                foreach (var (line, hidden) in text.Objectives) if (!hidden) _lines.Add(RemixBuilder.Plain(line) is var p && p.Length > 0 ? char.ToUpperInvariant(p[0]) + p[1..] : p);
-            }
+            try { text = ObjectiveText.Parse(File.ReadAllText(npt)); }
             catch (IOException) { }
-        _lines.Add("");
-        _lines.AddRange(RemixMarks.For(Mission)?.Notes ?? []);
+        _lines.AddRange(RemixStart.CardLines(text, RemixMarks.For(Mission)?.Notes ?? []));
         Resized += QueueRedraw;
     }
 
@@ -67,22 +63,34 @@ public partial class RemixLoadingCard : Control
         DrawRect(new Rect2(x0, o.Y + 56 * s, x1 - x0, 392 * s), paper);
         if (_lee is null) return;
         var ink = RemixMapPicture.Ink;
-        int head = Mathf.Max(1, Mathf.RoundToInt(16 * s)), size = Mathf.Max(1, Mathf.RoundToInt(12 * s));
-        float y = o.Y + 80 * s, w = x1 - x0 - 16 * s;
-        DrawString(_lee, new Vector2(x0 + 8 * s, y), "THE JOB", HorizontalAlignment.Left, -1, head, ink);
-        y += 22 * s;
+        int head = Mathf.Max(1, Mathf.RoundToInt(16 * s));
+        float w = x1 - x0 - 16 * s, top = o.Y + 102 * s, foot = o.Y + 440 * s;
+        DrawString(_lee, new Vector2(x0 + 8 * s, o.Y + 80 * s), "THE JOB", HorizontalAlignment.Left, -1, head, ink);
+        // the hand at 12 (of the 640 frame), smaller (to 9) when the notes would run off the paper: every note is the job's
+        float k = 1;
+        for (float t = 12; t >= 9; t -= 0.5f) { k = t / 12; if (Column(top, w, s, k, false) <= foot) break; }
+        Column(top, w, s, k, true, foot);
+    }
+
+    /// <summary>The column's lines laid from <paramref name="y"/> at <paramref name="k"/> of the full size (drawn or only measured); returns where it ends.</summary>
+    private float Column(float y, float w, float s, float k, bool draw, float stop = float.MaxValue)
+    {
+        var ink = RemixMapPicture.Ink;
+        int size = Mathf.Max(1, Mathf.RoundToInt(12 * s * k));
+        float x = Size.X * 0.68f + 14 * s;
         foreach (var line in _lines)
         {
             // (a line is drawn on its baseline: the rule goes under the last line, the next line a full line below it)
-            if (line.Length == 0) { DrawLine(new Vector2(x0 + 8 * s, y - 6 * s), new Vector2(x0 + 70 * s, y - 6 * s), ink, Mathf.Max(1f, s)); y += 10 * s; continue; }
+            if (line.Length == 0) { if (draw) DrawLine(new Vector2(x, y - 6 * s * k), new Vector2(x + 62 * s, y - 6 * s * k), ink, Mathf.Max(1f, s)); y += 10 * s * k; continue; }
             foreach (var part in Wrap(line, w, size))
             {
-                if (y > o.Y + 440 * s) return;
-                DrawString(_lee, new Vector2(x0 + 8 * s, y), part, HorizontalAlignment.Left, -1, size, ink);
-                y += 14 * s;
+                if (draw && y > stop) return y;   // (past the paper even at the smallest hand: the rest left out, as before)
+                if (draw) DrawString(_lee!, new Vector2(x, y), part, HorizontalAlignment.Left, -1, size, ink);
+                y += 14 * s * k;
             }
-            y += 4 * s;
+            y += 4 * s * k;
         }
+        return y;
     }
 
     private List<string> Wrap(string text, float width, int size)

@@ -10,23 +10,23 @@ cast:
   - {name: Road Knight, side: gang}
 stock_action: [[1045, 49295], [1195, 48430], [1510, 47085], [535, 50130], [795, 49690], [1360, 47790], [1595, 46725], [1095, 46815], [625, 47050], [590, 47360], [625, 47905], [665, 48380], [1640, 48560], [2035, 48545], [2190, 48095], [2085, 47745], [660, 50500], [145, 51050], [465, 50730], [1045, 48915], [1255, 48105], [1595, 46195], [1605, 44940], [1370, 47430], [1985, 47080]]
 starts:
-  - {name: highway_mid, at: [1365, 47621], heading: 345, called: on 114 north of the Sincere station}
-  - {name: west_loop, at: [611, 47633], heading: 0, called: on the west side of the loop road}
-  - {name: east_loop, at: [2169, 47907], heading: 190, called: on the east side of the loop road}
-  - {name: south, at: [1595, 46325], heading: 0, called: on the road south of the Bar-D}
+  - {name: highway_mid, at: [1365, 47621], heading: 345, called: on 114 north of the Sincere station, rest: [1365, 47621, 345]}
+  - {name: west_loop, at: [611, 47633], heading: 0, called: on the west side of the loop road, rest: [611, 47673, 180]}
+  - {name: east_loop, at: [2169, 47907], heading: 190, called: on the east side of the loop road, rest: [2169, 47907, 190]}
+  - {name: south, at: [1595, 46325], heading: 0, called: on the road south of the Bar-D, rest: [1595, 46335, 0]}
 nodes:
-  - {name: bard, kinds: [home, hideout], at: [1595, 46598], called: the Bar-D roadhouse}
-  - {name: farm, kinds: [pickup, home], at: [1046, 48898], called: the barn and house beside 114}
-  - {name: loop_ne, kinds: [pickup, hideout], at: [2099, 48490], called: the northeast corner of the loop road}
-  - {name: loop_se, kinds: [pickup, yard], at: [2015, 46912], called: the southeast bend of the loop road}
-  - {name: loop_sw, kinds: [pickup, hideout, yard], at: [722, 46955], called: the southwest corner of the loop road}
-  - {name: loop_nw, kinds: [pickup, home], at: [746, 48495], called: the northwest corner of the loop road}
-  - {name: west_hills, kinds: [hideout], at: [430, 47600], called: the hills west of the loop road}
-  - {name: east_hills, kinds: [hideout], at: [2250, 46900], called: the hills east of the loop road's south bend}
-  - {name: gas, kinds: [pickup, yard], at: [1365, 47580], called: the Sincere Gas station on 114}
+  - {name: bard, kinds: [home, hideout], at: [1595, 46598], called: the Bar-D roadhouse, rest: [1595, 46605, 180]}
+  - {name: farm, kinds: [pickup, home], at: [1046, 48898], called: the barn and house beside 114, rest: [1046, 48898, 0]}
+  - {name: loop_ne, kinds: [pickup, hideout], at: [2099, 48490], called: the northeast corner of the loop road, rest: [2069, 48519, 90]}
+  - {name: loop_se, kinds: [pickup, yard], at: [2015, 46912], called: the southeast bend of the loop road, rest: [2015, 46912, 180]}
+  - {name: loop_sw, kinds: [pickup, hideout, yard], at: [722, 46955], called: the southwest corner of the loop road, rest: [712, 46972, 0]}
+  - {name: loop_nw, kinds: [pickup, home], at: [746, 48495], called: the northwest corner of the loop road, rest: [860, 48559, 90]}
+  - {name: west_hills, kinds: [hideout], at: [430, 47600], called: the hills west of the loop road, rest: [430, 47600, 342]}
+  - {name: east_hills, kinds: [hideout], at: [2250, 46900], called: the hills east of the loop road's south bend, rest: [2189, 46865, 0]}
+  - {name: gas, kinds: [pickup, yard], at: [1365, 47580], called: the Sincere Gas station on 114, rest: [1365, 47580, 0]}
   # places of note: under the Sincere station's canopy, under the overpass by the Bar-D
-  - {name: canopy, kinds: [start, pickup, home], at: [1338, 47604], heading: 90, sort: canopy, inside: {object: bfsince1, nth: 0}, out: [1362, 47604], called: 'under the Sincere station canopy on 114'}
-  - {name: underpass, kinds: [hideout, pickup], at: [1590, 46800], sort: underpass, called: 'under the overpass by the Bar-D'}
+  - {name: canopy, kinds: [start, pickup, home], at: [1338, 47604], heading: 90, sort: canopy, inside: {object: bfsince1, nth: 0}, out: [1362, 47604], called: 'under the Sincere station canopy on 114', rest: [1338, 47604, 90]}
+  - {name: underpass, kinds: [hideout, pickup], at: [1590, 46800], sort: underpass, called: 'under the overpass by the Bar-D', rest: [1590, 46800, 180]}
 entries:
   - {name: south, at: [[1595, 45791], [1595, 45912]]}
   - {name: loop_east, at: [[1936, 47471], [1931, 47344]]}
@@ -36,8 +36,8 @@ entries:
   - {name: north, at: [[724, 50390], [697, 50272]]}
 routes:
   - {name: loop_round, heading: 90, exit: [1595, 46096], points: [[746, 48495], [1017, 48560], [1300, 48560], [1586, 48560], [1873, 48560], [2143, 48447], [2190, 48160], [2140, 47826], [1971, 47585], [1935, 47304], [2007, 46996], [1821, 46800], [1595, 46703], [1595, 46409], [1595, 46096]]}
-  - {name: highway_down, escort: true, called: the Bar-D roadhouse, heading: 160, points: [[1046, 48898], [1095, 48650], [1202, 48374], [1254, 48110], [1345, 47874], [1365, 47621], [1395, 47346], [1495, 47106], [1595, 46829], [1595, 46598]]}   # not round the corner east at the Bar-D: a bus jammed there
-  - {name: loop_north, escort: true, called: the northeast corner of the loop road, heading: 0, points: [[611, 47633], [625, 47925], [628, 48228], [746, 48495], [1006, 48560], [1300, 48560], [1586, 48560], [1873, 48560], [2099, 48490]]}
+  - {name: highway_down, escort: true, called: the Bar-D roadhouse, heading: 160, points: [[1046, 48898], [1095, 48650], [1202, 48374], [1254, 48110], [1345, 47874], [1365, 47621], [1395, 47346], [1495, 47106], [1595, 46829], [1595, 46598]], rest: [1039, 48932, 169]}   # not round the corner east at the Bar-D: a bus jammed there
+  - {name: loop_north, escort: true, called: the northeast corner of the loop road, heading: 0, points: [[611, 47633], [625, 47925], [628, 48228], [746, 48495], [1006, 48560], [1300, 48560], [1586, 48560], [1873, 48560], [2099, 48490]], rest: [615, 47698, 3]}
 # civilian traffic's own roads: the map's paved roads inside the boundaries' margins (i76 remix traffic --roads; RemixTrafficTests)
 traffic:
   - {name: road1, points: [[1595, 45897], [1595, 46053], [1595, 46210], [1595, 46360], [1595, 46510], [1595, 46660], [1595, 46818], [1582, 46930], [1514, 47068], [1449, 47203], [1392, 47353], [1365, 47510], [1365, 47667], [1356, 47825], [1313, 47971], [1253, 48112], [1211, 48259], [1199, 48412], [1143, 48553], [1078, 48691], [1048, 48841], [1045, 49002], [1045, 49154], [1045, 49310], [1023, 49402], [985, 49454], [937, 49483], [785, 49516], [735, 49531], [705, 49560], [710, 49601], [803, 49698], [814, 49737], [794, 49817], [725, 49909], [634, 49963], [503, 50018], [479, 50050], [493, 50087], [605, 50190], [712, 50284], [733, 50319], [738, 50359], [668, 50493], [589, 50588]]}   # 5367 m

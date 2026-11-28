@@ -143,6 +143,16 @@ public sealed class RemixRun
             Gear = offer.Gear.Length > 0 ? offer.Gear : null, Job = Legs.Count + 1,
         }) is var s ? Retitle(s) : null!;
 
+    /// <summary>
+    /// An offer's job built to bytes (its mission, text, marks, stamp) with its description's YAML: what TAKE THE JOB writes, and what
+    /// the offer screen's preload builds off the main thread (on a copy of the run). A pure function of the run and the offer.
+    /// </summary>
+    public (RemixOutput Built, string Yaml) BuildJob(RunOffer offer, GameInstall install)
+    {
+        var spec = Spec(offer);
+        return (RemixBuilder.Build(install, spec), RemixDirector.ToYaml(spec));
+    }
+
     private RemixSpec Retitle(RemixSpec s)
     {
         s.Title = $"ROGUETRIP {Math.Min(Jobs, Legs.Count + 1)}/{Jobs}";

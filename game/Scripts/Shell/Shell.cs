@@ -731,6 +731,15 @@ public partial class Shell : CanvasLayer
     }
 
     /// <summary>A layer over the frame but under the text drawn at the window's resolution (the modern look's labels stay on top of it).</summary>
+    /// <summary>A screen's layer moved under the frame or back over it (a layer drawn where the frame is see-through goes under it, so pop-ups cover it).</summary>
+    public void PlaceLayer(Control c, bool underFrame)
+    {
+        if (c.GetParent() != this) return;
+        int view = _view.GetIndex(), at = c.GetIndex();
+        if (underFrame && at > view) MoveChild(c, view);
+        else if (!underFrame && at < view) MoveChild(c, _view.GetIndex() + 1);
+    }
+
     public void AddLayerOverFrame(Control c)
     {
         AddChild(c);
@@ -906,9 +915,10 @@ public partial class Shell : CanvasLayer
         return new Vector2I((int)q.X, (int)q.Y);
     }
 
-    // capture hook: I76_SHELL_INPUT="move:x,y@frame;click:x,y@frame;key:escape@frame" in shell coordinates
+    // capture hook: I76_SHELL_INPUT="move:x,y@frame;click:x,y@frame;key:escape@frame" in shell coordinates ('|' separates as ';' does:
+    // the farm's --env K=V;K=V list splits on ';')
     private readonly List<(int Frame, string Kind, string Arg)> _script = (System.Environment.GetEnvironmentVariable("I76_SHELL_INPUT") ?? "")
-        .Split(';', StringSplitOptions.RemoveEmptyEntries).Select(e => e.Split('@')).Where(p => p.Length == 2 && p[0].Contains(':'))
+        .Split([';', '|'], StringSplitOptions.RemoveEmptyEntries).Select(e => e.Split('@')).Where(p => p.Length == 2 && p[0].Contains(':'))
         .Select(p => (int.Parse(p[1]), p[0][..p[0].IndexOf(':')], p[0][(p[0].IndexOf(':') + 1)..])).ToList();
     // shell frames counted across visits: after a mission the script carries on rather than replaying
     private static int _frame;
@@ -1056,6 +1066,7 @@ public partial class Shell : CanvasLayer
         // a screen over a 3D view of its own (the garage): the frame is see-through where it is still the background, and opaque where the screen says
         bool seeThrough = _screen is { TransparentFrame: true };
         Frame.Transparent = Upscaled || seeThrough;
+        Frame.KeepDrawn = seeThrough && _screen!.FrameKeepsDrawn;
         Frame.Keep = seeThrough ? _screen!.FrameKeep : Kept(Frame.Record, Frame.Native);
         TrackTip(delta);
         if (Frame.Present() is { } img)
@@ -1101,6 +1112,8 @@ public abstract class ShellScreen
     public virtual void Leave() { }
     /// <summary>The screen has a 3D view under the frame (<see cref="Shell.AddLayer"/>): the frame shows through wherever it is still the background, except where <see cref="FrameKeep"/> says it is not.</summary>
     public virtual bool TransparentFrame => false;
+    /// <summary>With <see cref="TransparentFrame"/>: what the screen and its pop-ups draw stays opaque, even in the background's colours (ShellFrame.KeepDrawn).</summary>
+    public virtual bool FrameKeepsDrawn => false;
     /// <summary>F12 switches the look on this screen (<see cref="Shell.SwitchLook"/>), which then has to redraw its own layers in <see cref="LookChanged"/>.</summary>
     public virtual bool SwitchesLook => false;
     public virtual void LookChanged() { }
@@ -1555,7 +1568,7 @@ public sealed class ShellSettings
     public bool Reflections { get; set; }
     /// <summary>The port's own: Graphic Detail's Smoke Lighting (SmokeLightingRow), the modern look's smoke and dust lit by the sun's colour and direction and the sky's; [port] smoke_lighting, written only when on. Off unless the player chose.</summary>
     public bool SmokeLighting { get; set; }
-    /// <summary>The port's own, without a row (the Developer panel): the light the modern look's lamps, flashes and fires throw (ThrownLight); [port] thrown_light="bright" the light as before the key, written only then. Original (the original's: none by day, none on the ground from a flash) unless the player chose.</summary>
+    /// <summary>The port's own, without a row (the Developer panel): the light the modern look's lamps, flashes and fires throw (ThrownLight); [port] thrown_light="bright" the light as before the key, written only then. Original unless the player chose (the lamps by the scene's darkness, none by day; the flashes as the original's: none on the ground).</summary>
     public bool ThrownLightBright { get; set; }
     /// <summary>The port's own: Graphic Detail's Gun Smoke (GunSmokeRow), the modern look's smoke from firing guns (GunSmoke); [port] gun_smoke off, light or heavy, written when not the default (heavy).</summary>
     public I76.Game.Sim.GunSmoke.Level GunSmoke { get; set; } = I76.Game.Sim.GunSmoke.Default;
@@ -1674,7 +1687,7 @@ public sealed class ShellSettings
 
     /// <summary>Play Options' Solid Cliffs values: Off (the original's) and On.</summary>
     public static readonly string[] SolidCliffsRowNames = ["Off", "On" + PortMark];
-    /// <summary>The Controls sheet's Opentrack Auto ([port] opentrack_auto, written only when on): a mission with Head Tracking on starts opentrack when none runs, and the game closes the one it started when it exits.</summary>
+    /// <summary>The Controls sheet's Opentrack Auto ([port] opentrack_auto, written only when on): with Head Tracking on, the game's start starts opentrack (in the tray, without the focus) when none runs, and the game closes the one it started when it exits.</summary>
     public bool OpenTrackAuto { get; set; }
     /// <summary>The port's own: Graphic Detail's Log File (user://logs/godot.log; off). Godot reads it at start, so a change shows from the next start (<see cref="I76.Game.Boot.LogFile"/>).</summary>
     public bool LogFile { get; set; }

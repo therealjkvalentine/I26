@@ -11,20 +11,20 @@ cast:
   - {name: Gas Bandit, side: gang}
 stock_action: [[8360, 42860], [8985, 43085], [8985, 43545], [8460, 43590], [8190, 43395], [7860, 43395], [7520, 43570], [7835, 43985], [8140, 44270], [8940, 44475], [8985, 44785], [8835, 45230], [8605, 45740], [8605, 46075], [8710, 42860], [7265, 42860], [6975, 43145], [8605, 46565], [8095, 47240], [9000, 47485], [9440, 48055], [8240, 48205], [8940, 48670], [8150, 49350], [8825, 50635], [9435, 50115], [7955, 42860], [8985, 44005], [8220, 50520], [8470, 49930], [8755, 48920], [8995, 48100], [8590, 46940], [8030, 41785], [8425, 41750], [9018, 50272]]
 starts:
-  - {name: south, at: [8735, 45370], heading: 340, called: on the road south of the crossroads}
-  - {name: crossroads_w, at: [7774, 46135], heading: 90, called: on the crossroad west of the junction}
-  - {name: levelland, at: [8300, 49420], heading: 180, called: at Levelland}
-  - {name: far_east, at: [9367, 46135], heading: 270, called: on the crossroad east of the junction}
+  - {name: south, at: [8735, 45370], heading: 340, called: on the road south of the crossroads, rest: [8670, 45470, 160]}
+  - {name: crossroads_w, at: [7774, 46135], heading: 90, called: on the crossroad west of the junction, rest: [7864, 46135, 0]}
+  - {name: levelland, at: [8300, 49420], heading: 180, called: at Levelland, rest: [8340, 49440, 270]}
+  - {name: far_east, at: [9367, 46135], heading: 270, called: on the crossroad east of the junction, rest: [9367, 46135, 0]}
 nodes:
-  - {name: racetrack, kinds: [pickup], at: [8930, 44470], called: the bend by the race track}
-  - {name: watertank, kinds: [pickup], at: [8570, 43650], called: the water tank south of the race track}
-  - {name: bends, kinds: [pickup, hideout], at: [8240, 48205], called: the hairpins below Levelland}
-  - {name: levelland, kinds: [home, hideout], at: [8150, 49350], called: Levelland}
-  - {name: south, kinds: [home], at: [8735, 45370], called: the road south of the crossroads}
-  - {name: welman, kinds: [hideout, pickup], at: [8985, 43300], called: the straight east of the race track}
+  - {name: racetrack, kinds: [pickup], at: [8930, 44470], called: the bend by the race track, rest: [8930, 44470, 180]}
+  - {name: watertank, kinds: [pickup], at: [8570, 43650], called: the water tank south of the race track, rest: [8579, 43655, 45]}
+  - {name: bends, kinds: [pickup, hideout], at: [8240, 48205], called: the hairpins below Levelland, rest: []}
+  - {name: levelland, kinds: [home, hideout], at: [8150, 49350], called: Levelland, rest: [8340, 49440, 270]}
+  - {name: south, kinds: [home], at: [8735, 45370], called: the road south of the crossroads, rest: [8670, 45470, 160]}
+  - {name: welman, kinds: [hideout, pickup], at: [8985, 43300], called: the straight east of the race track, rest: [8985, 43300, 0]}
   # places of note: the fenced yard behind the garage (out west), the top of the hairpins
-  - {name: garage_yard, kinds: [start, pickup, hideout], at: [8640, 46034], heading: 270, sort: yard, inside: {object: bcgarag1, nth: 0}, out: [8612, 46034], called: 'the fenced yard behind the garage'}
-  - {name: hairpin_top, kinds: [start, hideout, home], at: [8241, 48236], sort: overlook, called: 'the top of the hairpins below Levelland'}
+  - {name: garage_yard, kinds: [start, pickup, hideout], at: [8640, 46034], heading: 270, sort: yard, inside: {object: bcgarag1, nth: 0}, out: [8612, 46034], called: 'the fenced yard behind the garage', rest: [8631, 46029, 270]}
+  - {name: hairpin_top, kinds: [start, hideout, home], at: [8241, 48236], sort: overlook, called: 'the top of the hairpins below Levelland', rest: []}
 entries:
   - {name: south, at: [[8950, 44990], [8830, 45240]]}
   - {name: west, at: [[7300, 46130], [7500, 46130]]}

@@ -11,22 +11,23 @@ cast:
   - {name: Ocean 5, side: police}
 stock_action: [[3525, 48905], [4535, 49985], [1450, 48935], [2420, 48935], [4690, 47120], [4240, 49115], [4440, 48760], [4440, 48240], [2938, 49888], [3408, 48052], [3808, 47748], [3452, 49868], [3808, 49608], [4162, 47532], [4858, 46822]]
 starts:
-  - {name: east_380, at: [5251, 48935], heading: 270, called: on 380 east of the bridge}
-  - {name: west_380, at: [2910, 48935], heading: 90, called: on 380 west of the bridge}
-  - {name: riverbed_north, at: [3596, 50407], heading: 200, called: in the dry riverbed north of the bridge}
-  - {name: southwest_dirt, at: [3006, 48208], heading: 185, called: on the dirt road southwest of the bridge}
+  - {name: east_380, at: [5251, 48935], heading: 270, called: on 380 east of the bridge, rest: [5260, 48935, 0]}
+  - {name: west_380, at: [2910, 48935], heading: 90, called: on 380 west of the bridge, rest: [2900, 48935, 0]}
+  - {name: riverbed_north, at: [3596, 50407], heading: 200, called: in the dry riverbed north of the bridge, rest: [3569, 50390, 20]}
+  - {name: southwest_dirt, at: [3006, 48208], heading: 185, called: on the dirt road southwest of the bridge, rest: [3076, 48208, 5]}
 nodes:
-  - {name: bridge, kinds: [home], at: [4007, 48952], called: the Pecos bridge on 380}
-  - {name: riverbed_north, kinds: [pickup, hideout], at: [3596, 50407], called: the dry riverbed north of the bridge}
-  - {name: riverbed_mid, kinds: [pickup, hideout], at: [3425, 49363], called: the riverbed just north of the bridge}
-  - {name: riverbed_south, kinds: [pickup, hideout, yard], at: [3885, 48280], called: the riverbed south of the bridge}
-  - {name: southwest_dirt, kinds: [pickup, hideout, yard], at: [3147, 47584], called: the end of the dirt road southwest of the bridge}
-  - {name: south_dirt, kinds: [pickup, hideout], at: [4274, 47130], called: the dirt road south of the bridge}
-  - {name: east_380, kinds: [home, hideout], at: [5251, 48935], called: 380 east of the bridge}
-  - {name: west_380, kinds: [home], at: [2910, 48935], called: 380 west of the bridge}
-  - {name: east_field, kinds: [hideout], at: [5600, 49150], called: the flat ground north of 380 at the east end}
+  - {name: bridge, kinds: [home], at: [4007, 48952], called: the Pecos bridge on 380, rest: [4087, 48970, 270]}
+  - {name: riverbed_north, kinds: [pickup, hideout], at: [3596, 50407], called: the dry riverbed north of the bridge, rest: [3569, 50390, 20]}
+  - {name: riverbed_mid, kinds: [pickup, hideout], at: [3425, 49363], called: the riverbed just north of the bridge, rest: [3495, 49363, 0]}
+  # riverbed_south is no yard: no road leads out of the riverbed for a raid's trucks to pull out by (builder v13)
+  - {name: riverbed_south, kinds: [pickup, hideout], at: [3885, 48280], called: the riverbed south of the bridge, rest: [3885, 48280, 0]}
+  - {name: southwest_dirt, kinds: [pickup, hideout, yard], at: [3147, 47584], called: the end of the dirt road southwest of the bridge, rest: [3240, 47553, 270]}
+  - {name: south_dirt, kinds: [pickup, hideout], at: [4274, 47130], called: the dirt road south of the bridge, rest: [4294, 47130, 0]}
+  - {name: east_380, kinds: [home, hideout], at: [5251, 48935], called: 380 east of the bridge, rest: [5260, 48935, 0]}
+  - {name: west_380, kinds: [home], at: [2910, 48935], called: 380 west of the bridge, rest: [2900, 48935, 0]}
+  - {name: east_field, kinds: [hideout], at: [5600, 49150], called: the flat ground north of 380 at the east end, rest: [5600, 49150, 0]}
   # places of note: the riverbed under the Pecos bridge
-  - {name: under_bridge, kinds: [hideout, pickup, home], at: [3370, 48835], sort: riverbed, called: 'the riverbed under the Pecos bridge'}
+  - {name: under_bridge, kinds: [hideout, pickup, home], at: [3370, 48835], sort: riverbed, called: 'the riverbed under the Pecos bridge', rest: [3370, 48835, 0]}
 entries:
   - {name: east, at: [[5345, 48935], [5219, 48935]]}
   - {name: west, at: [[2126, 48935], [2247, 48935]]}
@@ -36,12 +37,16 @@ entries:
   - {name: south, at: [[4826, 46457], [4845, 46580]]}
   - {name: south_dirt, at: [[4274, 47130], [4178, 47210]]}
 routes:
-  - {name: west_on_380, heading: 270, points: [[5250, 48935], [5100, 48935], [4950, 48935], [4795, 48935], [4645, 48935], [4475, 48935], [4322, 48935], [4171, 48940], [4120, 48965], [4051, 48965], [3968, 48940], [3906, 48954], [3881, 48986], [3820, 48977], [3777, 48942], [3670, 48935], [3575, 48935], [3520, 48886], [3475, 48850], [3290, 48850], [3224, 48851], [3166, 48899], [3133, 48933], [2975, 48935], [2816, 48935], [2665, 48935], [2512, 48935], [2488, 48935]]}   # retraced onto the paved centre line (builder v10: i76 remix traffic --retrace)
-  - {name: down_the_riverbed, escort: true, called: the riverbed just north of the bridge, heading: 240, points: [[4038, 50312], [3881, 50210], [3649, 50401], [3504, 50227], [3386, 49952], [3403, 49666], [3422, 49374]]}   # it ends short of the bridge: its piers stop a car in the riverbed
-  - {name: east_on_380, escort: true, called: 380 east of the bridge, heading: 90, points: [[2911, 48935], [3061, 48935], [3133, 48933], [3163, 48909], [3224, 48851], [3290, 48850], [3450, 48850], [3505, 48857], [3570, 48935], [3670, 48935], [3747, 48936], [3785, 48947], [3829, 48982], [3891, 48975], [3924, 48936], [4097, 48969], [4176, 48939], [4350, 48935], [4525, 48935], [4680, 48935], [4830, 48935], [4995, 48935], [5145, 48935], [5250, 48935]]}   # retraced onto the paved centre line (builder v10: i76 remix traffic --retrace)
+  # 380 over the Pecos: at the bridge's west end the deck curves down to the low road (3520, 48880-48912); the retraced legs cut that
+  # corner straight off the deck and a car stalled there (seeds 20, 22), so they follow the curve
+  - {name: west_on_380, heading: 270, points: [[5250, 48935], [5100, 48935], [4950, 48935], [4795, 48935], [4645, 48935], [4475, 48935], [4322, 48935], [4171, 48940], [4120, 48965], [4051, 48965], [3968, 48940], [3906, 48954], [3881, 48986], [3820, 48977], [3777, 48942], [3670, 48935], [3575, 48935], [3545, 48934], [3527, 48926], [3520, 48912], [3520, 48886], [3505, 48857], [3475, 48850], [3290, 48850], [3224, 48851], [3166, 48899], [3133, 48933], [2975, 48935], [2816, 48935], [2665, 48935], [2512, 48935], [2488, 48935]]}   # retraced onto the paved centre line (builder v10: i76 remix traffic --retrace)
+  - {name: down_the_riverbed, escort: true, called: the riverbed just north of the bridge, heading: 240, points: [[4038, 50312], [3881, 50210], [3649, 50401], [3504, 50227], [3386, 49952], [3403, 49666], [3422, 49374]], rest: [4055, 50331, 237]}   # it ends short of the bridge: its piers stop a car in the riverbed
+  - {name: east_on_380, escort: true, called: 380 east of the bridge, heading: 90, points: [[2911, 48935], [3061, 48935], [3133, 48933], [3163, 48909], [3224, 48851], [3290, 48850], [3450, 48850], [3505, 48857], [3519, 48871], [3520, 48886], [3520, 48912], [3527, 48926], [3545, 48934], [3570, 48935], [3670, 48935], [3747, 48936], [3785, 48947], [3829, 48982], [3891, 48975], [3924, 48936], [4097, 48969], [4176, 48939], [4350, 48935], [4525, 48935], [4680, 48935], [4830, 48935], [4995, 48935], [5145, 48935], [5250, 48935]], rest: [2876, 48845, 90]}   # retraced onto the paved centre line (builder v10: i76 remix traffic --retrace)
 # civilian traffic's own roads: the map's paved roads inside the boundaries' margins (i76 remix traffic --roads; RemixTrafficTests)
 traffic:
   - {name: road1, points: [[5760, 48935], [5610, 48935], [5460, 48935], [5310, 48935], [5160, 48935], [5010, 48935], [4860, 48935], [4710, 48935], [4560, 48935], [4445, 48935]]}   # 1315 m
 # where a raid's trucks drive when they pull out of a yard: the roads to another place 700-1600 m on (i76 remix pullouts; RemixJobs12Tests)
 pullouts:
   - {yard: southwest_dirt, to: south_dirt, points: [[3147, 47584], [3220, 47557], [3298, 47547], [3378, 47544], [3461, 47545], [3542, 47547], [3608, 47549], [3679, 47552], [3759, 47553], [3838, 47551], [3915, 47540], [3939, 47531], [3989, 47474], [4032, 47409], [4079, 47340], [4125, 47275], [4175, 47214], [4229, 47159], [4271, 47129], [4274, 47130]]}   # 1328 m
+# the map's own gun emplacements a generated job keeps, on the enemy's side: a start keeps its clearance from them (i76 remix guns; RemixJobs13Tests)
+guns: [[3418, 48762], [3408, 48328], [3388, 47728], [3432, 47898], [3842, 47568], [3888, 47518], [3972, 47442], [4058, 47738], [3858, 47658], [4792, 47108], [4488, 47092], [4682, 47218], [4802, 47138], [4098, 47352], [4188, 47262], [4322, 47278], [4198, 47142], [3138, 48822], [3148, 47932], [3132, 48462]]
