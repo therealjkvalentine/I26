@@ -12,6 +12,7 @@ namespace I76.Game.Tests;
 /// in the selection and loading screens"): it no longer opens on its notepad; RANDOM JOB's still does; the loading card carries the
 /// notepad's words (the objectives shown at the start and the notes).
 /// </summary>
+[Collection("remix user dir")]
 public class RemixStartTests
 {
     [Fact]

@@ -832,6 +832,8 @@ public static class RemixDirector
             if (line is not null) spec.Radio.Words[line.Sound] = line.Text;   // the marks file lists the job's lines (the game builds them as it loads)
         }
         foreach (var clip in spec.Radio.All) if (Words.TryGetValue(clip, out var w)) spec.Radio.Words[clip] = w;
+        // the opening's spoken briefing (docs/remix-missions.md "Briefings"): what the notes say, in Taurus's and Skeeter's own voices
+        RemixBrief.Apply(spec);
         // a trap's convoy rolls so that it comes on the radar about TrapAfter seconds after the opening's lines (now that they are chosen)
         if (template == "ambush" && spec.Objective.Convoy is { } tc && spec.Places.TryGetValue(tc.Route, out var tr) && spec.Start?.At is { } ts)
             tc.Delay = TrapDelay(tr, 0, ts, tc.Speed, Narration(spec));

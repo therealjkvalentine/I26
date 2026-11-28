@@ -79,6 +79,9 @@ public static class SpliceRender
 {
     public const int Rate = 11025;
 
+    /// <summary>A level as decibels (a briefing folds each phrase's level into its pieces', RemixBrief).</summary>
+    public static double Db(double gain) => 20 * Math.Log10(gain);
+
     /// <summary>A clip's samples (-1..1), by game ("i76", "nitro") and stem, or null when this machine has none.</summary>
     public delegate float[]? Clips(string game, string clip);
 

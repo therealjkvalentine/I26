@@ -261,7 +261,7 @@ public sealed class PlayOptionsScreen : ScrollingOverlayScreen
     private string _savedSmartAi = "";
     private int _savedOrdnance;
     private I76.Sim.Missions.MeleeAiSkill _savedMeleeAi;
-    private bool _savedSteering;
+    private bool _savedSteering, _savedSpliced;
     private int _savedRate, _savedDownloads;
     /// <summary>The original's six check rows and their bits (Nitro's sheet has only Arcade Phys. and Unlim. Wiper Fluid).</summary>
     private static readonly (string Label, int Bit)[] Checks =
@@ -297,8 +297,10 @@ public sealed class PlayOptionsScreen : ScrollingOverlayScreen
         "Hidden Wpns & Cars", "Modern Physics", "Simulation Rate", "Checkpoints", "Auto Reverse", "Map Downloads",
         "Unlim. Turrets", "CB Voice", "Check for Updates", "Chase Crosshair", "Load During Briefing", "Turrets", "Keyboard Steering Assist",
         "Unlim. Ordnance", "Melee A.I.", "Equip. Tooltips", SolidCliffsRow, SmartAiRow,
-        SkipIntroRow,
+        SkipIntroRow, SplicedVoiceRow,
     ];
+    /// <summary>The fork's Spliced Voices row (<see cref="ShellSettings.SplicedVoice"/>): Roguetrip's spoken lines and briefings, off by default.</summary>
+    public const string SplicedVoiceRow = "Spliced Voices";
     /// <summary>The fork's Solid Cliffs row (<see cref="ShellSettings.SolidCliffs"/>): Off or On, from the next mission start.</summary>
     public const string SolidCliffsRow = "Solid Cliffs";
     /// <summary>The fork's Smart A.I. row (<see cref="ShellSettings.SmartAiText"/>): Off, On (every behaviour) or Custom (some, the Developer panel's), from the next mission start.</summary>
@@ -333,6 +335,7 @@ public sealed class PlayOptionsScreen : ScrollingOverlayScreen
         _savedSkipIntro = s.SkipIntro;
         _savedSolidCliffs = s.SolidCliffs;
         _savedSmartAi = s.SmartAiText;
+        _savedSpliced = s.SplicedVoice;
         bool nitro = Shell.Install.IsNitro;
         (List.Top, List.Shown) = ListLines(nitro);
 
@@ -405,6 +408,8 @@ public sealed class PlayOptionsScreen : ScrollingOverlayScreen
             () => ShellSettings.SmartAiRowNames[ShellSettings.SmartAiRowIndex(s.SmartAi)]);
         // Skip Intro Movies: the next start goes straight to the menu (briefings, outros and cut-scenes still play)
         Toggle(PortRows[18], () => s.SkipIntro, () => s.SkipIntro = !s.SkipIntro);
+        // Spliced Voices: Roguetrip's radio sentences assembled from the original recordings in the player's own copy; off, lettered only
+        Toggle(PortRows[19], () => s.SplicedVoice, () => I76.Game.Assets.RemixVoiceBank.Enabled = s.SplicedVoice = !s.SplicedVoice);
         Add(350, 438, "Done", Done, Small);
         Add(402, 438, "Cancel", Cancel, Small);
     }
@@ -449,6 +454,7 @@ public sealed class PlayOptionsScreen : ScrollingOverlayScreen
         s.CbVoice = _savedCb; s.UpdateCheck = _savedUpdate; s.ChaseCrosshair = _savedCrosshair; s.BriefingWhileLoading = _savedBriefing; s.Turrets1997 = _savedTurrets1997;
         s.MeleeAi = _savedMeleeAi; s.OrdnanceLimit = _savedOrdnance; s.EquipmentTips = _savedEquipTips; s.SkipIntro = _savedSkipIntro;
         s.SolidCliffs = _savedSolidCliffs; s.SmartAiText = _savedSmartAi;
+        I76.Game.Assets.RemixVoiceBank.Enabled = s.SplicedVoice = _savedSpliced;
         I76.Game.Sim.SimDriver.AssistedSteering = s.AssistedSteering = _savedSteering;
         s.PlayOptions = _savedFlags; s.AutoReverse = _savedAutoReverse; s.ModernPhysics = _savedModern; s.Checkpoints = _savedCheckpoints;
         s.SimRate = _savedRate; s.MapDownloads = _savedDownloads; s.HiddenContent = _savedHidden; s.UnlimTurrets = _savedTurrets;   // the difficulty is not restored

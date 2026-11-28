@@ -1743,6 +1743,12 @@ public sealed class ShellSettings
     public bool MenuWarmup { get; set; }
     /// <summary>The port's own, without a row: the 3D garage's boombox ([port] garage_radio, written only when on). Off: the menu track goes on through the garage, as through the original's form.</summary>
     public bool GarageRadio { get; set; }
+    /// <summary>
+    /// The port's own: Play Options' Spliced Voices ([port] spliced_voice, written only when on). Off by default: Roguetrip's spoken radio
+    /// lines and briefings, new sentences assembled from the original recordings in the player's own copy of the game, are lettered only,
+    /// as when a line's clip is missing. Each player's own (co-op: no wire change); the simulation's timing is the table's either way.
+    /// </summary>
+    public bool SplicedVoice { get; set; }
     /// <summary>The port's own, without a row: the modern look's ignition plays the engine start-up cut from the INT03 briefing movie (I76.Formats.Audio.MovieClip) in place of the kit's ignition sound ([port] movie_ignition, written only when on). Off by default until listened to.</summary>
     public bool MovieIgnition { get; set; }
     /// <summary>
@@ -2208,6 +2214,7 @@ public sealed class ShellSettings
         HdAssets.Enabled = s.HdMenuArt;
         WideMenus.Enabled = s.MenuWide;
         I76.Game.Assets.HiFiAudio.Enabled = s.HiFiAudio;
+        I76.Game.Assets.RemixVoiceBank.Enabled = s.SplicedVoice;
         I76.Game.Sim.SimDriver.AssistedSteering = s.AssistedSteering;
         I76.Game.Assets.HdTextures.WorldSize = s.WorldTextures;
         I76.Game.Assets.HdTextures.CarSize = s.CarTextures;
@@ -2422,6 +2429,7 @@ public sealed class ShellSettings
         s.Garage3D = (bool)c.GetValue("port", "garage_3d", true);
         s.MenuWarmup = string.Equals(c.GetValue("port", "menu_warmup", "off").ToString(), "on", StringComparison.OrdinalIgnoreCase);
         s.GarageRadio = string.Equals(c.GetValue("port", "garage_radio", "off").ToString(), "on", StringComparison.OrdinalIgnoreCase);
+        s.SplicedVoice = string.Equals(c.GetValue("port", "spliced_voice", "off").ToString(), "on", StringComparison.OrdinalIgnoreCase);
         s.MovieIgnition = string.Equals(c.GetValue("port", "movie_ignition", "off").ToString(), "on", StringComparison.OrdinalIgnoreCase);
         s.SolidCliffs = string.Equals(c.GetValue("port", "solid_cliffs", "off").ToString(), "on", StringComparison.OrdinalIgnoreCase);
         s.BriefingWhileLoading = I76.Game.Boot.BriefingOverlap.Parse(c.GetValue("port", "briefing_while_loading", true).ToString());
@@ -2739,6 +2747,7 @@ public sealed class ShellSettings
         if (!Garage3D) c.SetValue("port", "garage_3d", false);
         if (MenuWarmup) c.SetValue("port", "menu_warmup", "on");
         if (GarageRadio) c.SetValue("port", "garage_radio", "on");
+        if (SplicedVoice) c.SetValue("port", "spliced_voice", "on");
         if (MovieIgnition) c.SetValue("port", "movie_ignition", "on");
         if (SolidCliffs) c.SetValue("port", "solid_cliffs", "on");
         if (!BriefingWhileLoading) c.SetValue("port", "briefing_while_loading", false);

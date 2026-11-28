@@ -132,7 +132,7 @@ public class ScrollRowsTests
              // the play fork's own rows after upstream's (Force Feedback, Rumble and Rumble Strength are the Controls sheet's, and
              // so are head tracking and the opentrack rows)
              "Unlim. Ordnance", "Melee A.I.", "Equip. Tooltips", "Solid Cliffs", "Smart A.I.",
-             "Skip Intro Movies"],
+             "Skip Intro Movies", "Spliced Voices"],
             PlayOptionsScreen.PortRows);
     }
 }

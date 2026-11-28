@@ -220,6 +220,7 @@ public class SharedSettingsFileTests
         garage_3d=false
         menu_warmup="on"
         garage_radio="on"
+        spliced_voice="on"
         movie_ignition="on"
         solid_cliffs="on"
         briefing_while_loading=false

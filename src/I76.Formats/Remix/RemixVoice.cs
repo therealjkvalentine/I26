@@ -24,6 +24,7 @@ public sealed class VoiceLine
     /// <summary>Why it is never said (it would say something no generated job makes true), or null.</summary>
     [JsonPropertyName("unused")] public string? Unused { get; set; }
     [JsonPropertyName("total")] public int Total { get; set; }
+    /// <summary>The line's level; 0: limited to the line's peak when built (a briefing's transmission, RemixBrief).</summary>
     [JsonPropertyName("gain")] public double Gain { get; set; } = 1;
     [JsonPropertyName("seed")] public long Seed { get; set; }
     /// <summary>Silent from this sample on (a line as it was first heard, trimmed there), or null.</summary>
@@ -31,7 +32,9 @@ public sealed class VoiceLine
     [JsonPropertyName("pieces")] public List<SplicePiece> Pieces { get; set; } = [];
 
     /// <summary>The sound name a job's script plays it by (its CB name: under the radio's 15 characters).</summary>
-    [JsonIgnore] public string Sound => RemixVoice.SoundOf(Id);
+    [JsonIgnore] public string Sound => SoundName ?? RemixVoice.SoundOf(Id);
+    /// <summary>A briefing's transmission carries its own sound name (RemixBrief.Name); a table line's is made from its id.</summary>
+    [JsonIgnore] public string? SoundName { get; init; }
     /// <summary>The speaker as the stock game labels a CB line: the player for Groove's own lines, else the radio.</summary>
     [JsonIgnore] public bool PlayerSpeaks => Voice == "groove";
     [JsonIgnore] public string Speaker => Voice.Length == 0 ? "" : char.ToUpperInvariant(Voice[0]) + Voice[1..];
@@ -89,7 +92,10 @@ public static class RemixVoice
     private static Table Load()
     {
         using var s = typeof(RemixVoice).Assembly.GetManifestResourceStream("remix-voice/lines.json") ?? throw new RemixError("the voice table is not embedded");
-        return JsonSerializer.Deserialize<Table>(s) ?? throw new RemixError("an empty voice table");
+        var t = JsonSerializer.Deserialize<Table>(s) ?? throw new RemixError("an empty voice table");
+        // the briefings' phrases cut clips of their own: their checksums too
+        foreach (var (k, v) in RemixBrief.Data.Clips) t.Clips.TryAdd(k, v);
+        return t;
     }
 
     /// <summary>The script's sound name for a line id: rxv, the voice's letter and the number ("taurus-108": rxvt108).</summary>
@@ -102,6 +108,7 @@ public static class RemixVoice
     /// <summary>The line a sound name plays ("rxvt108" or "rxvt108.wav", any case), or null for any other sound.</summary>
     public static VoiceLine? Of(string? name)
     {
+        if (name is not null && name.StartsWith("rxb", StringComparison.OrdinalIgnoreCase)) return RemixBrief.Composite(name);
         if (name is null || name.Length < 4 || !name.StartsWith("rxv", StringComparison.OrdinalIgnoreCase)) return null;
         _bySound ??= Lines.ToDictionary(l => l.Sound, StringComparer.OrdinalIgnoreCase);
         int dot = name.LastIndexOf('.');
@@ -177,8 +184,19 @@ public static class RemixVoice
     /// <summary>A line rendered with the radio, or null when a clip of its voice is missing here (the bursts and Nitro bed are optional).</summary>
     public static double[]? Render(VoiceLine l, Source src)
     {
-        if (SpliceRender.Plain(l.Pieces, l.Total, l.Gain, src.Clip, l.SilenceFrom) is not { } plain) return null;
+        if (Plain(l, src.Clip) is not { } plain) return null;
         return SpliceRender.Radio(plain, Data.Radio, l.Seed, src.Clip);
+    }
+
+    /// <summary>A line without the radio: at its level, or (a gain of 0, a briefing's transmission) limited to 0.95 at its peak.</summary>
+    public static double[]? Plain(VoiceLine l, SpliceRender.Clips clips)
+    {
+        if (l.Gain != 0) return SpliceRender.Plain(l.Pieces, l.Total, l.Gain, clips, l.SilenceFrom);
+        if (SpliceRender.Plain(l.Pieces, l.Total, 1.0, clips, l.SilenceFrom) is not { } x) return null;
+        double pk = 0;
+        foreach (var v in x) pk = Math.Max(pk, Math.Abs(v));
+        pk += 1e-9;
+        return pk > 0.95 ? SpliceRender.Plain(l.Pieces, l.Total, 0.95 / pk, clips, l.SilenceFrom) : x;
     }
 
     // ------------------------------------------------------------------ what a place is

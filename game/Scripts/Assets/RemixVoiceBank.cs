@@ -20,6 +20,12 @@ public static class RemixVoiceBank
     /// <summary>I76_REMIX_VOICE_DUMP=DIR: each line as it is played written to DIR/&lt;id&gt;-game.wav (a scratch folder), to compare with the reference.</summary>
     private static readonly string? Dump = System.Environment.GetEnvironmentVariable("I76_REMIX_VOICE_DUMP") is { Length: > 0 } d ? d : null;
 
+    /// <summary>
+    /// Play Options' Spliced Voices ([port] spliced_voice, off by default): off, nothing spliced is built or played and every such line is
+    /// lettered only, as when its clip is missing. The simulation's timing is the table's either way (RemixVoice.Seconds).
+    /// </summary>
+    public static bool Enabled { get; set; }
+
     /// <summary>The Nitro Pack beside a base-game install (its voices, squelch bursts and static bed), or null.</summary>
     public static Func<string, string?> FindNitro { get; set; } = _ => null;
 
@@ -27,6 +33,7 @@ public static class RemixVoiceBank
     public static void Prepare(AssetVfs vfs, IEnumerable<string> names)
     {
         Streams.Clear();
+        if (!Enabled) { _job = null; return; }
         var lines = names.Select(RemixVoice.Of).OfType<VoiceLine>().DistinctBy(l => l.Id).ToList();
         if (lines.Count == 0) { _job = null; return; }
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -62,6 +69,7 @@ public static class RemixVoiceBank
     public static AudioStream? Stream(string name)
     {
         if (RemixVoice.Of(name) is not { } line) return null;
+        if (!Enabled) return null;   // Spliced Voices off: lettered only
         if (Streams.TryGetValue(line.Sound, out var s)) return s;
         double[]? x = null;
         if (_job is { } job)
