@@ -77,10 +77,11 @@ public static class LampStrength
         I76.Game.World.ObjectLight.Set("i76_lamp_gain", Gain);
     }
 
-    /// <summary>The current mission's daylight (<see cref="Daylight.Current"/>), also for the shaders as the i76_daylight global and the dash lamps.</summary>
-    public static void Set(float daylight)
+    /// <summary>The current mission's daylight (<see cref="Daylight.Current"/>), also for the shaders as the i76_daylight global and the dash lamps, and its light on flat ground (<see cref="Daylight.Ground"/>).</summary>
+    public static void Set(float daylight, float ground)
     {
         Daylight.Current = daylight;
+        Daylight.Ground = ground;
         I76.Game.World.ObjectLight.Set("i76_daylight", daylight);
         Publish();
         DashLight.Refresh();

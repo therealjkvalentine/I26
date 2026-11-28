@@ -3363,7 +3363,8 @@ public partial class Main : Node3D
 		I76.Game.World.ObjectLight.Set("i76_light_dir", l);
 		_lightDir = l;
 		I76.Game.World.ObjectLight.Set("i76_light_intensity", light.Intensity);
-		I76.Game.Sim.LampStrength.Set(I76.Game.Sim.Daylight.Of(light.IsDay, light.Intensity));
+		I76.Game.Sim.LampStrength.Set(I76.Game.Sim.Daylight.Of(light.IsDay, light.Intensity), I76.Game.Sim.Daylight.GroundOf(light.Intensity, light.Direction.Y));
+		GD.Print($"lamps: daylight {I76.Game.Sim.Daylight.Current:0.###}, ground light {I76.Game.Sim.Daylight.Ground:0.###}, thrown share {I76.Game.Sim.ThrownLight.Lamp(I76.Game.Sim.Daylight.Current, I76.Game.Sim.LampStrength.HeadDayFloor, false, I76.Game.Sim.Daylight.Ground):0.###} (bright {I76.Game.Sim.ThrownLight.Lamp(I76.Game.Sim.Daylight.Current, I76.Game.Sim.LampStrength.HeadDayFloor, true, 0f):0.###})");
 		I76.Game.World.ObjectLight.Set("i76_ambient", light.Ambient);
 		I76.Game.World.ObjectLight.Set("i76_night", !light.IsDay);
 		I76.Game.World.ObjectLight.Set("i76_fade", new Vector2(I76.Formats.Mission.Lighting.FadeA, I76.Formats.Mission.Lighting.FadeB));
