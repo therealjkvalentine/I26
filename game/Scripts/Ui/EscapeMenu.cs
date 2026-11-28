@@ -281,7 +281,7 @@ public sealed partial class EscapeMenu : Control
         if (Net) InsertCoopRows();
 
         // (a roguetrip's job is played once: no Replay; its row restarts the whole run from job one, asked first)
-        _abort.Items = Roguetrip ? [Action("Restart Run", 1, () => AskExit(_abort, MenuOutcome.RestartRun, "Restart the run from job one?"))]
+        _abort.Items = Roguetrip ? [Action("Restart Run", 1, () => AskExit(_abort, MenuOutcome.RestartRun, "Restart the run?"))]
             : [Action("Replay", 1, () => Close(MenuOutcome.Replay))];
         if (!four) _abort.Items.Add(Action("Reconfigure", 3, () => Close(MenuOutcome.Reconfigure)));
         _abort.Items.Add(Action("Abort Mission", four ? 3 : 5, () => AskExit(_abort, MenuOutcome.Abort)));
