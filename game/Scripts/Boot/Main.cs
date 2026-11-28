@@ -2163,7 +2163,7 @@ public partial class Main : Node3D
 
 	/// <summary>The same brackets and health bar inside the rear-view mirror (inMirror = 1), on the cockpit there is.</summary>
 	private void AddMirrorTarget(I76.Sim.Weapons.Combat combat) =>
-		_pit?.AddMirrorOverlay(new TargetIndicator { Player = () => _car?.Sim, Combat = combat, Origin = () => _origin, CarOf = v => _carNodes.GetValueOrDefault(v), Name = "MirrorTarget", Mirror = true,
+		_pit?.AddMirrorOverlay(new TargetIndicator { Player = () => _car?.Sim, Combat = combat, Origin = () => _origin, CarOf = v => _carNodes.GetValueOrDefault(v), Name = "MirrorTarget", Mirror = true, Material = I76.Game.Ui.HudToneMaterial.Material,
 			Look1997 = new TargetIndicator1997 { On = () => _mode1997, Combat = combat, Origin = () => _origin, CarOf = v => _carNodes.GetValueOrDefault(v), Texture = n => _builder?.Resolver?.FindByStem(n) is { } m ? _builder.Textures?.Get(m)?.Texture : null, Palette = _builder?.ActPalette } });
 
 	/// <summary>
@@ -2821,7 +2821,7 @@ public partial class Main : Node3D
 		// and those the rest of the load makes under the briefing (the views, the cockpit, the effects): loaded here, on the still card
 		"horizon_ring_depth", "cockpit_mirror", "mirror_rim", "binocular_mask", "drop_shadow_1997", "tracer", "tracer_line_1997", "muzzle_flash",
 		"fire_patch", "fireball_tail", "flipbook", "damage_smoke", "damage_smoke_modern", "smoke_layer", "skid_mark", "headlight_glare", "rotor_disc",
-		"wreck_flame", "wreck_smoke", "cluster_fire", "napalm_stream", "static_flame", "cab_clip", "mirror_2d", "panel_edge_2d",
+		"wreck_flame", "wreck_smoke", "cluster_fire", "napalm_stream", "static_flame", "cab_clip", "mirror_2d", "panel_edge_2d", "hud_tone",
 	];
 	private static readonly List<Shader> _builtShaders = [];
 
@@ -3614,6 +3614,7 @@ public partial class Main : Node3D
 		I76.Game.World.StationLight.Apply(night: _calibratedLight is { IsDay: false }, gain: 1f / (float)c.Exposure);
 		RenderingServer.GlobalShaderParameterSet("i76_object_sky", (float)c.Sky);
 		RenderingServer.GlobalShaderParameterSet("i76_glass_pane", card && _calibratedSky is not null ? (float)I76.Formats.Imaging.LightingCalibration.CardGlassPane : 0.3f);
+		ApplyHudTone();
 		MoodApply();   // the mood prototypes (MainMood.cs; nothing unless I76_MOOD or I76_SHOT_SEQ asks)
 	}
 
@@ -4347,6 +4348,17 @@ public partial class Main : Node3D
 	/// <summary>The modern look's Monitor Brightness: 7% a step either side of the shipped 3.</summary>
 	private static float ModernBrightness(int level) => 1f + (level - 3) * 0.07f;
 
+	/// <summary>
+	/// The HUD's colours through the view's display (HudTone): the 2D overlays as the 3D dash's art shows, through the card's curve or
+	/// Filmic in the modern look, the 3D card's curve or the software renderer's palette curve in the 1997 look, at Monitor Brightness.
+	/// </summary>
+	private void ApplyHudTone()
+	{
+		var d = _mode1997 ? (I76.Game.World.SoftwareLook.Active ? I76.Formats.Imaging.HudTone.Display.Software1997 : I76.Formats.Imaging.HudTone.Display.Card1997)
+			: IsCard(_lighting) ? I76.Formats.Imaging.HudTone.Display.ModernCard : I76.Formats.Imaging.HudTone.Display.ModernFilmic;
+		I76.Game.Ui.HudToneMaterial.Set(I76.Formats.Imaging.HudTone.Table(d, _brightnessLevel, ModernBrightness(_brightnessLevel)));
+	}
+
 	private readonly Dictionary<int, ImageTexture> _cardCurves = [];
 
 	/// <summary>
@@ -4405,6 +4417,7 @@ public partial class Main : Node3D
 		MissionBuilder.Trace("look: roads, terrain");
 		if (sliced) yield return null;
 		_env.Environment = on ? _env1997 : _modernEnv;
+		ApplyHudTone();
 		// 1997: no shadow map (the original had none: its drop shadows are projected polygons, DropShadows)
 		_sun.ShadowEnabled = !on;
 		UpdateDrops();
