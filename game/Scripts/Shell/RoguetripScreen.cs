@@ -429,7 +429,8 @@ public sealed partial class RoguetripScreen : ShellScreen
         foreach (float r in rules)
         {
             int y = (int)MathF.Round(r * k);
-            for (int x = 3 * k; x < W - 3 * k; x++) for (int t = 0; t < Math.Max(1, k / 3); t++) Put(x, y + t, blue, aliased ? 1 : 0.55f);
+            // (the 1997 look: a dotted rule, every other pixel, so the palette's blue does not print it heavy)
+            for (int x = 3 * k; x < W - 3 * k; x++) for (int t = 0; t < Math.Max(1, k / 3); t++) if (!aliased || x % 2 == 0) Put(x, y + t, blue, aliased ? 1 : 0.55f);
         }
         int mx = (int)MathF.Round(5f * k);
         for (int y = 2 * k; y < H - 2 * k; y++) for (int t = 0; t < Math.Max(1, k / 3); t++) Put(mx + t, y, RoguetripMapLayer.Marker, aliased ? 1 : 0.5f);
@@ -609,7 +610,7 @@ public sealed partial class RoguetripScreen : ShellScreen
                     (I76.Formats.Mission.ArenaSketch Sketch, RoguetripLayout.MarkPlan Marks)? Map(int w, int h) => JobMapAt(offer, w, h);
                     var pre = RoguetripLayout.Region(RemixRegion.Builtin(), RoguetripLayout.View, _offers.Select(o => o.Map).ToList(), _sel, Run.Legs.Select(l => l.Map).ToList(), Run.Map,
                         _ => 0, RoguetripLayout.MapCell, false, RoguetripLayout.ScrapBox);
-                    var forbid = pre.Offers.Select(o => new RoguetripLayout.Box(o.X - o.Radius - 2, o.Y - o.Radius - 2, 2 * o.Radius + 4, 2 * o.Radius + 4)).Concat(pre.Small.Select(m => m.Grow(2))).ToList();
+                    var forbid = pre.Offers.Select(o => new RoguetripLayout.Box(o.X - o.Radius - 2, o.Y - o.Radius - 2, 2 * o.Radius + 4, 2 * o.Radius + 4)).Concat(pre.Dots.Where(d => d.Kind != "town").Select(d => new RoguetripLayout.Box(d.X - 5, d.Y - 5, 10, 10))).ToList();
                     var forbidRoutes = pre.Segments.Where(sg => sg.Kind is RoguetripLayout.Ink.Run or RoguetripLayout.Ink.Approach or RoguetripLayout.Ink.Leader).ToList();
                     _page = RoguetripLayout.Page(RoguetripLayout.PageArea, Map, OfferTitle(offer, sel), count, offer.Flavour, Notes(), run,
                         t => _hand.Measure(t), t => _small.Measure(t), NotepadBeside, Frame.Modern ? RoguetripLayout.RunScale : 1,

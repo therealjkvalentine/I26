@@ -126,7 +126,7 @@ public class RoguetripLayoutTests(ITestOutputHelper output)
                 string runLine = $"Run {run.Number}, job {run.Legs.Count + 1} of 4 (1 busted). ABX Leprechaun: armour 100%, chassis 100%, ammo 100%. Leaving Fort Stockton.";
                 // the region's rings and routes, as the screen keeps a slip standing out over the region off them
                 var pre = L.Region(RemixRegion.Builtin(), L.View, offers.Select(x => x.Map).ToList(), sel, run.Legs.Select(l => l.Map).ToList(), run.Map, _ => 0, L.MapCell, false, L.ScrapBox);
-                var forbid = pre.Offers.Select(x => new L.Box(x.X - x.Radius - 2, x.Y - x.Radius - 2, 2 * x.Radius + 4, 2 * x.Radius + 4)).Concat(pre.Small.Select(m => m.Grow(2))).ToList();
+                var forbid = pre.Offers.Select(x => new L.Box(x.X - x.Radius - 2, x.Y - x.Radius - 2, 2 * x.Radius + 4, 2 * x.Radius + 4)).Concat(pre.Dots.Where(d => d.Kind != "town").Select(d => new L.Box(d.X - 5, d.Y - 5, 10, 10))).ToList();
                 var forbidRoutes = pre.Segments.Where(sg => sg.Kind is L.Ink.Run or L.Ink.Approach or L.Ink.Leader).ToList();
                 foreach (var (beside, runScale) in new[] { (false, L.RunScale), (false, 1f), (true, 1f) })
                 {
