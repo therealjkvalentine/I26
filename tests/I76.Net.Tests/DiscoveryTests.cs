@@ -129,7 +129,7 @@ public class DiscoveryTests
     }
 
     [Theory]
-    [InlineData("192.168.1.20:7777", "192.168.1.20", 7777)]
+    [InlineData("192.0.2.20:7777", "192.0.2.20", 7777)]
     [InlineData("example.org", "example.org", Protocol.DefaultPort)]
     [InlineData(" host.lan:7676 ", "host.lan", 7676)]
     [InlineData("[::1]:9000", "::1", 9000)]

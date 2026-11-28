@@ -3,7 +3,7 @@ namespace I76.Formats.Imaging;
 /// <summary>An 8-bit indexed image. <see cref="Palette"/> is RGB565 for .m16, null for .map.</summary>
 public sealed record IndexedTexture(int Width, int Height, byte[] Indices, ushort[]? Palette);
 
-/// <summary>.m16 and .map, a port of the reference reader (docs/formats/texture-formats.md).</summary>
+/// <summary>.m16 and .map, a port of the reference reader.</summary>
 public static class TextureReader
 {
     public const int TransparentIndex = 255;

@@ -2,8 +2,8 @@ namespace I76.Formats.Video;
 
 /// <summary>
 /// A Smacker movie (RAD Game Tools, "SMK2"): the briefings, debriefings,
-/// intro and credits in the install's smk/ directory (docs/formats/smacker.md
-/// in the reference reader). 8-bit paletted video in 4×4 blocks coded with four
+/// intro and credits in the install's smk/ directory (as in
+/// the reference reader). 8-bit paletted video in 4×4 blocks coded with four
 /// Huffman "big trees", and DPCM audio, also Huffman coded. Frames depend on
 /// the previous one (skip blocks, palette deltas), so they are decoded in
 /// order.

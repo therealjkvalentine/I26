@@ -345,7 +345,7 @@ public sealed partial class MeleeGame
     /// A bot on its way somewhere shoots what it passes: the nearest enemy within <paramref name="range"/> that is ahead, then with its
     /// rear-facing weapons the nearest within that range behind it (within <see cref="RearCone"/> of straight back), and with its droppers
     /// the nearest behind it at all. Each weapon is judged against its target by the AI's fire decision, by its own facing (the
-    /// original's ai_FireWeapons asks every mounted weapon), as an attack order's is, and held for a teammate in the line
+    /// original's computer drivers ask every mounted weapon), as an attack order's is, and held for a teammate in the line
     /// (<see cref="FriendInLine"/>) or, a dropper, by <see cref="BotHoldsWeapon"/>. The radar keeps the target ahead when there is one.
     /// </summary>
     internal void Shoot(MeleePlayer p, float range, float cone = 0.5f)

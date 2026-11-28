@@ -8,7 +8,7 @@ public sealed record ZixSource(bool IsDir, string Name, int CdIndex);
 public sealed record ZixEntry(int Source, string Name);
 
 /// <summary>
-/// I76.ZIX, the plain-text archive index (docs/formats/zix-index.md): a count,
+/// I76.ZIX, the plain-text archive index: a count,
 /// a block of CD volumes and a block of sources, each ended by a line
 /// starting with '-', then "sourceIndex name" per file.
 /// </summary>

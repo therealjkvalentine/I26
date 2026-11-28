@@ -127,7 +127,7 @@ public class ServerBrowserTests(ITestOutputHelper log)
         Assert.Equal(new ServerSource("A", "alink.example.net", ("alink.example.net", AnetWire.ServerPort), ("alink.example.net", Protocol.DefaultPort)),
             ServerSource.Parse("A", "alink.example.net"));
         Assert.Equal(new ServerSource("B", "alink.example.net:21157", ("alink.example.net", AnetWire.ServerPort), null), ServerSource.Parse("B", "alink.example.net:21157"));
-        Assert.Equal(new ServerSource("C", "10.0.0.5:7680", null, ("10.0.0.5", 7680)), ServerSource.Parse("C", "10.0.0.5:7680"));
+        Assert.Equal(new ServerSource("C", "192.0.2.5:7680", null, ("192.0.2.5", 7680)), ServerSource.Parse("C", "192.0.2.5:7680"));
         var bad = ServerSource.Parse("D", "no such host");
         Assert.False(bad.Valid);
         Assert.False(ServerSource.Parse("E", "").Valid);

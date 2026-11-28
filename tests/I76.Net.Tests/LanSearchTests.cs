@@ -8,25 +8,25 @@ namespace I76.Net.Tests;
 /// <summary>
 /// The LAN search asks every network's own broadcast address as well as 255.255.255.255. Measured on a home network with three
 /// real machines (the report: "can't see my network game on lan", either way round): a Mac hosting a game answered a query to
-/// its own address and one to 192.168.1.255, from two Windows machines, and none to 255.255.255.255, the only address the search
+/// its own address and one to its network's broadcast address, from two Windows machines, and none to 255.255.255.255, the only address the search
 /// used; yesterday's build searched the same way and missed it the same way.
 /// </summary>
 public class LanSearchTests
 {
     [Theory]
-    [InlineData("192.168.1.41", "255.255.255.0", "192.168.1.255")]
-    [InlineData("10.5.0.2", "255.255.0.0", "10.5.255.255")]
-    [InlineData("172.28.224.1", "255.255.240.0", "172.28.239.255")]
-    [InlineData("192.168.1.41", "255.255.255.252", "192.168.1.43")]
+    [InlineData("192.0.2.81", "255.255.255.0", "192.0.2.255")]
+    [InlineData("203.0.5.2", "255.255.0.0", "203.0.255.255")]
+    [InlineData("198.51.100.1", "255.255.240.0", "198.51.111.255")]
+    [InlineData("192.0.2.81", "255.255.255.252", "192.0.2.83")]
     public void ANetworksBroadcastAddressIsItsLastOne(string address, string mask, string expected) =>
         Assert.Equal(IPAddress.Parse(expected), Discovery.SubnetBroadcast(IPAddress.Parse(address), IPAddress.Parse(mask)));
 
     /// <summary>A VPN's single address (/32), a point-to-point pair (/31), no mask at all and IPv6 have no broadcast address to ask.</summary>
     [Theory]
-    [InlineData("100.64.0.47", "255.255.255.255")]
-    [InlineData("10.0.0.2", "255.255.255.254")]
-    [InlineData("192.168.1.41", "0.0.0.0")]
-    [InlineData("192.168.1.41", null)]
+    [InlineData("198.51.100.47", "255.255.255.255")]
+    [InlineData("192.0.2.2", "255.255.255.254")]
+    [InlineData("192.0.2.81", "0.0.0.0")]
+    [InlineData("192.0.2.81", null)]
     [InlineData("fe80::1", "255.255.255.0")]
     public void AnAddressWithNoNetworkHasNone(string address, string? mask) =>
         Assert.Null(Discovery.SubnetBroadcast(IPAddress.Parse(address), mask is null ? null : IPAddress.Parse(mask)));

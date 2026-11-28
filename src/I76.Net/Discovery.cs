@@ -244,7 +244,7 @@ public static class Discovery
     public const int PortsSearched = 4;
 
     /// <summary>
-    /// A network's own broadcast address (192.168.1.255 for 192.168.1.41/24); null where there is none to ask: no mask, a
+    /// A network's own broadcast address (192.0.2.255 for 192.0.2.81/24); null where there is none to ask: no mask, a
     /// single address (/32, a VPN's) or a point-to-point pair (/31).
     /// </summary>
     public static IPAddress? SubnetBroadcast(IPAddress address, IPAddress? mask)
@@ -261,7 +261,7 @@ public static class Discovery
     /// The broadcast address of every network this machine is on (IPv4, the interface up, not loopback or link-local). A LAN
     /// search asks these as well as 255.255.255.255: the limited broadcast leaves by one interface only (the one Windows
     /// ranks first, which a virtual switch or a VPN adapter can be), and not every machine answers it. Measured on a home
-    /// network: a Mac hosting a game answered a query to its address and one to 192.168.1.255 from two Windows machines, and
+    /// network: a Mac hosting a game answered a query to its address and one to its network's broadcast address from two Windows machines, and
     /// none to 255.255.255.255, which a Windows host on the same network answered.
     /// </summary>
     public static List<IPAddress> SubnetBroadcasts()

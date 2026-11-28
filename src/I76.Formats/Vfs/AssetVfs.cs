@@ -11,8 +11,8 @@ public abstract record AssetSource(string Name)
 }
 
 /// <summary>
-/// Name-keyed access to every game file, in the engine's order
-/// (docs/formats/zix-index.md): loose files in the ZIX directory sources
+/// Name-keyed access to every game file, in the engine's order:
+/// loose files in the ZIX directory sources
 /// other than i76.zfs first, then ZFS records, then members of the nested
 /// .pak files. Names are case-insensitive.
 ///

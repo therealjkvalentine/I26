@@ -43,7 +43,7 @@ kept. Typed views sit over copies of the payloads and are merged back slot for s
 - **Objects** (`MapObject`): the 100-byte payload itself. Properties: `Name` (7-bit text, 1-8 chars), `NameFlags` (the name bytes'
   top bits, per-placement data), `Rotation` (3x3 row-major, row 2 is forward), `Yaw` (radians about +Y, 0 faces +Z), `Position`,
   `ObjectType` (+0x5c), `ObjectFlags` (+0x60; 0x10 is the player's car). The 36 bytes at 0x38 are kept untouched (zero in every
-  stock file). The engine overwrites each object's y from the terrain at load (docs/formats/mission-files.md), so a y in the file
+  stock file). The engine overwrites each object's y from the terrain at load, so a y in the file
   is only a hint.
 - **Roads** (`RoadEdit`, one per `RSEG`): `Kind` (texture family, kind % 3) and `Points`. A `RoadEditPoint` is the 24-byte record:
   the left edge (x, z), the right edge (x, z), the left y word (holds the point's centre z, not a height: `Move` keeps it the mean

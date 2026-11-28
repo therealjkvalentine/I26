@@ -153,7 +153,7 @@ public sealed class MapObject
 
 /// <summary>
 /// One RSEG point, 24 bytes: the road's left edge (x, centre z, z), then the right edge (x, a flag word that is 0 or 36, z)
-/// (docs/formats/mission-files.md; Roads.cs). The y words are not heights (the engine overwrites both from the terrain at
+/// (Roads.cs). The y words are not heights (the engine overwrites both from the terrain at
 /// load): the left y holds the point's centre z. <see cref="Move"/> keeps that word consistent.
 /// </summary>
 public sealed class RoadEditPoint

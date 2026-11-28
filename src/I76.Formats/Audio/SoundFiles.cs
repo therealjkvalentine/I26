@@ -9,7 +9,7 @@ public sealed record Pcm(int Channels, int Rate, int Bits, byte[] Data)
 }
 
 /// <summary>
-/// The game's sounds: plain .wav, or .gpw (docs/formats/misc-data-files.md in
+/// The game's sounds: plain .wav, or .gpw (in
 /// the original game): a 28-byte "GAS0" header, then a RIFF/WAVE stream. A ".wav"
 /// name with no such file resolves to the .gpw of the same stem, which is
 /// how engsnd.dat's names (aheli.wav, eishp.wav) reach their data.

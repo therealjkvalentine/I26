@@ -13,12 +13,12 @@ using Xunit;
 namespace I76.Sim.Tests;
 
 /// <summary>
-/// When a destroyed car stops the player's car and when it does not. The original (static reading of the vehicle's state
-/// update at 0x465370, the 1998 build): a computer car's death starts a 10 s timer; while it runs the car is still in the
-/// movers' collision list, so it is hit, pushed and rammed as a live car is. At the timer's end, outside a melee, the
-/// routine at 0x434870 takes its collider out of that list (0x46555c): from then on nothing collides with the wreck, cars
+/// When a destroyed car stops the player's car and when it does not. The original (its vehicle state update, as the 1998 build
+/// does it): a computer car's death starts a 10 s timer; while it runs the car is still in the
+/// movers' collision list, so it is hit, pushed and rammed as a live car is. At the timer's end, outside a melee, its
+/// collider is taken out of that list: from then on nothing collides with the wreck, cars
 /// and rounds alike, though it is still drawn. The timer is the car's shared one: an oil slick met while dying resets it to
-/// 2 s with flag 0x400, the end then is not the wreck's (0x8c08 != 0x8000, 0x465494) and the collider is never unlinked.
+/// 2 s with flag 0x400, the end then is not the wreck's (the flags no longer read as a wreck's) and the collider is never unlinked.
 /// The sweeps drive the player's car at wrecks of every age, from every side, at several speeds, and count the contacts.
 ///
 /// The port's rule (<see cref="SimWorld.WrecksStaySolid"/>, docs/deviations.md "Wrecks stay solid"; off, everything above):
