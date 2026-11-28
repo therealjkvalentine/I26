@@ -731,6 +731,13 @@ without the clips letters them only. (The notepad and the objectives' lettering 
 ("Taurus: Get over to the oil field.") for its length and two seconds more; Groove's own lines are said from the player's car, so the
 CB handset comes up as for the stock lines he speaks.
 
+**The stock leave-map warnings** (the library routine every job keeps: a clip at 275 m from an exit, another at 175 m, the failure at
+50 m) are lettered the same way, in the remix's own words for what each means: "You're leaving the area. Turn back." and "Last
+warning: turn back." (in the player's voice "I'm leaving the area." and "Last chance to turn back."), then "You can't just
+leave.", with the clip's speaker by its stem's voice code (sgc Groove, sta and tau Taurus, jad Jade). Which clip is which is read
+from the routine's code (`CoopRoutines.LeaveLines`: its radio lines in order), not from the clips; in co-op the host sends each
+player his own warning and his game letters it. Lettering only: the routine and the radio are as they were.
+
 **Which line where** (`RemixVoice.Plan`, called by the director after a job is filled, on a stream of its own from the job's seed: the
 rest of the roll is unchanged). Each template's radio moments (start, contact, each step, reinforcements one by one, counts, the clock,
 the convoy's getaway, a defence's last structure, the win) state what is true of the job then: the place's kind (`place:oil field`,
