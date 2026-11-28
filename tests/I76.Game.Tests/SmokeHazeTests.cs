@@ -6,7 +6,7 @@ using V3 = System.Numerics.Vector3;
 namespace I76.Game.Tests;
 
 /// <summary>
-/// Graphic Detail's Smoke Linger ([port] smoke_haze, SmokeHaze): Normal by default; Long lets a puff spread on past its life as a
+/// The haze (SmokeHaze): Smoke Linger past 24 s ([port] smoke_hang, SmokeLinger; what Long was) lets a puff spread on past its life as a
 /// haze whose smoke (density times area) is kept as it widens and merges, that fades to nothing at the threshold, and whose budget
 /// raises the threshold when the haze covers too much of the screen. Without the engine.
 /// </summary>
@@ -14,45 +14,40 @@ namespace I76.Game.Tests;
 public class SmokeHazeTests
 {
     [Fact]
-    public void NormalIsTheDefaultAndLongIsWrittenOnlyWhenChosen()
+    public void TheHazeIsOnByDefaultAndTheRowCopiesAndResets()
     {
         var s = new ShellSettings();
-        Assert.False(s.SmokeHaze);
-        Assert.Equal(0, SmokeLingerRow.Index(s));
-        SmokeLingerRow.Step(s);
-        Assert.True(s.SmokeHaze);
-        Assert.Equal("Long" + ShellSettings.PortMark, SmokeLingerRow.Names[SmokeLingerRow.Index(s)]);
-        Assert.Equal(GraphicsPages.Effects, GraphicsPages.PageOf(GraphicsRow.SmokeLinger));
+        Assert.True(s.SmokeSeconds > SmokeLinger.EndsWithLifeUpTo);
+        s.SmokeSeconds = 16;
         var t = new ShellSettings();
         GraphicsPages.Copy(GraphicsRow.SmokeLinger, s, t);
-        Assert.True(t.SmokeHaze);
+        Assert.Equal(16, t.SmokeSeconds);
         GraphicsPages.Reset(t, GraphicsRow.SmokeLinger);
-        Assert.False(t.SmokeHaze);
-        foreach (bool look1997 in new[] { false, true }) Assert.NotEmpty(GraphicsHelp.Text(GraphicsRow.SmokeLinger, look1997));
+        Assert.Equal(SmokeLinger.Default, t.SmokeSeconds);
     }
 
     [Fact]
-    public void ItPersistsAndAnOlderFileIsNormal()
+    public void ItPersistsAndTheForkMainFileGetsTheDefault()
     {
-        Assert.False(new ShellSettings().Write(null).HasSectionKey("port", "smoke_haze"));
-        var file = new ShellSettings { SmokeHaze = true }.Write(null);
-        Assert.True((bool)file.GetValue("port", "smoke_haze"));
-        Assert.True(ShellSettings.Read(file).SmokeHaze);
-        Assert.False(ShellSettings.Read(ShellFileCompatTests.Parse(ShellFileCompatTests.ForkMainFile)).SmokeHaze);
+        Assert.False(new ShellSettings().Write(null).HasSectionKey("port", "smoke_hang"));
+        var file = new ShellSettings { SmokeSeconds = 120 }.Write(null);
+        Assert.Equal(120L, (long)file.GetValue("port", "smoke_hang"));
+        Assert.Equal(120, ShellSettings.Read(file).SmokeSeconds);
+        Assert.Equal(SmokeLinger.Default, ShellSettings.Read(ShellFileCompatTests.Parse(ShellFileCompatTests.ForkMainFile)).SmokeSeconds);
     }
 
     [Fact]
     public void TheSettingReachesTheSmoke()
     {
-        bool was = SmokeHaze.Long;
+        int was = SmokeLinger.Seconds;
         try
         {
-            OriginalBehavior.Apply(new ShellSettings { SmokeHaze = true });
-            Assert.True(SmokeHaze.Long);
+            OriginalBehavior.Apply(new ShellSettings { SmokeSeconds = 16 });
+            Assert.False(SmokeHaze.On);
             OriginalBehavior.Apply(new ShellSettings());
-            Assert.False(SmokeHaze.Long);
+            Assert.True(SmokeHaze.On);
         }
-        finally { SmokeHaze.Long = was; }
+        finally { SmokeLinger.Seconds = was; }
     }
 
     [Theory]
@@ -60,6 +55,14 @@ public class SmokeHazeTests
     [InlineData(2.2f, 0.42f)]   // a rocket trail's
     [InlineData(1.5f, 0.3f)]   // thin steam
     public void AGrowingPuffKeepsItsSmokeAndThinsAsTheInverseOfItsArea(float size, float dens)
+    {
+        int was = SmokeLinger.Seconds;
+        SmokeLinger.Seconds = 157;   // 150 s of haze (a coarser step's float noise aside, the rule is the same at 5 min)
+        try { Grows(size, dens); }
+        finally { SmokeLinger.Seconds = was; }
+    }
+
+    private static void Grows(float size, float dens)
     {
         float k = SmokeHaze.Growth(size, dens), mass = dens * size * size, s = size, lastGrowth = float.MaxValue;
         int steps = (int)MathF.Round(SmokeHaze.HazeSeconds / 0.1f);
@@ -176,14 +179,14 @@ public class SmokeHazeTests
     [Fact]
     public void LongStartsDenserAndDarkerAndNormalIsUntouched()
     {
-        bool was = SmokeHaze.Long;
+        int was = SmokeLinger.Seconds;
         try
         {
-            SmokeHaze.Long = false;
+            SmokeLinger.Seconds = 16;
             foreach (float d in new[] { 0.3f, 0.42f, 0.84f }) Assert.Equal(d, SmokeHaze.StartDens(d));
             foreach (float k in new[] { 0f, 0.08f, 0.4f, 1f }) Assert.Equal(k, SmokeHaze.StartDark(k));
             Assert.Equal(0.65f, SmokeHaze.LayerCap(0.65f, false));
-            SmokeHaze.Long = true;
+            SmokeLinger.Seconds = 300;
             Assert.Equal(0.42f * SmokeHaze.DensBoost, SmokeHaze.StartDens(0.42f), 5);
             Assert.True(SmokeHaze.StartDens(0.84f) <= 2f);   // past 1 the puff's soft edge fills in (SmokeStart's density)
             Assert.True(SmokeHaze.StartDark(0.08f) > 0.08f);
@@ -191,13 +194,17 @@ public class SmokeHazeTests
             Assert.Equal(SmokeHaze.LongCap, SmokeHaze.LayerCap(0.65f, false));
             Assert.Equal(0.5f, SmokeHaze.LayerCap(0.5f, true));   // the I76_SMOKE_CAP hook wins
         }
-        finally { SmokeHaze.Long = was; }
+        finally { SmokeLinger.Seconds = was; }
     }
 
     [Fact]
-    public void ALoneHazeFadesOverTwoToThreeMinutesAndATrailStaysVisible()
+    public void ALoneHazeFadesOverTheLingerAndATrailStaysVisible()
     {
-        Assert.InRange(SmokeHaze.HazeSeconds, 120f, 180f);
+        Assert.InRange(SmokeHaze.HazeSeconds, 10f, 300f);
+        int was = SmokeLinger.Seconds;
+        SmokeLinger.Seconds = 157;   // the old Long's 150 s of haze
+        try { Assert.InRange(SmokeHaze.HazeSeconds, 149f, 151f); }
+        finally { SmokeLinger.Seconds = was; }
         // a rocket trail's puff under Long (2.2 m, 0.42 boosted) is still several times the threshold half a minute on
         float size = 2.2f, dens = 0.42f * SmokeHaze.DensBoost, k = SmokeHaze.Growth(size, dens);
         float s = SmokeHaze.Grow(size, k, 30f);

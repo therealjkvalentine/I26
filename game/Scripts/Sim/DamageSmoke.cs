@@ -67,8 +67,8 @@ public partial class DamageSmoke : Node3D
     // area), Into the puff it is handing its smoke to (-1 none) and Mass0 what it had when it began to; an adopted one (Adopt) Waits
     // that long in the haze, unseen and still, then shows over FadeIn
     private struct MPuff { public bool Live, Far, Haze; public double X, Y, Z; public float Vx, Vy, Vz, Age, Life, End, Dens, Dark, Seed, Lift, S, K, Mass, Mass0, Wait, FadeIn, Gone, Start, Span, Rate, Stage1, Early, Loss; public int Into; public bool Slow, Brief; }
-    // Start: its size at birth (0.8 m, a gun's puff smaller); Brief: a gun's puff (GunPuff): it ends with its life under Long too (its Span its
-    // Life), and the air holds it. Span: Normal's life on SmokeFade's curve (Life is the hand-over under Long: HandAt of it); Slow: a haze puff
+    // Start: its size at birth (0.8 m, a gun's puff smaller); Brief: a gun's puff (GunPuff): the air holds it, and in the haze it spreads
+    // slowly from its own small size (HandOver). Span: Normal's life on SmokeFade's curve (Life is the hand-over under Long: HandAt of it); Slow: a haze puff
     // taken on from that curve with no step (SmokeHaze.SlowSize): Rate its growth (m/s), Stage1 the rest of Normal's life, Early its easing,
     // Loss its smoke's decay
     // Gone: seconds left of its fade when the pool takes it back (SmokeFade.Retire; 0 none)
@@ -109,10 +109,9 @@ public partial class DamageSmoke : Node3D
     /// </summary>
     private static (float Life, float Size, float Dens) Young(in MPuff p)
     {
-        // Long: Normal's size at every age until the hand-over (HandAt of Normal's life), at its own (denser) density, unfaded; a gun's puff
-        // (Brief) always as Normal's: it ends with its life
+        // the haze: Normal's size at every age until the hand-over (HandAt of Normal's life), at its own (denser) density, unfaded
         float lf = p.Age / p.Span, size = SmokeFade.Size(p.Start, p.End, lf);
-        return SmokeHaze.On && !p.Brief ? (lf, size, p.Dens) : (lf, size, p.Dens * SmokeFade.Out(lf));
+        return SmokeHaze.On ? (lf, size, p.Dens) : (lf, size, p.Dens * SmokeFade.Out(lf));
     }
 
     /// <summary>A haze puff's shader age: a slow one's goes on from Normal's (SmokeHaze.SlowShaderAge), an adopted one's as before.</summary>
@@ -395,7 +394,7 @@ public partial class DamageSmoke : Node3D
             if ((p.Age += (float)dt) >= p.Life)
             {
                 // Smoke Linger Long: past its life the puff spreads on as a thinning haze (SmokeHaze), and goes only once it is faint
-                if (!hazeOn || p.Brief) { p.Live = false; continue; }
+                if (!hazeOn) { p.Live = false; continue; }
                 if (!p.Haze) HandOver(ref p);
                 if (!HazeStep(i, ref p, (float)dt, threshold)) { p.Live = false; continue; }
                 liveM++; haze++;
@@ -418,29 +417,36 @@ public partial class DamageSmoke : Node3D
         if (SmokeFade.Crowded(liveM, pool))
             for (int k = 0, at = _mnext % pool; k < SmokeFade.RetireAhead(pool); k++, at = (at + 1) % pool)
                 if (_mp[at].Live && _mp[at].Gone <= 0f) { _mp[at].Gone = SmokeFade.RetireSeconds; _retired++; }
-        if (Stats && (_poolStatN++ % 120) == 0) GD.Print($"smoke pool: {liveM} of {pool} ({100f * liveM / pool:0}%), haze {haze}, retired so far {_retired}, puffs not made {_skipped}, pressure {_pressure:0.00}");
+        if (Stats && (_poolStatN++ % 120) == 0) GD.Print($"smoke pool: {liveM} of {pool} ({100f * liveM / pool:0}%), haze {haze}, retired so far {_retired}, faint puffs given way {_stolen}, pressure {_pressure:0.00}");
         if (hazeOn && haze > 1) Merge();
         DrawModern();
     }
 
     // ---- Smoke Linger Long (SmokeHaze): the puffs past their life ----
     private float _pressure = 1f;
-    private int _retired, _skipped, _poolStatN;   // I76_SMOKE_STATS: puffs the pool faded out to make room, puffs not made for want of a slot
+    private int _retired, _stolen, _poolStatN;   // I76_SMOKE_STATS: puffs the pool faded out to make room, faint puffs taken at once for want of a slot
     private int _hazeLive, _mergeFrame;
     private readonly Dictionary<int, int> _cells = [];
 
     /// <summary>
-    /// Long: a puff's own life is over (HandAt of Normal's): the haze takes it on from where it is on Normal's curve, its size, its growth
-    /// rate and its density, with no step (SmokeHaze.SlowSize); a puff of another kind (its Span its Life) as before.
+    /// The haze: a puff's own life is over (HandAt of Normal's): the haze takes it on from where it is on Normal's curve, its size, its growth
+    /// rate and its density, with no step (SmokeHaze.SlowSize); a gun's puff (Brief) from its size there, its area growing slowly at the
+    /// steady rate that thins it away over the haze's time (SmokeHaze.Growth: a wisp a metre across is some three metres at the end, not
+    /// a damage cloud's twenty); a puff of another kind (its Span its Life) as before.
     /// </summary>
     private static void HandOver(ref MPuff p)
     {
         p.Haze = true; p.Into = -1;
-        if (p.Span > p.Life + 1e-3f)
+        if (p.Brief)
+        {
+            p.S = SmokeFade.Size(p.Start, p.End, p.Life / p.Span);
+            p.K = SmokeHaze.Growth(p.S, p.Dens); p.Mass = p.Mass0 = p.Dens * p.S * p.S;
+        }
+        else if (p.Span > p.Life + 1e-3f)
         {
             float lf = p.Life / p.Span;
-            p.S = SmokeFade.Size(0.8f, p.End, lf);
-            p.Rate = SmokeFade.Rate(0.8f, p.End, lf, p.Span);
+            p.S = SmokeFade.Size(p.Start, p.End, lf);
+            p.Rate = SmokeFade.Rate(p.Start, p.End, lf, p.Span);
             p.Stage1 = p.Span - p.Life; p.Early = SmokeHaze.EarlySpread(p.Span);
             p.Mass = p.Mass0 = p.Dens * p.S * p.S;
             p.Loss = SmokeHaze.SlowLoss(p.Mass, p.S, p.Rate, p.Stage1, p.Early);
@@ -605,27 +611,48 @@ public partial class DamageSmoke : Node3D
     }
 
     /// <summary>
-    /// A firing gun's puff (GunSmoke): at <paramref name="at"/> (game axes), leaving with <paramref name="vel"/>, light grey-white, its size,
-    /// density and life from <paramref name="g"/>; it grows and fades out over its life (SmokeFade) and ends with it under Long too. Never a
-    /// slot still showing: when the pool has none free the puff is not made (the pool retires its oldest ahead of the ring).
+    /// A firing gun's puff (GunSmoke): at <paramref name="at"/> (game axes), leaving with <paramref name="vel"/>, light grey-white,
+    /// its size, density and life from <paramref name="g"/>, <paramref name="age"/> s old already (a round fired earlier in the frame). Its life
+    /// is Smoke Linger's as every smoke's (SmokeLinger.Factor): within 24 s it grows and fades out with it; past that it hangs on in the haze
+    /// (HandOver) and merges with its neighbours. Always made: a full pool gives up its faintest puff (Slot).
     /// </summary>
-    public static bool GunPuff(System.Numerics.Vector3 at, System.Numerics.Vector3 vel, GunSmoke.Puff g)
+    public static bool GunPuff(System.Numerics.Vector3 at, System.Numerics.Vector3 vel, GunSmoke.Puff g, float age = 0f)
     {
         if (Current is not { _ready: true, _modern: true } s) return false;
-        int pool = SmokeHaze.On ? CapM : SmokeLinger.Pool(CapBase);
-        s._mnext %= pool;
-        for (int tries = 0; tries < 256 && s._mp[s._mnext].Live; tries++) s._mnext = (s._mnext + 1) % pool;
-        if (s._mp[s._mnext].Live) return false;
-        ref var p = ref s._mp[s._mnext];
-        s._mnext = (s._mnext + 1) % pool;
+        ref var p = ref s._mp[s.Slot(SmokeHaze.On ? CapM : SmokeLinger.Pool(CapBase))];
         float r1 = (float)s._rng.NextDouble(), r2 = (float)s._rng.NextDouble(), r3 = (float)s._rng.NextDouble();
         p = new MPuff
         {
-            Live = true, Brief = true, X = at.X, Y = at.Y, Z = at.Z, Vx = vel.X, Vy = vel.Y, Vz = vel.Z,
-            Life = g.Life * (0.85f + 0.3f * r1), Start = g.Start, End = g.Final * (0.85f + 0.3f * r2) / SmokeFade.Grow, Dens = g.Dens, Dark = 0f, Seed = r3, Lift = 0f,
+            Live = true, Brief = true, X = at.X, Y = at.Y, Z = at.Z, Vx = vel.X, Vy = vel.Y, Vz = vel.Z, Age = age,
+            Start = g.Start, End = g.Final * (0.85f + 0.3f * r2) / SmokeFade.Grow, Dens = g.Dens, Dark = 0f, Seed = r3, Lift = 0f,
         };
-        p.Span = p.Life;   // its own life is its curve's: it fades with it and never hands over
+        // Smoke Linger's life: its curve's span, the haze taking it on at HandAt of it
+        p.Span = g.Life * (0.85f + 0.3f * r1) * SmokeLinger.Factor;
+        p.Life = SmokeHaze.On ? p.Span * SmokeHaze.HandAt : p.Span;
         return true;
+    }
+
+    /// <summary>
+    /// A slot for a new puff in a pool of <paramref name="pool"/>: under the haze the ring passes over haze puffs (not cut short for a new one;
+    /// the merging keeps them few), then takes the next free slot. With none free in reach (a long fight at a long linger), the faintest
+    /// puff there gives way, one the pool is already fading out first: a new puff, a shot's, is never dropped.
+    /// </summary>
+    private int Slot(int pool)
+    {
+        _mnext %= pool;
+        for (int tries = 0; tries < 64 && _mp[_mnext].Live && _mp[_mnext].Haze; tries++) _mnext = (_mnext + 1) % pool;
+        int at = _mnext, pick = -1;
+        float faintest = float.MaxValue;
+        for (int tries = 0; tries < 256; tries++, at = (at + 1) % pool)
+        {
+            ref var q = ref _mp[at];
+            if (!q.Live) { pick = at; break; }
+            float shown = q.Gone > 0f ? -1f : q.Dens * (q.Haze ? 1f : 4f);   // a young puff counts as denser: the haze gives way first
+            if (shown < faintest) { faintest = shown; pick = at; }
+        }
+        if (_mp[pick].Live) _stolen++;
+        _mnext = (pick + 1) % pool;
+        return pick;
     }
 
     /// <summary>
@@ -633,19 +660,12 @@ public partial class DamageSmoke : Node3D
     /// round's trail (RocketSmoke), an explosion's smoke (ModernFx). <paramref name="at"/> and <paramref name="vel"/> in game axes;
     /// <paramref name="size"/> and <paramref name="dens"/> as the puff was last drawn, <paramref name="life"/> its own life (the shader's
     /// age goes on from it); it waits <paramref name="wait"/> s unseen, then shows over <paramref name="fadeIn"/> s (0: at once, as it
-    /// was). Nothing when Normal, in the 1997 look, or past the budget's count.
+    /// was). Nothing within a short linger (no haze) or in the 1997 look; past the budget the haze thins its faintest instead (Pressure).
     /// </summary>
     public static void Adopt(System.Numerics.Vector3 at, System.Numerics.Vector3 vel, float size, float dens, float dark, float seed, float life, float wait = 0f, float fadeIn = 0f, bool far = false, float rate = -1f, float span = 0f)
     {
-        if (Current is not { _ready: true, _modern: true } s || !SmokeHaze.On || dens <= SmokeHaze.Threshold || s._hazeLive >= SmokeHaze.CountBudget * 2) return;
-        int pool = CapM;
-        s._mnext %= pool;
-        for (int tries = 0; tries < 64 && s._mp[s._mnext].Live && s._mp[s._mnext].Haze; tries++) s._mnext = (s._mnext + 1) % pool;
-        // as EmitModern: never a slot still showing
-        for (int tries = 0; tries < 256 && s._mp[s._mnext].Live; tries++) s._mnext = (s._mnext + 1) % pool;
-        if (s._mp[s._mnext].Live) return;
-        ref var p = ref s._mp[s._mnext];
-        s._mnext = (s._mnext + 1) % pool;
+        if (Current is not { _ready: true, _modern: true } s || !SmokeHaze.On || dens <= SmokeHaze.Threshold) return;
+        ref var p = ref s._mp[s.Slot(CapM)];
         life = MathF.Max(life, 0.5f);
         p = new MPuff
         {
@@ -688,15 +708,8 @@ public partial class DamageSmoke : Node3D
         float dens = (level < 1 ? Mathf.Lerp(0.3f, 0.6f, level) : Mathf.Lerp(0.6f, 0.5f, level - 1)) * 1.4f;
         float sizeMul = level < 1 ? Mathf.Lerp(0.7f, 1f, level) : Mathf.Lerp(1f, 1.3f, level - 1);
         sizeMul *= SizeBoost * (1f + 0.5f * (lift - 1f) / 1.6f);
-        int pool = SmokeHaze.On ? CapM : SmokeLinger.Pool(CapBase);
-        // under Smoke Linger Long the ring passes over the haze (a haze puff is not cut short for a new one; the merging keeps them few)
-        _mnext %= pool;
-        for (int tries = 0; tries < 64 && _mp[_mnext].Live && _mp[_mnext].Haze; tries++) _mnext = (_mnext + 1) % pool;
-        // a slot still showing is never taken: the next free one, else the puff is not made (the pool retires its oldest ahead of the ring)
-        for (int tries = 0; tries < 256 && _mp[_mnext].Live; tries++) _mnext = (_mnext + 1) % pool;
-        if (_mp[_mnext].Live) { _skipped++; return; }
-        ref var p = ref _mp[_mnext];
-        _mnext = (_mnext + 1) % pool;   // the oldest recycled once the linger's share of the pool is full
+        // the next free slot, else the faintest gives way (Slot); the oldest recycled once the linger's share of the pool is full
+        ref var p = ref _mp[Slot(SmokeHaze.On ? CapM : SmokeLinger.Pool(CapBase))];
         // only a little of the car's velocity: the rest it leaves behind. Spawned along the frame's travel
         p = new MPuff
         {

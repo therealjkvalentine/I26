@@ -6,10 +6,10 @@ namespace I76.Game.Tests;
 
 /// <summary>
 /// [port] gun_smoke (GunSmoke): the modern look's smoke from firing guns. Light by default; a machine gun's wisps at most a few a second a
-/// gun, a cannon's puff a shot; whiter and thinner than damage smoke, short-lived, fading to nothing (SmokeFade) and never handed to Long's
-/// haze; nothing for weapons that are not guns. Without the engine; the sources are checked to use the rules.
+/// gun, a cannon's puff a shot; whiter and thinner than damage smoke, living as long as Smoke Linger says (fading out with its life within
+/// 24 s, hanging on as a slowly spreading haze past it); nothing for weapons that are not guns. Without the engine; the sources are checked to use the rules.
 /// </summary>
-[Collection("SmokeStatics")]
+[Collection("OriginalBehavior")]   // SmokeLinger.Seconds is a static the settings tests set too
 public class GunSmokeTests
 {
     private static string Src(params string[] p)
@@ -82,14 +82,39 @@ public class GunSmokeTests
         var v = GunSmoke.Start(new System.Numerics.Vector3(0, 0, 30), new System.Numerics.Vector3(0, 0, 2));
         Assert.Equal(15f + GunSmoke.Push, v.Z, 3);
         Assert.True(MathF.Exp(-GunSmoke.Drag * 0.5f) < 0.3f);
-        // the sources: a gun's puff fades by Out under either Smoke Linger and ends with its life under Long too
+        // the sources: a gun's puff lives as long as Smoke Linger says (the factor every smoke takes) and past 24 s hangs on in the haze,
+        // spreading slowly from its own size (SmokeHaze.Growth)
         string dmg = Src("Sim", "DamageSmoke.cs"), cv = Src("Sim", "CombatView.cs");
         Assert.Contains("float lf = p.Age / p.Span, size = SmokeFade.Size(p.Start, p.End, lf);", dmg);
-        Assert.Contains("return SmokeHaze.On && !p.Brief ? (lf, size, p.Dens) : (lf, size, p.Dens * SmokeFade.Out(lf));", dmg);
-        Assert.Contains("p.Span = p.Life;   // its own life is its curve's", dmg);
-        Assert.Contains("if (!hazeOn || p.Brief) { p.Live = false; continue; }", dmg);
-        // and so never reaches the hand-over to the haze, which follows it
-        Assert.True(dmg.IndexOf("if (!hazeOn || p.Brief) { p.Live = false; continue; }", StringComparison.Ordinal) < dmg.IndexOf("if (!p.Haze) HandOver(ref p);", StringComparison.Ordinal));
+        Assert.Contains("return SmokeHaze.On ? (lf, size, p.Dens) : (lf, size, p.Dens * SmokeFade.Out(lf));", dmg);
+        Assert.Contains("p.Span = g.Life * (0.85f + 0.3f * r1) * SmokeLinger.Factor;", dmg);
+        Assert.Contains("if (!hazeOn) { p.Live = false; continue; }", dmg);
+        Assert.Contains("p.K = SmokeHaze.Growth(p.S, p.Dens); p.Mass = p.Mass0 = p.Dens * p.S * p.S;", dmg);
         Assert.Contains("GunSmoke.For(s.Weapon.Def.Kind, GunSmoke.Now) is { } gp", cv);
+    }
+
+    /// <summary>
+    /// In the haze a machine gun's wisp spreads slowly from its own size (its area at the rate that thins it away over the haze's time):
+    /// still there, a few metres across, minutes on at the longest linger, and gone by its end.
+    /// </summary>
+    [Fact]
+    public void AWispHangsOnForMinutesAtTheLongestLinger()
+    {
+        int was = SmokeLinger.Seconds;
+        try
+        {
+            SmokeLinger.Seconds = 300;
+            var mg = GunSmoke.For(1, GunSmoke.Level.Heavy)!.Value;
+            float span = mg.Life * SmokeLinger.Factor, life = span * SmokeHaze.HandAt;
+            float size = SmokeFade.Size(mg.Start, mg.Final / SmokeFade.Grow, life / span), mass = mg.Dens * size * size;
+            float k = SmokeHaze.Growth(size, mg.Dens);
+            float at120 = SmokeHaze.Grow(size, k, 120f);
+            Assert.InRange(at120, 1.5f, 4f);
+            Assert.False(SmokeHaze.Retired(SmokeHaze.Density(mass, at120)));
+            Assert.True(SmokeHaze.Retired(SmokeHaze.Density(mass, SmokeHaze.Grow(size, k, SmokeHaze.HazeSeconds + 1f))));
+            Assert.InRange(life + SmokeHaze.HazeSeconds, 290f, 305f);
+            Assert.Contains("p.K = SmokeHaze.Growth(p.S, p.Dens); p.Mass = p.Mass0 = p.Dens * p.S * p.S;", Src("Sim", "DamageSmoke.cs"));
+        }
+        finally { SmokeLinger.Seconds = was; }
     }
 }

@@ -17,7 +17,7 @@ public class SmokeLongTests
 
     private static (float Size, float Rate, float Hand, float Stage1, float Early, float Span) At(float end, float baseLife)
     {
-        float span = baseLife * SmokeLinger.Default / 100f, lf = SmokeHaze.HandAt;
+        float span = baseLife * SmokeLinger.HazeFactor, lf = SmokeHaze.HandAt;
         return (SmokeFade.Size(0.8f, end, lf), SmokeFade.Rate(0.8f, end, lf, span), span * lf, span * (1f - lf), SmokeHaze.EarlySpread(span), span);
     }
 
@@ -33,7 +33,7 @@ public class SmokeLongTests
     {
         foreach (var (end, b) in Puffs)
         {
-            float span = b * SmokeLinger.Default / 100f;
+            float span = b * SmokeLinger.HazeFactor;
             for (float age = 0f; age <= 20f; age += 0.05f)
             {
                 // Normal's puff is gone after its life (it has faded to nothing by then)
@@ -110,7 +110,7 @@ public class SmokeLongTests
         }
         string dmg = Src("DamageSmoke.cs"), rocket = Src("RocketSmoke.cs");
         Assert.Contains("p.Life = SmokeHaze.On ? p.Span * SmokeHaze.HandAt : p.Span;", dmg);
-        Assert.Contains("p.Rate = SmokeFade.Rate(0.8f, p.End, lf, p.Span);", dmg);
+        Assert.Contains("p.Rate = SmokeFade.Rate(p.Start, p.End, lf, p.Span);", dmg);
         Assert.Contains("SmokeHaze.SlowShaderAge(p.Age, p.Span)", dmg);
         Assert.Contains("rate: SmokeFade.Rate(Start, p.End, lf, p.Life), span: p.Life", rocket);
     }

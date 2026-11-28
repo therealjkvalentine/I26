@@ -136,7 +136,7 @@ public class SharedSettingsFileTests
         glow=1
         reflections=true
         smoke_lighting=true
-        smoke_haze=true
+        smoke_hang=60
         road_detail=true
         road_detail_strong=true
         heat_shimmer="road"
@@ -287,11 +287,9 @@ public class SharedSettingsFileTests
         night_station_light=50
         headlamp_throw=50
         muzzle_reach=50
-        smoke_linger=260
         smoke_start_dark=50
         smoke_start_density=100
         smoke_start_width=50
-        smoke_fade=60
         own_smoke="engine"
         music_tracks="all"
         ordnance_limit="unlimited"
@@ -351,7 +349,9 @@ public class SharedSettingsFileTests
     {
         var a = Keys(before);
         var b = Keys(after);
-        foreach (var (k, v) in a) Assert.True(b.TryGetValue(k, out var w) && v == w, $"{k.Item1}.{k.Item2}: {v} became {(w ?? "nothing")}");
+        // a key carried into another (smoke_haze into smoke_hang) goes at a save: what it said is kept in the key it went into
+        foreach (var (k, v) in a.Where(e => !ShellSettings.Migrated.Contains(e.Key))) Assert.True(b.TryGetValue(k, out var w) && v == w, $"{k.Item1}.{k.Item2}: {v} became {(w ?? "nothing")}");
+        Assert.Equal(ShellSettings.Read(before.Copy(), null, Packs).SmokeSeconds, ShellSettings.Read(after.Copy(), null, Packs).SmokeSeconds);
         var own = Keys(ShellSettings.Read(before.Copy(), null, Packs).Write(before, Packs));
         foreach (var k in b.Keys.Except(a.Keys)) Assert.True(own.ContainsKey(k), $"{k.Item1}.{k.Item2} was added");
     }
@@ -409,8 +409,8 @@ public class SharedSettingsFileTests
     {
         var disk = File(EveryKey + Unknown);
         var a = Keys(disk);
-        var b = Keys(Save(disk, s => s.SmokeHaze = false));
-        Assert.True(a.Remove(("port", "smoke_haze")));
+        var b = Keys(Save(disk, s => s.SmokeSeconds = I76.Game.Sim.SmokeLinger.Default));
+        Assert.True(a.Remove(("port", "smoke_hang")));
         Assert.Equal(a.OrderBy(k => k.Key).ToList(), b.OrderBy(k => k.Key).ToList());
     }
 

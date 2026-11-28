@@ -23,29 +23,27 @@ public class SmokeStartTests
     public void TheDefaultsAreBlackerDenserNarrowerAndAreNotWritten()
     {
         var s = new ShellSettings();
-        Assert.Equal((85, 200, 55, 150), (s.SmokeStartDark, s.SmokeStartDensity, s.SmokeStartWidth, s.SmokeFade));
+        Assert.Equal((85, 200, 55), (s.SmokeStartDark, s.SmokeStartDensity, s.SmokeStartWidth));
         Assert.True(SmokeStart.DefaultDark > SmokeStart.BeforeDark && SmokeStart.DefaultDensity > SmokeStart.BeforeDensity && SmokeStart.DefaultWidth < SmokeStart.BeforeWidth);
-        Assert.Equal(SmokeStart.BeforeFade, SmokeStart.DefaultFade);   // the long fade kept
         Assert.Empty(Cfg(s));
-        var other = new ShellSettings { SmokeStartDark = 0, SmokeStartDensity = 135, SmokeStartWidth = 100, SmokeFade = 300 };
+        var other = new ShellSettings { SmokeStartDark = 0, SmokeStartDensity = 135, SmokeStartWidth = 100 };
         var text = Cfg(other);
-        Assert.Equal(4, text.Count);
+        Assert.Equal(3, text.Count);
         var back = new ShellSettings();
         back.ReadSmokeStart(k => text.GetValueOrDefault(k));
-        Assert.Equal((0, 135, 100, 300), (back.SmokeStartDark, back.SmokeStartDensity, back.SmokeStartWidth, back.SmokeFade));
+        Assert.Equal((0, 135, 100), (back.SmokeStartDark, back.SmokeStartDensity, back.SmokeStartWidth));
     }
 
     [Theory]
-    [InlineData(null, 85, 200, 55, 150)]
-    [InlineData("x", 85, 200, 55, 150)]
-    [InlineData("-5", 0, 100, 30, 60)]
-    [InlineData("9999", 90, 250, 100, 600)]
-    public void TheFilesWordsAreClamped(string? word, int dark, int dens, int width, int fade)
+    [InlineData(null, 85, 200, 55)]
+    [InlineData("x", 85, 200, 55)]
+    [InlineData("-5", 0, 100, 30)]
+    [InlineData("9999", 90, 250, 100)]
+    public void TheFilesWordsAreClamped(string? word, int dark, int dens, int width)
     {
         Assert.Equal(dark, SmokeStart.ParseDark(word));
         Assert.Equal(dens, SmokeStart.ParseDensity(word));
         Assert.Equal(width, SmokeStart.ParseWidth(word));
-        Assert.Equal(fade, SmokeStart.ParseFade(word));
     }
 
     /// <summary>The narrowing is at the source only: the size at the end of a puff's life (and so the haze's spread) is Normal's.</summary>
@@ -74,34 +72,32 @@ public class SmokeStartTests
     [Fact]
     public void LongTakesTheKeysAndNormalDoesNot()
     {
-        bool was = SmokeHaze.Long;
+        int was = SmokeLinger.Seconds;
         try
         {
-            OriginalBehavior.Apply(new ShellSettings { SmokeStartDensity = 135, SmokeStartDark = 0, SmokeStartWidth = 100, SmokeFade = 150 });
-            SmokeHaze.Long = true;
-            if (SmokeHaze.Hook is not null || SmokeStart.Hook is not null) return;   // a run's hook decides
+            OriginalBehavior.Apply(new ShellSettings { SmokeStartDensity = 135, SmokeStartDark = 0, SmokeStartWidth = 100, SmokeSeconds = 300 });
+            if (SmokeLinger.Hook is not null || SmokeStart.Hook is not null) return;   // a run's hook decides
             Assert.Equal(0.79f, SmokeHaze.LongCap, 3);        // section IW's 0.8, near enough
             Assert.Equal(0.42f * 1.35f, SmokeHaze.StartDens(0.42f), 4);
             OriginalBehavior.Apply(new ShellSettings());
-            SmokeHaze.Long = true;
             Assert.Equal(0.95f, SmokeHaze.LongCap, 3);
             Assert.Equal(1.4f, SmokeHaze.StartDens(0.7f), 4);   // past 1: the puff's edge fills in
             Assert.Equal(0.85f, SmokeHaze.FreshDark, 4);
             Assert.Equal(0.55f, SmokeHaze.Scatter, 4);
-            Assert.Equal(150f, SmokeHaze.HazeSeconds);
-            SmokeHaze.Long = false;
+            Assert.Equal(300f - SmokeLinger.HandOverTypical, SmokeHaze.HazeSeconds, 3);
+            SmokeLinger.Seconds = 16;
             Assert.Equal(0.7f, SmokeHaze.StartDens(0.7f));
             Assert.Equal(0f, SmokeHaze.FreshDark);
             Assert.Equal(1f, SmokeHaze.Scatter);
             Assert.Equal(SmokeStart.Size(0.8f, 4f, 0.2f, 1f), SmokeHaze.PuffSize(0.8f, 4f, 0.2f));
         }
-        finally { SmokeHaze.Long = was; OriginalBehavior.Apply(new ShellSettings()); }
+        finally { OriginalBehavior.Apply(new ShellSettings()); SmokeLinger.Seconds = was; }
     }
 
     [Fact]
-    public void TheDeveloperPanelHasTheFourAsLiveSliders()
+    public void TheDeveloperPanelHasTheThreeAsLiveSliders()
     {
-        foreach (var (key, dflt) in new[] { ("smoke_start_dark", "85*"), ("smoke_start_density", "200*"), ("smoke_start_width", "55*"), ("smoke_fade", "150") })
+        foreach (var (key, dflt) in new[] { ("smoke_start_dark", "85*"), ("smoke_start_density", "200*"), ("smoke_start_width", "55*") })
         {
             var e = Assert.Single(I76.Game.Ui.DevSettings.All, e => e.Key == key);
             Assert.Equal(I76.Game.Ui.DevWhen.Live, e.When);

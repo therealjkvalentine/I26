@@ -55,10 +55,9 @@ public static class OriginalBehavior
         DashLight.Percent = s.DashLight;
         HeadlampThrow.Percent = s.HeadlampThrow;
         MuzzleReach.Percent = s.MuzzleReach;
-        SmokeLinger.Percent = s.SmokeLinger;
+        SmokeLinger.Seconds = s.SmokeSeconds;
         s.ApplySmokeStart();
         OwnSmoke.EngineOnly = s.OwnSmokeEngine;
-        SmokeHaze.Long = s.SmokeHaze;
         ThrownLight.Bright = s.ThrownLightBright;
         GunSmoke.Setting = s.GunSmoke;
         DamageView.MovieIgnition = s.MovieIgnition;

@@ -61,12 +61,9 @@ public static class DevSettings
     public static readonly int[] SmokeStartDarkSteps = [0, 10, 20, 30, 40, 50, 60, 70, 80, 85, 90];
     public static readonly int[] SmokeStartDensitySteps = [100, 120, 135, 150, 165, 180, 200, 225, 250];
     public static readonly int[] SmokeStartWidthSteps = [30, 40, 50, 55, 60, 70, 80, 90, 100];
-    public static readonly int[] SmokeFadeSteps = [60, 90, 120, 150, 180, 240, 300, 450, 600];
     private static DevSetting StartStep(string key, int[] steps, int before, Func<ShellSettings, int> get, Action<ShellSettings, int> set) =>
         new(key, [.. steps.Select(p => p == before ? $"{p}" : $"{p}{M}")], s => Nearest(steps, get(s)), (s, v) => set(s, steps[v]), DevWhen.Live,
             s => s.ApplySmokeStart(), Slider: true);
-    /// <summary>The smoke's lingers offered (I76.Game.Sim.SmokeLinger.Steps): 100 the lives as they were, the one unmarked.</summary>
-    private static readonly string[] SmokeLingerNames = [.. I76.Game.Sim.SmokeLinger.Steps.Select(p => p == 100 ? $"{p}" : $"{p}{M}")];
 
     /// <summary>The side-view mirrors' keys' values offered (I76.Game.Sim.MirrorBands): the one render's field across (45 is the rear mirror alone, the original's), each side mirror's share of the band outside the rear's, and where it sits; a value set by hand shows as the nearest.</summary>
     public static readonly int[] MirrorFovSteps = [45, 60, 75, 90, 105, 120], MirrorShareSteps = [25, 50, 75, 100], MirrorYawSteps = [30, 35, 40, 45, 50, 55, 60], MirrorDropSteps = [0, 50, 100, 125, 150, 200, 300], MirrorOverlapSteps = [0, 3, 6, 9, 12, 15, 20];
@@ -213,13 +210,11 @@ public static class DevSettings
             s => I76.Game.Sim.ThrownLight.Bright = s.ThrownLightBright),
         new("muzzle_reach", MuzzleReachNames, s => Nearest(MuzzleReachSteps, s.MuzzleReach), (s, v) => s.MuzzleReach = MuzzleReachSteps[v], DevWhen.Live,
             s => I76.Game.Sim.MuzzleReach.Percent = s.MuzzleReach),
-        new("smoke_linger", SmokeLingerNames, s => Nearest(I76.Game.Sim.SmokeLinger.Steps, s.SmokeLinger), (s, v) => s.SmokeLinger = I76.Game.Sim.SmokeLinger.Steps[v], DevWhen.Live,
-            s => I76.Game.Sim.SmokeLinger.Percent = s.SmokeLinger),
-        // Smoke Linger Long's fresh smoke (SmokeStart): live, so the start can be tuned while a wreck burns; the unmarked value is the one before the keys
+        // the haze's fresh smoke (SmokeStart): live, so the start can be tuned while a wreck burns; the unmarked value is the one before the keys
+        // (Smoke Linger is Graphic Detail's row)
         StartStep("smoke_start_dark", SmokeStartDarkSteps, SmokeStart.BeforeDark, s => s.SmokeStartDark, (s, v) => s.SmokeStartDark = v),
         StartStep("smoke_start_density", SmokeStartDensitySteps, SmokeStart.BeforeDensity, s => s.SmokeStartDensity, (s, v) => s.SmokeStartDensity = v),
         StartStep("smoke_start_width", SmokeStartWidthSteps, SmokeStart.BeforeWidth, s => s.SmokeStartWidth, (s, v) => s.SmokeStartWidth = v),
-        StartStep("smoke_fade", SmokeFadeSteps, SmokeStart.BeforeFade, s => s.SmokeFade, (s, v) => s.SmokeFade = v),
         new("own_smoke", [OwnSmoke.Any, OwnSmoke.Engine + M], s => s.OwnSmokeEngine ? 1 : 0, (s, v) => s.OwnSmokeEngine = v != 0, DevWhen.Live,
             s => OwnSmoke.EngineOnly = s.OwnSmokeEngine),
         new("rumble", ["original", "enhanced" + M], s => s.RumbleMode == I76.Formats.Input.RumbleMode.Enhanced ? 1 : 0,
@@ -276,6 +271,9 @@ public static class DevSettings
         new("hood_gloss", [.. Enumerable.Range(I76.Sim.Views.PaintFinish.Min, I76.Sim.Views.PaintFinish.Max + 1).Select(v => v == I76.Sim.Views.PaintFinish.Original ? $"{v}" : $"{v}{M}")],
             s => I76.Sim.Views.PaintFinish.Clamp(s.HoodGloss), (s, v) => s.HoodGloss = v, DevWhen.Live,
             s => I76.Game.Assets.MaterialLibrary.ApplyHoodGloss(s.HoodGloss), Slider: true),
+        // Graphic Detail's Smoke Linger (Effects), live
+        new("smoke_hang", [.. I76.Game.Sim.SmokeLinger.Steps.Select(v => $"{v}{M}")], s => I76.Game.Sim.SmokeLinger.Nearest(s.SmokeSeconds),
+            (s, v) => s.SmokeSeconds = I76.Game.Sim.SmokeLinger.Steps[v], DevWhen.Live, s => I76.Game.Sim.SmokeLinger.Seconds = s.SmokeSeconds),
     ];
 
     /// <summary>

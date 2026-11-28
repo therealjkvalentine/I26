@@ -184,7 +184,7 @@ public static class GraphicsPages
             case GraphicsRow.Garage3D: t.Garage3D = f.Garage3D; break;
             case GraphicsRow.MenuWidth: t.MenuWide = f.MenuWide; break;
             case GraphicsRow.SmokeLighting: t.SmokeLighting = f.SmokeLighting; break;
-            case GraphicsRow.SmokeLinger: t.SmokeHaze = f.SmokeHaze; break;
+            case GraphicsRow.SmokeLinger: t.SmokeSeconds = f.SmokeSeconds; break;
             case GraphicsRow.HeatShimmer: t.HeatShimmer = f.HeatShimmer; break;
             case GraphicsRow.HeatStrength: t.HeatStrength = f.HeatStrength; break;
             case GraphicsRow.TerrainShadows: t.TerrainShadows = f.TerrainShadows; break;

@@ -1,8 +1,9 @@
 namespace I76.Game.Sim;
 
 /// <summary>
-/// Graphic Detail's Smoke Linger ([port] smoke_haze, SmokeLingerRow), the modern look's: Long lets the smoke of the damaged cars and of
-/// the burning wrecks (cars and scenery; DamageSmoke) hang in the air after a puff's own life as a spreading haze. A puff that has
+/// The modern look's haze: past <see cref="SmokeLinger.EndsWithLifeUpTo"/> seconds of Graphic Detail's Smoke Linger ([port] smoke_hang,
+/// SmokeLinger) the smoke of the damaged cars, of the burning wrecks (cars and scenery; DamageSmoke), of the trails, the explosions and
+/// the guns hangs in the air after a puff's own life as a spreading haze. A puff that has
 /// lived its life (as Normal draws it) keeps growing, ever more slowly, as smoke diffuses (its area grows at a steady rate:
 /// <see cref="Grow"/>), and its density thins as its area grows, the smoke in it conserved (density times area is its mass), so it
 /// becomes a faint haze. It drifts with the wind, rises less as it cools, and goes only once it is below <see cref="Threshold"/>,
@@ -10,25 +11,19 @@ namespace I76.Game.Sim;
 /// (<see cref="Absorb"/>: the smaller hands its smoke to the larger over <see cref="AbsorbSeconds"/>, the larger moving and widening to
 /// cover both), so a column of hundreds of puffs ends as a few wide, faint ones and the overdraw stays bounded; over the budget
 /// (<see cref="Pressure"/>: haze quads' screen coverage or their count) the threshold rises, so the faintest, oldest go first. Normal
-/// (the default) is today's: each puff ends with its life. The original's damage puff lives 20 frames; this is a deviation, and
+/// (a short setting) is as before: each puff ends with its life. The original's damage puff lives 20 frames; this is a deviation, and
 /// rendering only: nothing here reaches the simulation or the wire. No engine: the tests check the rules.
 /// </summary>
 public static class SmokeHaze
 {
-    /// <summary>The setting (Graphic Detail's Smoke Linger Long); the modern look's only (the 1997 look's puffs are the original's).</summary>
-    public static bool Long { get; set; }
-
-    /// <summary>I76_SMOKE_HAZE=0/1 overrides the file for a run (a before | after).</summary>
-    public static readonly bool? Hook = System.Environment.GetEnvironmentVariable("I76_SMOKE_HAZE") switch { "1" => true, "0" => false, _ => null };
-
-    /// <summary>The setting now: the hook, else the file's.</summary>
-    public static bool On => Hook ?? Long;
+    /// <summary>Whether the puffs hang on as haze (Smoke Linger past <see cref="SmokeLinger.EndsWithLifeUpTo"/> s; what Long was); the modern look's only.</summary>
+    public static bool On => SmokeLinger.Haze;
 
     /// <summary>A puff's density under which it is gone (the smoke layer's per-puff opacity is about two thirds of it at the centre).</summary>
     public const float Threshold = 0.022f;
 
-    /// <summary>Seconds a lone puff of any density takes, after its own life, to thin to <see cref="Threshold"/> (merged ones, holding more smoke, last longer): [port] smoke_fade (SmokeStart).</summary>
-    public static float HazeSeconds => SmokeStart.Fade;
+    /// <summary>Seconds a lone puff of any density takes, after its own life, to thin to <see cref="Threshold"/> (merged ones, holding more smoke, last longer): the rest of Smoke Linger's seconds (SmokeLinger.HazeSeconds).</summary>
+    public static float HazeSeconds => SmokeLinger.HazeSeconds;
 
     /// <summary>Long's puffs start denser than Normal's (wrecks, damage smoke, trails, the explosions' haze): their density times this ([port] smoke_start_density, SmokeStart).</summary>
     public static float DensBoost => SmokeStart.Density;
@@ -36,7 +31,7 @@ public static class SmokeHaze
     /// <summary>Long's puffs start darker: their darkness (0 steam white .. 1 oily black) moved this far toward black.</summary>
     public const float DarkShift = 0.25f;
 
-    /// <summary>The mirrors' per-puff stand-in (MirrorDraw, I76_MIRROR_SMOKE=billows) caps a puff here under Long (0.65 under Normal), rising with the start density (SmokeStart.Cap); the smoke layer has no cap (SmokeSum).</summary>
+    /// <summary>The mirrors' per-puff stand-in (MirrorDraw, I76_MIRROR_SMOKE=billows) caps a puff here under the haze (0.65 otherwise), rising with the start density (SmokeStart.Cap); the smoke layer has no cap (SmokeSum).</summary>
     public static float LongCap => SmokeStart.Cap(DensBoost);
 
     /// <summary>A fresh dark puff's extra blackness for the layer's shader (SmokeStart.Shade): Long's [port] smoke_start_dark, Normal's none.</summary>
@@ -54,7 +49,7 @@ public static class SmokeHaze
     /// <summary>A puff's starting darkness: Normal's as it is, Long's moved <see cref="DarkShift"/> of the way to black.</summary>
     public static float StartDark(float dark) => On ? dark + (1f - dark) * DarkShift : dark;
 
-    /// <summary>The stand-in's cap: <paramref name="normal"/> (the I76_SMOKE_CAP hook's or 0.65), Long's higher unless the hook set it.</summary>
+    /// <summary>The stand-in's cap: <paramref name="normal"/> (the I76_SMOKE_CAP hook's or 0.65), the haze's higher unless the hook set it.</summary>
     public static float LayerCap(float normal, bool hooked) => On && !hooked ? MathF.Max(normal, LongCap) : normal;
 
     /// <summary>The time a merged puff takes to hand its smoke over.</summary>
@@ -66,9 +61,18 @@ public static class SmokeHaze
     /// <summary>The rise's time constant in the haze (s): it slows to nothing as it cools.</summary>
     public const float CoolSeconds = 6f;
 
-    /// <summary>The budget: haze quads' summed screen coverage (screens, before the depth test) and their count.</summary>
-    public const float CoverBudget = 2f;
-    public const int CountBudget = 2500;
+    /// <summary>
+    /// The budget: haze quads' summed screen coverage (screens, before the depth test) and their count (I76_HAZE_BUDGET=cover,count for a run):
+    /// 8 and 6000 since the haze hangs for minutes (2 and 2500 before: one smoking car seen close from the chase view raised the haze's threshold
+    /// five to seven times, so it went long before its time; eight black-smoking cars fighting for five minutes at 8 measured the same smoke pass,
+    /// about 0.06 ms at 1920x1080 on an RTX 5090, and a pressure of at most 4.7 against 14.7).
+    /// </summary>
+    public static readonly float CoverBudget = Budget(0, 8f);
+    public static readonly int CountBudget = (int)Budget(1, 6000f);
+
+    private static float Budget(int k, float d) =>
+        System.Environment.GetEnvironmentVariable("I76_HAZE_BUDGET")?.Split(',') is { Length: 2 } v
+        && float.TryParse(v[k], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f) && f > 0f ? f : d;
 
     /// <summary>
     /// A puff's growth rate in the haze (its area, metres squared a second) from its size <paramref name="size"/> and density
