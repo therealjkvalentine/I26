@@ -4379,6 +4379,10 @@ public partial class Main : Node3D
 		var d = _mode1997 ? (I76.Game.World.SoftwareLook.Active ? I76.Formats.Imaging.HudTone.Display.Software1997 : I76.Formats.Imaging.HudTone.Display.Card1997)
 			: IsCard(_lighting) ? I76.Formats.Imaging.HudTone.Display.ModernCard : I76.Formats.Imaging.HudTone.Display.ModernFilmic;
 		I76.Game.Ui.HudToneMaterial.Set(I76.Formats.Imaging.HudTone.Table(d, _brightnessLevel, ModernBrightness(_brightnessLevel)));
+		// the mirrors' glass: their picture is already through this display (a copy of the view's environment), so the glass undoes it
+		// (I76_MIRROR_TONE=0: drawn as before, through it twice, for a before | after)
+		if (System.Environment.GetEnvironmentVariable("I76_MIRROR_TONE") != "0")
+			I76.Game.Ui.HudToneMaterial.SetGlass(I76.Formats.Imaging.HudTone.Undo(d, _brightnessLevel, ModernBrightness(_brightnessLevel)));
 	}
 
 	private readonly Dictionary<int, ImageTexture> _cardCurves = [];

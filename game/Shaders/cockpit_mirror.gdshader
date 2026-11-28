@@ -118,6 +118,25 @@ const vec3 KEY_GLASS_OUT = vec3(0.35, 0.35, 0.0);
 
 #include "res://Shaders/mirror_view.gdshaderinc"
 
+// The picture is a render through a copy of the view's environment, so it is already through the display (its tonemap, exposure,
+// colour correction, Monitor Brightness); drawn as it is, the view took it through that a second time (the modern look's mirror darker
+// and duller than the scene, the 1997 look's brighter). The glass writes what the view shows as the render's colour (HudTone.Undo,
+// i76_mirror_tone, by the render's sRGB value), times the prelit gain in the modern look as the cockpit's art is; off (no table yet)
+// as it was. The original drew the mirror into the frame, through the one ramp.
+global uniform sampler2D i76_mirror_tone : filter_linear, repeat_disable;
+global uniform bool i76_mirror_tone_on;
+global uniform float i76_prelit_gain;
+
+vec3 glass_srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }
+
+vec3 shown(vec3 lin) {
+	if (!i76_mirror_tone_on) return lin;
+	float n = float(textureSize(i76_mirror_tone, 0).x);
+	vec3 u = clamp(glass_srgb(lin), 0.0, 1.0) * ((n - 1.0) / n) + 0.5 / n;
+	vec3 w = vec3(texture(i76_mirror_tone, vec2(u.r, 0.5)).r, texture(i76_mirror_tone, vec2(u.g, 0.5)).r, texture(i76_mirror_tone, vec2(u.b, 0.5)).r);
+	return w * (faithful ? 1.0 : i76_prelit_gain);
+}
+
 // the signed distance to a convex quad (negative inside), corners in order
 float sd_quad(vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {
 	vec2 v[4] = vec2[4](a, b, c, d);
@@ -261,7 +280,7 @@ void fragment() {
 	if (pane) {
 		vec2 pv = (puv - view_box.xy) / (view_box.zw - view_box.xy);
 		vuv = vec2(view_x(pv.x), 1.0 - pv.y);
-		ALBEDO = view_at(vuv);
+		ALBEDO = shown(view_at(vuv));
 		ALPHA = 1.0;
 		if (pane_round && rim_round) {
 			vec2 p = vec2(puv.x * pane_aspect, puv.y);
@@ -307,7 +326,7 @@ void fragment() {
 		if (solid <= 0.0) discard;
 		// the frame's own colours where the art has its frame, the rear frame's mean colour where the rounded outline reaches past it
 		vec3 frame = mix(rim_colour, texture(fill, auv).rgb, cut(texture(edge, auv).r));
-		ALBEDO = mix(rim_key ? KEY : frame, view_at(vuv), clamp(px - w + 0.5, 0.0, 1.0));
+		ALBEDO = mix(rim_key ? KEY : frame, shown(view_at(vuv)), clamp(px - w + 0.5, 0.0, 1.0));
 		ALPHA = solid;
 	} else if (smooth_edge && !faithful) {
 		vec2 e = texture(edge, auv).rg;
@@ -322,7 +341,7 @@ void fragment() {
 			float inner = rounded(sd_quad(p, inner_tl, inner_tr, inner_br, inner_bl) - inner_r);
 			glass = glass_from_shape ? inner : min(glass, inner);
 		}
-		ALBEDO = mix(rim_key && glass_from_shape ? KEY : texture(fill, auv).rgb, view_at(vuv), glass);
+		ALBEDO = mix(rim_key && glass_from_shape ? KEY : texture(fill, auv).rgb, shown(view_at(vuv)), glass);
 		ALPHA = solid;
 	} else {
 		vec4 a = texture(art, auv);
@@ -331,7 +350,7 @@ void fragment() {
 		// within 0.1 of it: a pack's upscale (and its block compression) leaves the surround near, not exactly, the
 		// original's colour; the art's other colours are a third of the way across the cube or more
 		if (a.a >= 0.5 && distance(a.rgb, surround.rgb) < 0.1) discard;
-		vec3 v = faithful ? texture(view_nearest, vuv).rgb : view_at(vuv);
+		vec3 v = shown(faithful ? texture(view_nearest, vuv).rgb : view_at(vuv));
 		ALBEDO = a.a >= 0.5 ? a.rgb : v;
 		ALPHA = 1.0;
 	}
