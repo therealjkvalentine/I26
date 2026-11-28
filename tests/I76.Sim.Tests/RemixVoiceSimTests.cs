@@ -29,8 +29,10 @@ public class RemixVoiceSimTests
         if (SnapshotRig.Install is not { } inst) return;
         var dir = Path.Combine(Path.GetTempPath(), "i26-voice-tests-" + Environment.ProcessId);
         GameInstall.UserMissionDir = dir;
-        var spec = RemixDirector.Roll(103, new RemixDirector.JobAsk { Id = "xvoice", Map = "t08", Template = "tail" });
-        var start = spec.Voice.First(v => v.Moment == "police");
+        // (a tail's police line was Jade's, never said since round eleven: a delivery's first instruction, Taurus's, instead)
+        var spec = Enumerable.Range(100, 200).Select(seed => RemixDirector.Roll(seed, new RemixDirector.JobAsk { Id = "xvoice", Template = "deliver" }))
+            .First(sp => sp.Voice.Any(v => v.Moment == "go" && v.Line is not null));
+        var start = spec.Voice.First(v => v.Moment == "go");
         Assert.NotNull(start.Line);
         RemixBuilder.Build(new GameInstall(inst), spec).WriteTo(dir);
         var l = new SnapshotRig.Loaded(inst);
