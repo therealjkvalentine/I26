@@ -261,11 +261,11 @@ public class FirstRunTests : IDisposable
     public void LinuxReadsXdgUserDirs()
     {
         const string dirs = "# written by xdg-user-dirs-update\nXDG_DESKTOP_DIR=\"$HOME/Desktop\"\nXDG_DOWNLOAD_DIR=\"$HOME/Téléchargements\"\n";
-        Assert.Equal(["/home/p/Téléchargements", "/home/p/Downloads"], DownloadsScan.SystemFolders(DownloadsScan.Os.Linux, "/home/p", xdgUserDirs: dirs));
-        Assert.Equal("/data/dl", DownloadsScan.XdgDownloadDir("XDG_DOWNLOAD_DIR=\"/data/dl/\"", "/home/p"));
-        Assert.Null(DownloadsScan.XdgDownloadDir("XDG_DOWNLOAD_DIR=\"$HOME/\"", "/home/p"));   // XDG's way of switching it off
-        Assert.Null(DownloadsScan.XdgDownloadDir("XDG_DOWNLOAD_DIR=\"relative\"", "/home/p"));
-        Assert.Equal(["/home/p/Downloads"], DownloadsScan.SystemFolders(DownloadsScan.Os.Linux, "/home/p"));
-        Assert.Equal(["/home/p/Downloads"], DownloadsScan.SystemFolders(DownloadsScan.Os.Linux, "/home/p", xdgUserDirs: "XDG_DOWNLOAD_DIR=\"$HOME/Downloads\""));
+        Assert.Equal(["/hm/p/Téléchargements", "/hm/p/Downloads"], DownloadsScan.SystemFolders(DownloadsScan.Os.Linux, "/hm/p", xdgUserDirs: dirs));
+        Assert.Equal("/data/dl", DownloadsScan.XdgDownloadDir("XDG_DOWNLOAD_DIR=\"/data/dl/\"", "/hm/p"));
+        Assert.Null(DownloadsScan.XdgDownloadDir("XDG_DOWNLOAD_DIR=\"$HOME/\"", "/hm/p"));   // XDG's way of switching it off
+        Assert.Null(DownloadsScan.XdgDownloadDir("XDG_DOWNLOAD_DIR=\"relative\"", "/hm/p"));
+        Assert.Equal(["/hm/p/Downloads"], DownloadsScan.SystemFolders(DownloadsScan.Os.Linux, "/hm/p"));
+        Assert.Equal(["/hm/p/Downloads"], DownloadsScan.SystemFolders(DownloadsScan.Os.Linux, "/hm/p", xdgUserDirs: "XDG_DOWNLOAD_DIR=\"$HOME/Downloads\""));
     }
 }

@@ -1778,7 +1778,7 @@ public partial class Main : Node3D
 			MissionBuilder.Trace("rehearsal: rounds");
 			yield return null;
 		}
-		// the plants' answer to a blast (leaves thrown, a bush set alight) in the modern look
+		// the plants' answer to a blast (a bush set alight) in the modern look
 		if (!_mode1997) { I76.Game.World.BrushImpacts.Warm(away); MissionBuilder.Trace("rehearsal: plants"); yield return null; }
 		// under a playing briefing (the rest of the load running under it, BuildBehindCard): its frames draw the world into a small
 		// viewport of its own, the main one's 3D still off (the renderer's pipelines for the world are made there: 124 of them in a

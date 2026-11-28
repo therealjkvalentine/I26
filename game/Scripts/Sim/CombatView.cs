@@ -964,7 +964,7 @@ public partial class CombatView : Node3D
                             ? System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Reflect(d, n) * 0.6f + n * 0.4f)
                             : System.Numerics.Vector3.Normalize(-d * 0.5f + System.Numerics.Vector3.UnitY);
                         _fx.Strike(G(i.Hit), Coords.ToGodot(spray), i.Victim is null || i.Victim is I76.Sim.Collision.StaticObject, i.Kind == 6);
-                        // into the dirt under a plant's crown: leaves and twigs, and the plant shaken (World/BrushImpacts.cs)
+                        // into the dirt under a plant's crown: the plant shaken (World/BrushImpacts.cs)
                         if (i.Victim is null) I76.Game.World.BrushImpacts.Round(G(i.Hit), Coords.ToGodot(d), i.Kind == 6);
                     }
                     else if (i.Effect.Length == 0 || i.Effect.Equals("null", StringComparison.OrdinalIgnoreCase)) Flash(i.At, 0.5f, 0.08);
