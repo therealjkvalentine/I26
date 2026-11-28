@@ -81,7 +81,7 @@ public class QualityPresetTests
             case GraphicsRow.TerrainShadows: TerrainShadowsRow.Step(s); break;
             case GraphicsRow.RoadDetail: s.RoadDetail = !s.RoadDetail; break;
             case GraphicsRow.MirrorAa: s.MirrorAa = (s.MirrorAa + 1) % I76.Game.Sim.MirrorAaRow.Names.Length; break;
-            case GraphicsRow.SmokeLinger: s.SmokeHaze = !s.SmokeHaze; break;
+            case GraphicsRow.SmokeLinger: SmokeLingerRow.Step(s); break;
             case GraphicsRow.VisibilityRange: VisibilityRange.Step(s, false); break;
             case GraphicsRow.WorldTextures or GraphicsRow.CarTextures: TextureRow.Step(s, r, Both); break;
             case GraphicsRow.Vegetation: s.Vegetation = (s.Vegetation + 1) % 3; break;
@@ -104,7 +104,8 @@ public class QualityPresetTests
         QualityPreset.Apply(o, QualityPreset.Original, Both, true);
         Assert.Equal((4, 0, 1, 0), (o.RenderScale, AntiAliasingRow.Index(o), ShadowDetailRow.Index(o), o.TerrainShadows));
         Assert.Equal((0, 0, 0), (o.WorldTextures, o.CarTextures, VisibilityRange.Index(o, false)));
-        Assert.False(o.AmbientOcclusion || o.Reflections || o.SmokeLighting || o.RoadDetail || o.SmokeHaze);
+        Assert.False(o.AmbientOcclusion || o.Reflections || o.SmokeLighting || o.RoadDetail);
+        Assert.Equal(16, o.SmokeSeconds);   // what Normal at 400 % drew
         Assert.Equal(I76.Game.Sim.MirrorAaRow.Off, o.MirrorAa);
         Assert.Equal((0, 0, 0, 0, I76.Game.Sim.MirrorRate.Alternate), (o.Vegetation, o.Haze, o.Glow, o.HeatShimmer, o.MirrorRate));
         var u = new ShellSettings();
@@ -114,12 +115,14 @@ public class QualityPresetTests
         Assert.Equal(ShadowDetailRow.Ultra, ShadowDetailRow.Index(u));
         Assert.Equal(TerrainShadowsRow.Fine, u.TerrainShadows);
         Assert.Equal((4, 8), (u.WorldTextures, u.CarTextures));
-        Assert.True(u.AmbientOcclusion && u.Reflections && u.SmokeLighting && u.RoadDetail && u.SmokeHaze);
+        Assert.True(u.AmbientOcclusion && u.Reflections && u.SmokeLighting && u.RoadDetail);
+        Assert.Equal(300, u.SmokeSeconds);
         Assert.Equal(I76.Game.Sim.MirrorAaRow.Smaa, u.MirrorAa);
         var h = new ShellSettings();
         QualityPreset.Apply(h, QualityPreset.High, Both, true);
         Assert.Equal((I76.Game.Sim.MirrorRate.Smooth2, I76.Game.Sim.MirrorAaRow.Smaa), (h.MirrorRate, h.MirrorAa));
-        Assert.True(h.RoadDetail && h.SmokeHaze);
+        Assert.True(h.RoadDetail);
+        Assert.Equal(120, h.SmokeSeconds);
         Assert.Equal((HeatShimmerRow.Road, I76.Game.Sim.MirrorRate.Full, 2, 2), (u.HeatShimmer, u.MirrorRate, u.Haze, u.Vegetation));
     }
 

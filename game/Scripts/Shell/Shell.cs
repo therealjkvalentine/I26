@@ -1555,11 +1555,9 @@ public sealed class ShellSettings
     public bool Reflections { get; set; }
     /// <summary>The port's own: Graphic Detail's Smoke Lighting (SmokeLightingRow), the modern look's smoke and dust lit by the sun's colour and direction and the sky's; [port] smoke_lighting, written only when on. Off unless the player chose.</summary>
     public bool SmokeLighting { get; set; }
-    /// <summary>The port's own: Graphic Detail's Smoke Linger (SmokeLingerRow), Long letting the modern look's smoke spread on as a fading haze (SmokeHaze); [port] smoke_haze, written only when on. Normal unless the player chose.</summary>
-    public bool SmokeHaze { get; set; }
     /// <summary>The port's own, without a row (the Developer panel): the light the modern look's lamps, flashes and fires throw (ThrownLight); [port] thrown_light="bright" the light as before the key, written only then. Original (the original's: none by day, none on the ground from a flash) unless the player chose.</summary>
     public bool ThrownLightBright { get; set; }
-    /// <summary>The port's own, without a row (the Developer panel): the modern look's smoke from firing guns (GunSmoke); [port] gun_smoke off, light or heavy, written when not the default (light).</summary>
+    /// <summary>The port's own: Graphic Detail's Gun Smoke (GunSmokeRow), the modern look's smoke from firing guns (GunSmoke); [port] gun_smoke off, light or heavy, written when not the default (heavy).</summary>
     public I76.Game.Sim.GunSmoke.Level GunSmoke { get; set; } = I76.Game.Sim.GunSmoke.Default;
     /// <summary>The port's own: Graphic Detail's Road Detail (RoadDetailRow), the modern look's paved roads with a surface of their own near the camera (World/RoadDetail); [port] road_detail, written only when on. Off unless the player chose.</summary>
     public bool RoadDetail { get; set; }
@@ -2010,43 +2008,45 @@ public sealed class ShellSettings
         if (MuzzleReach != I76.Game.Sim.MuzzleReach.Default) set("muzzle_reach", MuzzleReach);
     }
 
-    /// <summary>The port's own, without a row: how long the modern look's smoke lingers, in percent of each smoke's own life (SmokeLinger; [port] smoke_linger, 150, written when not the default; 100 the lives as they were, the 1997 look's always the original's).</summary>
-    public int SmokeLinger { get; set; } = I76.Game.Sim.SmokeLinger.Default;
+    /// <summary>
+    /// The port's own: Graphic Detail's Smoke Linger (SmokeLingerRow), how many seconds the modern look's smoke hangs in the air, every kind
+    /// of smoke's life taken from it (SmokeLinger; [port] smoke_hang, 300 = 5 min, written when not the default). A file without it carries
+    /// the keys it replaced forward (SmokeLinger.FromOld: smoke_linger, smoke_haze and smoke_fade, then dropped at a save: Migrated).
+    /// </summary>
+    public int SmokeSeconds { get; set; } = I76.Game.Sim.SmokeLinger.Default;
 
-    /// <summary>[port] smoke_linger; <paramref name="value"/> gives the key's text, or null (absent: the default).</summary>
-    public void ReadSmokeLinger(Func<string, string?> value) => SmokeLinger = I76.Game.Sim.SmokeLinger.Parse(value("smoke_linger"));
+    /// <summary>[port] smoke_hang, else the keys it replaced; <paramref name="value"/> gives a key's text, or null (absent).</summary>
+    public void ReadSmokeLinger(Func<string, string?> value) =>
+        SmokeSeconds = I76.Game.Sim.SmokeLinger.Parse(value("smoke_hang")) ?? I76.Game.Sim.SmokeLinger.FromOld(value("smoke_linger"), value("smoke_haze"), value("smoke_fade"));
 
-    /// <summary>[port] smoke_linger, only when not the default; <paramref name="set"/> writes a [port] key.</summary>
+    /// <summary>[port] smoke_hang, only when not the default; <paramref name="set"/> writes a [port] key.</summary>
     public void WriteSmokeLinger(Action<string, int> set)
     {
-        if (SmokeLinger != I76.Game.Sim.SmokeLinger.Default) set("smoke_linger", SmokeLinger);
+        if (SmokeSeconds != I76.Game.Sim.SmokeLinger.Default) set("smoke_hang", SmokeSeconds);
     }
 
-    /// <summary>The port's own, without a row: where the player's own damage smoke starts in the modern look's cockpit view (I76.Game.Sim.OwnSmoke; [port] own_smoke, written when engine): false, any, the engine bay whatever is damaged; true, engine, behind the car unless the engine is damaged.</summary>
+    /// <summary>The port's own (Graphic Detail's Own Smoke, OwnSmokeRow): where the player's own damage smoke starts in the modern look's cockpit view (I76.Game.Sim.OwnSmoke; [port] own_smoke, written when engine): false, any, the engine bay whatever is damaged; true, engine, behind the car unless the engine is damaged.</summary>
     public bool OwnSmokeEngine { get; set; }
 
-    /// <summary>The port's own, without a row: Smoke Linger Long's fresh smoke (SmokeStart; [port] smoke_start_dark, smoke_start_density, smoke_start_width, smoke_fade, each written when not the default).</summary>
+    /// <summary>The port's own, without a row: the haze's fresh smoke (SmokeStart; [port] smoke_start_dark, smoke_start_density, smoke_start_width, each written when not the default; the haze's time is smoke_hang's).</summary>
     public int SmokeStartDark { get; set; } = I76.Game.Sim.SmokeStart.DefaultDark;
     public int SmokeStartDensity { get; set; } = I76.Game.Sim.SmokeStart.DefaultDensity;
     public int SmokeStartWidth { get; set; } = I76.Game.Sim.SmokeStart.DefaultWidth;
-    public int SmokeFade { get; set; } = I76.Game.Sim.SmokeStart.DefaultFade;
 
-    /// <summary>The four SmokeStart keys; <paramref name="value"/> gives a key's text, or null (absent: the default).</summary>
+    /// <summary>The three SmokeStart keys; <paramref name="value"/> gives a key's text, or null (absent: the default).</summary>
     public void ReadSmokeStart(Func<string, string?> value)
     {
         SmokeStartDark = I76.Game.Sim.SmokeStart.ParseDark(value("smoke_start_dark"));
         SmokeStartDensity = I76.Game.Sim.SmokeStart.ParseDensity(value("smoke_start_density"));
         SmokeStartWidth = I76.Game.Sim.SmokeStart.ParseWidth(value("smoke_start_width"));
-        SmokeFade = I76.Game.Sim.SmokeStart.ParseFade(value("smoke_fade"));
     }
 
-    /// <summary>The four SmokeStart keys, each only when not the default.</summary>
+    /// <summary>The three SmokeStart keys, each only when not the default.</summary>
     public void WriteSmokeStart(Action<string, int> set)
     {
         if (SmokeStartDark != I76.Game.Sim.SmokeStart.DefaultDark) set("smoke_start_dark", SmokeStartDark);
         if (SmokeStartDensity != I76.Game.Sim.SmokeStart.DefaultDensity) set("smoke_start_density", SmokeStartDensity);
         if (SmokeStartWidth != I76.Game.Sim.SmokeStart.DefaultWidth) set("smoke_start_width", SmokeStartWidth);
-        if (SmokeFade != I76.Game.Sim.SmokeStart.DefaultFade) set("smoke_fade", SmokeFade);
     }
 
     /// <summary>The SmokeStart keys into the drawing (OriginalBehavior.Apply and the Developer panel).</summary>
@@ -2055,7 +2055,6 @@ public sealed class ShellSettings
         I76.Game.Sim.SmokeStart.DarkPercent = SmokeStartDark;
         I76.Game.Sim.SmokeStart.DensityPercent = SmokeStartDensity;
         I76.Game.Sim.SmokeStart.WidthPercent = SmokeStartWidth;
-        I76.Game.Sim.SmokeStart.FadeSeconds = SmokeFade;
     }
     /// <summary>The port's own, without a row: mission music, 0 Original (on through track 14, then 2 again), 1 All (on through the disc's last) ([port] music_tracks, written when not original).</summary>
     public int MusicTracks { get; set; }
@@ -2297,7 +2296,6 @@ public sealed class ShellSettings
         s.Reflections = (bool)c.GetValue("port", "reflections", false);
         // no version step: a file without these keys has them off, as they were before they existed
         s.SmokeLighting = (bool)c.GetValue("port", "smoke_lighting", false);
-        s.SmokeHaze = (bool)c.GetValue("port", "smoke_haze", false);
         s.ThrownLightBright = c.GetValue("port", "thrown_light", "").ToString() == "bright";
         s.GunSmoke = I76.Game.Sim.GunSmoke.Parse(c.GetValue("port", "gun_smoke", "").ToString(), null) ?? I76.Game.Sim.GunSmoke.Default;
         s.RoadDetail = (bool)c.GetValue("port", "road_detail", false);
@@ -2539,6 +2537,8 @@ public sealed class ShellSettings
         ("port", "keyboard_steering"), ("port", "hood_finish"), ("port", "hood_matte"), ("port", "look_colour_match"),
         ("port", "cabins_behind_glass"), ("port", "trip_plus_unlocked"), ("port", "developer_tools"),
         ("port", "map_edge"), ("port", "load_progress"),
+        // folded into [port] smoke_hang (SmokeLinger.FromOld)
+        ("port", "smoke_linger"), ("port", "smoke_haze"), ("port", "smoke_fade"),
     };
 
     /// <summary>Keys that are always this build's own word: the packs found now (the version steps take the larger number, <see cref="SaveFile"/>).</summary>
@@ -2627,7 +2627,6 @@ public sealed class ShellSettings
         if (Glow != 0) c.SetValue("port", "glow", Glow);
         if (Reflections) c.SetValue("port", "reflections", true);
         if (SmokeLighting) c.SetValue("port", "smoke_lighting", true);
-        if (SmokeHaze) c.SetValue("port", "smoke_haze", true);
         if (ThrownLightBright) c.SetValue("port", "thrown_light", "bright");
         if (GunSmoke != I76.Game.Sim.GunSmoke.Default) c.SetValue("port", "gun_smoke", I76.Game.Sim.GunSmoke.Words[(int)GunSmoke]);
         if (RoadDetail) c.SetValue("port", "road_detail", true);

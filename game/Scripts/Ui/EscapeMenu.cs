@@ -656,8 +656,10 @@ public sealed partial class EscapeMenu : Control
             case GraphicsRow.Clouds: return Setting(Cycle, "Clouds", 0, 2, CloudsRow.Names, CloudsRow.Index, (s, v) => s.Clouds = v, apply: live);
             // [port] smoke_lighting and heat_shimmer (HeatRows): the modern look's, live
             case GraphicsRow.SmokeLighting: return Setting(Cycle, SmokeLightingRow.Label, 0, 2, SmokeLightingRow.Names, SmokeLightingRow.Index, SmokeLightingRow.Put, apply: live);
-            // [port] smoke_haze (SmokeLingerRow): the modern look's, live (the haze starts with the puffs that end after it)
-            case GraphicsRow.SmokeLinger: return Setting(Cycle, SmokeLingerRow.Label, 0, 2, SmokeLingerRow.Names, SmokeLingerRow.Index, SmokeLingerRow.Put, apply: live);
+            // [port] smoke_hang (SmokeLingerRow), gun_smoke and own_smoke: the modern look's, live (a new life with the puffs made after it)
+            case GraphicsRow.SmokeLinger: return Setting(Cycle, SmokeLingerRow.Label, 0, SmokeLingerRow.Names.Length, SmokeLingerRow.Names, SmokeLingerRow.Index, SmokeLingerRow.Put, apply: live);
+            case GraphicsRow.GunSmoke: return Setting(Cycle, GunSmokeRow.Label, 0, GunSmokeRow.Names.Length, GunSmokeRow.Names, GunSmokeRow.Index, GunSmokeRow.Put, apply: live);
+            case GraphicsRow.OwnSmoke: return Setting(Cycle, OwnSmokeRow.Label, 0, OwnSmokeRow.Names.Length, OwnSmokeRow.Names, OwnSmokeRow.Index, OwnSmokeRow.Put, apply: live);
             case GraphicsRow.HeatShimmer: return Setting(Cycle, HeatShimmerRow.Label, 0, 3, HeatShimmerRow.Names, HeatShimmerRow.Index, HeatShimmerRow.Put, apply: live);
             case GraphicsRow.HeatStrength: return Setting(Cycle, HeatStrengthRow.Label, 0, HeatStrengthRow.Names.Length, HeatStrengthRow.Names, HeatStrengthRow.Index, HeatStrengthRow.Put, apply: live);
             // [port] terrain_shadows (TerrainShadowsRow): the modern look's, live (a bake starts on a worker and eases in)

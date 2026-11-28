@@ -190,7 +190,7 @@ public partial class RocketSmoke : Node3D
             _edge[i] = SmokeFade.Edge(depth, SmokeWindow.ModernTrailFar);   // thinning toward the end of its draw distance, not cut at it
             _key[cnt] = -depth; _idx[cnt++] = i;   // far to near
         }
-        Array.Sort(_key, _idx, 0, cnt);
+        if (!SmokeLayer.Active) Array.Sort(_key, _idx, 0, cnt);   // the layer adds the puffs in any order (SmokeSum); its own draw blends far to near
         var buf = _buf;
         for (int j = 0; j < cnt; j++)
         {
@@ -205,7 +205,7 @@ public partial class RocketSmoke : Node3D
         }
         if (SmokeLayer.Active)
         {
-            // the smoke layer draws them, capped (SmokeLayer.cs)
+            // the smoke layer draws them, their depths added (SmokeLayer.cs)
             SmokeLayer.SceneLight = SceneLight;
             SmokeLayer.Submit(this, buf, cnt, Tint);
             int mn = MirrorPuffs(org);
