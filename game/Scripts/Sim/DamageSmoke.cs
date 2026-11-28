@@ -756,7 +756,7 @@ public partial class DamageSmoke : Node3D
         // the budget: over it the threshold rises, eased, so the faintest haze fades out first
         _pressure = SmokeHaze.Ease(_pressure, SmokeHaze.Pressure(cover, _hazeLive), (float)GetProcessDeltaTime());
         if (Stats && _hazeLive > 0 && (_statN++ % 60) == 0) GD.Print($"smoke haze: {_hazeLive} haze puffs of {_liveM}, cover {cover:0.00} screens, pressure {_pressure:0.00}");
-        Array.Sort(_keyM, _idxM, 0, cnt);
+        if (!SmokeLayer.Active) Array.Sort(_keyM, _idxM, 0, cnt);   // the layer adds the puffs in any order (SmokeSum); the slabs blend far to near
         // MultiMesh buffer layout: 12 transform floats (3 rows of basis x,y,z,origin), then the custom data colour
         for (int j = 0; j < cnt; j++)
         {
@@ -772,7 +772,7 @@ public partial class DamageSmoke : Node3D
         }
         if (SmokeLayer.Active)
         {
-            // the smoke layer draws them, capped (SmokeLayer.cs), and the mirror its own; the slabs are for when it cannot
+            // the smoke layer draws them, their depths added (SmokeLayer.cs), and the mirror its own; the slabs are for when it cannot
             SmokeLayer.SceneLight = SceneLight;
             HideBillows();
             SmokeLayer.Submit(this, _layerBuf, cnt, System.Numerics.Vector3.One);

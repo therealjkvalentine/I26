@@ -111,13 +111,13 @@ public class SmokeStartTests
         }
     }
 
-    /// <summary>The mirrors' composite reads the one global cap: it must be on while the mirrors alone have smoke (the smoke behind, none ahead).</summary>
+    /// <summary>The mirrors' composite reads the one global flag: it must be on while the mirrors alone have smoke (the smoke behind, none ahead).</summary>
     [Fact]
-    public void TheCapIsOnWhileOnlyTheMirrorsHaveSmoke()
+    public void TheLayerFlagIsOnWhileOnlyTheMirrorsHaveSmoke()
     {
-        Assert.Equal(0.8f, SmokeLayer.CapFor(false, true, 0.8f));
-        Assert.Equal(0.8f, SmokeLayer.CapFor(true, false, 0.8f));
-        Assert.Equal(0f, SmokeLayer.CapFor(false, false, 0.8f));
+        Assert.Equal(1f, SmokeLayer.CapFor(false, true));
+        Assert.Equal(1f, SmokeLayer.CapFor(true, false));
+        Assert.Equal(0f, SmokeLayer.CapFor(false, false));
     }
 
     /// <summary>Every layered smoke hands the mirrors their own list, picked by distance from the mirrors, not the main view's (which leaves out what is behind the car).</summary>
@@ -131,7 +131,7 @@ public class SmokeStartTests
             Assert.Contains("SmokeLayer.MirrorPuff(", s);
             Assert.Contains("SmokeLayer.SubmitMirror(this, _mirrorBuf,", s);
         }
-        Assert.Contains("CapFor(_ready && total > 0, mirrorTotal > 0,", Src("SmokeLayer.cs"));
+        Assert.Contains("CapFor(_ready && total > 0, mirrorTotal > 0)", Src("SmokeLayer.cs"));
     }
 
     private static string Repo()

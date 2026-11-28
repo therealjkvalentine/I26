@@ -47,7 +47,7 @@ public static class SmokeStart
     /// <summary>Seconds a lone haze puff takes to thin away after its life.</summary>
     public static float Fade => Math.Clamp(Hook?[3] ?? FadeSeconds, MinFade, MaxFade);
 
-    /// <summary>The layer's cap on a column for a density factor: 0.65 (Normal's) at 1, rising 0.4 for each 1 more, at most 0.95 (135 gives section IW's 0.79).</summary>
+    /// <summary>The stand-in's (MirrorDraw's) cap on a puff for a density factor: 0.65 (Normal's) at 1, rising 0.4 for each 1 more, at most 0.95 (135 gives section IW's 0.79).</summary>
     public static float Cap(float density) => Math.Clamp(0.65f + 0.4f * (density - 1f), 0.65f, 0.95f);
 
     /// <summary>

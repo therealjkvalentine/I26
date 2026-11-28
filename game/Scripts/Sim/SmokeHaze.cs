@@ -36,7 +36,7 @@ public static class SmokeHaze
     /// <summary>Long's puffs start darker: their darkness (0 steam white .. 1 oily black) moved this far toward black.</summary>
     public const float DarkShift = 0.25f;
 
-    /// <summary>Long's smoke layer caps a column's opacity here (Normal's 0.65), so the denser start shows in a thick column: rising with the start density (SmokeStart.Cap).</summary>
+    /// <summary>The mirrors' per-puff stand-in (MirrorDraw, I76_MIRROR_SMOKE=billows) caps a puff here under Long (0.65 under Normal), rising with the start density (SmokeStart.Cap); the smoke layer has no cap (SmokeSum).</summary>
     public static float LongCap => SmokeStart.Cap(DensBoost);
 
     /// <summary>A fresh dark puff's extra blackness for the layer's shader (SmokeStart.Shade): Long's [port] smoke_start_dark, Normal's none.</summary>
@@ -54,7 +54,7 @@ public static class SmokeHaze
     /// <summary>A puff's starting darkness: Normal's as it is, Long's moved <see cref="DarkShift"/> of the way to black.</summary>
     public static float StartDark(float dark) => On ? dark + (1f - dark) * DarkShift : dark;
 
-    /// <summary>The smoke layer's cap on a column's opacity: <paramref name="normal"/> (the I76_SMOKE_CAP hook's or 0.65), Long's higher unless the hook set it.</summary>
+    /// <summary>The stand-in's cap: <paramref name="normal"/> (the I76_SMOKE_CAP hook's or 0.65), Long's higher unless the hook set it.</summary>
     public static float LayerCap(float normal, bool hooked) => On && !hooked ? MathF.Max(normal, LongCap) : normal;
 
     /// <summary>The time a merged puff takes to hand its smoke over.</summary>

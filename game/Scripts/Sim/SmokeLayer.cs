@@ -3,14 +3,13 @@ using Godot;
 namespace I76.Game.Sim;
 
 /// <summary>
-/// The modern look's smoke, drawn as a layer of its own with a cap on its opacity. Every puff of every smoke
-/// (DamageSmoke, RocketSmoke, ChemClouds) hands its MultiMesh buffer to <see cref="Submit"/> instead of drawing it; a
-/// CompositorEffect on the main camera then draws them all after the opaque pass, into two half-size buffers (the
-/// damage_smoke_modern shader ported to GLSL: premultiplied, accumulated, each puff soft against the scene's depth, so a
-/// wall or a car in front still hides it), and smoke_layer.gdshader lays the first buffer over the scene with the
-/// opacity capped (<see cref="Cap"/>, I76_SMOKE_CAP), so however many puffs overlap, a column is never denser than the
-/// cap and what is behind it stays in view. The second buffer holds the mean smoke distance per pixel, which the lamp
-/// glares read to dim themselves when smoke lies in front of them.
+/// The modern look's smoke, drawn as a layer of its own. Every puff of every smoke (DamageSmoke, RocketSmoke, ChemClouds) hands
+/// its MultiMesh buffer to <see cref="Submit"/> instead of drawing it; a CompositorEffect on the main camera then draws them all
+/// after the opaque pass, into two half-size buffers (the damage_smoke_modern shader ported to GLSL, each puff soft against the
+/// scene's depth, so a wall or a car in front still hides it), adding the puffs' optical depths and their depth-weighted colours
+/// (SmokeSum: no order, no cap), and smoke_layer.gdshader lays the sum over the scene: many puffs build toward opaque, the smoke
+/// by the eye held to SmokeSum.NearCap. The second buffer holds the smoke's depth-weighted distance and its near share per pixel,
+/// which the lamp glares read to dim themselves when smoke lies in front of them.
 ///
 /// Forward+ only (a CompositorEffect, and the RenderingDevice); in the Compatibility renderer, or if the effect cannot
 /// be set up, <see cref="Active"/> stays false and each smoke draws itself as before, its puffs capped one by one
@@ -20,7 +19,7 @@ public partial class SmokeLayer : Node3D
 {
     /// <summary>The layer is drawing the smoke: the systems submit their puffs instead of drawing them.</summary>
     public static bool Active => _enabled && !_failed;
-    /// <summary>The most opaque a column of smoke gets (0..1).</summary>
+    /// <summary>The per-puff cap of the stand-in drawn without the layer (MirrorDraw: I76_MIRROR_SMOKE=billows), 0..1; the layer itself has none (SmokeSum).</summary>
     public static float Cap { get; } = float.TryParse(System.Environment.GetEnvironmentVariable("I76_SMOKE_CAP"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float c) ? Math.Clamp(c, 0f, 1f) : 0.65f;
     private static readonly bool CapHooked = System.Environment.GetEnvironmentVariable("I76_SMOKE_CAP") is { Length: > 0 };
     public static float SceneLight { get; set; } = 1f;
@@ -65,12 +64,13 @@ public partial class SmokeLayer : Node3D
     }
 
     /// <summary>
-    /// The global i76_smoke_cap for a frame: 0 while no view has smoke to composite, else <paramref name="cap"/>. Every composite (the
-    /// main view's and each mirror's) reads the one global, so it must be set while the mirrors alone have puffs (<paramref name="mirrors"/>).
+    /// The global i76_smoke_cap for a frame: 0 while no view has smoke to composite, else 1 (the layer is in use; smoke_cap.gdshaderinc).
+    /// Every composite (the main view's and each mirror's) reads the one global, so it must be set while the mirrors alone have puffs
+    /// (<paramref name="mirrors"/>).
     /// </summary>
-    public static float CapFor(bool main, bool mirrors, float cap) => main || mirrors ? cap : 0f;
+    public static float CapFor(bool main, bool mirrors) => main || mirrors ? 1f : 0f;
 
-    /// <summary>The cap on a column's opacity now (the layer's, Smoke Linger Long's higher), for the mirrors' puffs to match.</summary>
+    /// <summary>The stand-in's per-puff cap now (the layer's hook, the haze's higher), for MirrorDraw.</summary>
     public static float CapNow => SmokeHaze.LayerCap(Cap, CapHooked);
 
     // room for every smoke's pool at the longest [port] smoke_linger (SmokeLinger: the pools grow with it)
@@ -162,14 +162,14 @@ public partial class SmokeLayer : Node3D
                 };
                 AddChild(v.Quad);
             }
-            if (v.Version != v.Seen) { v.Seen = v.Version; v.Tex.TextureRdRid = v.T0; v.Mat!.SetShaderParameter(LayerName, v.Tex); }
+            if (v.Version != v.Seen) { v.Seen = v.Version; v.Tex.TextureRdRid = v.T0; v.TexD.TextureRdRid = v.T1; v.Mat!.SetShaderParameter(LayerName, v.Tex); v.Mat!.SetShaderParameter(LayerDName, v.TexD); }
             // only in its own mirror's picture: a camera of another size (the weapon camera) that shows its layer draws nothing of it
             v.Mat!.SetShaderParameter(ViewSizeName, cam.GetViewport() is SubViewport sv ? (Vector2)sv.Size : Vector2.Zero);
             v.Quad.Visible = v.Version > 0 && total > 0;
             if (Stats && i == 1 && (++_mirrorStat % 120) == 0) GD.Print($"smoke mirror: view {i} quad {v.Quad.Visible} mask {cam.CullMask:x} comp {cam.Compositor?.CompositorEffects.Contains(v.Effect) == true} puffs {total} targets {v.Size.X}x{v.Size.Y} version {v.Version} far {cam.Far:0} at {(cam.GetViewport() as SubViewport)?.Size}");
         }
     }
-    private static readonly StringName LayerName = "layer", ViewSizeName = "view_size";
+    private static readonly StringName LayerName = "layer", LayerDName = "layer_d", ViewSizeName = "view_size";
     private static int _mirrorStat;
     /// <summary>The mirrors' layers' size, 1/N of their pictures (I76_MIRROR_SMOKE_SCALE, 2 as the main view's by default).</summary>
     private static readonly int MirrorScale = int.TryParse(System.Environment.GetEnvironmentVariable("I76_MIRROR_SMOKE_SCALE"), out int ms) && ms >= 1 ? ms : 2;
@@ -288,17 +288,18 @@ public partial class SmokeLayer : Node3D
         {
             _seen = Views[0].Version;
             _t0.TextureRdRid = Views[0].T0; _t1.TextureRdRid = Views[0].T1;
-            _mat!.SetShaderParameter("layer", _t0);
+            _mat!.SetShaderParameter(LayerName, _t0);
+            _mat!.SetShaderParameter(LayerDName, _t1);
             RenderingServer.GlobalShaderParameterSet("i76_smoke", _t1);
             _ready = true;
-            GD.Print($"smoke layer: on, {Views[0].Size.X}x{Views[0].Size.Y}, cap {Cap}");
+            GD.Print($"smoke layer: on, {Views[0].Size.X}x{Views[0].Size.Y}, depths added (near cap {SmokeSum.NearCap})");
         }
         int total, mirrorTotal;
         lock (Lock) { total = 0; mirrorTotal = 0; foreach (var s in Slots.Values) total += s.Count; foreach (var s in MirrorSlots.Values) mirrorTotal += s.Count; }
         _hasPuffs = total > 0;
-        // the cap is the mirrors' composite's too: with smoke behind the car and none ahead (the cockpit looking forward) the main view has
-        // no puffs, and a cap of 0 there left every mirror's smoke at nothing (CapFor)
-        RenderingServer.GlobalShaderParameterSet(SmokeCapName, CapFor(_ready && total > 0, mirrorTotal > 0, SmokeHaze.LayerCap(Cap, CapHooked)));
+        // the flag is the mirrors' composite's too: with smoke behind the car and none ahead (the cockpit looking forward) the main view has
+        // no puffs, and a 0 there left every mirror's smoke at nothing (CapFor)
+        RenderingServer.GlobalShaderParameterSet(SmokeCapName, CapFor(_ready && total > 0, mirrorTotal > 0));
         _quad.Visible = _ready && total > 0;
         MirrorViews();
         _sun ??= SceneSun.Of(this);
@@ -452,7 +453,7 @@ public partial class SmokeLayer : Node3D
             float a = smoothstep(erode, erode + mix(0.7, 0.35, v_c.z), shape + 0.12);
             a *= smoothstep(0.0, 0.04, life);
             a *= 1.0 - smoothstep(0.7, 0.98, rad);
-            a *= v_c.y * (1.0 - 0.35 * min(life, 1.0)) * (0.55 + 0.9 * n);   // past 1: Smoke Linger Long's haze (SmokeHaze), its density thinning instead
+            a *= v_c.y * (1.0 - 0.35 * min(life, 1.0)) * (0.55 + 0.9 * n);   // past 1: the haze (SmokeHaze), its density thinning instead
             if (a < 0.004) discard;
             vec3 nrm = normalize(vec3(d.x, d.y, sqrt(max(1.0 - rad * rad, 0.05))) + vec3((n - 0.5) * 0.5));
             float hl = dot(nrm, normalize(u.sun_light.xyz)) * 0.5 + 0.5;
@@ -474,9 +475,11 @@ public partial class SmokeLayer : Node3D
             float dist = -v_vpos.z;
             a *= clamp(((u.lcount.y > 0.0 ? texelFetch(dist_tex, ivec2(gl_FragCoord.xy), 0).r : scene_dist()) - dist) / v_t.w, 0.0, 1.0);   // lcount.y: the depth pass ran
             if (u.cab_half.x > 0.0) a *= smoothstep(1.5, 5.0, dist);   // as damage_smoke_modern: puffs by the cockpit camera thin out
-            a = clamp(a, 0.0, 1.0);
-            o0 = vec4(col * a, a);
-            o1 = vec4(dist * a, 0.0, 0.0, a);
+            // its optical depth (SmokeSum.Tau): the layer adds the depths and the depth-weighted colours, and the share by the eye apart
+            float tau = -log(1.0 - clamp(a, 0.0, 0.995));
+            float near = 1.0 - smoothstep(3.0, 8.0, dist);
+            o0 = vec4(col * tau, tau);
+            o1 = vec4(dist * tau * 0.015625, tau * near, 0.0, tau);
         }
         """;
 
@@ -568,7 +571,7 @@ public partial class SmokeLayer : Node3D
         public readonly CompositorShare.Slot Slot = new();
         public MeshInstance3D? Quad;
         public ShaderMaterial? Mat;
-        public readonly Texture2Drd Tex = new();
+        public readonly Texture2Drd Tex = new(), TexD = new();
         public int Seen;
     }
     private static readonly View[] Views = [new() { Index = 0 }, new() { Index = 1 }, new() { Index = 2 }, new() { Index = 3 }];
@@ -740,11 +743,8 @@ public partial class SmokeLayer : Node3D
     private static int _coverFrame;
 
     /// <summary>The opacity the composite lays over the scene for a layer pixel (its colour and distance targets), as smoke_layer.gdshader has it.</summary>
-    private static float CompositeOpacity(System.Numerics.Vector4 c0, System.Numerics.Vector4 c1)
-    {
-        float a = c0.W, c = MathF.Max(CapNow, 1e-3f), r = a / c, r2 = r * r;
-        return a < 0.002f ? 0f : a / MathF.Pow(1f + r2 * r2 * r2, 1f / 6f);
-    }
+    private static float CompositeOpacity(System.Numerics.Vector4 c0, System.Numerics.Vector4 c1) =>
+        c0.W < 0.002f ? 0f : SmokeSum.Opacity(SmokeSum.Effective(c0.W, c1.Y));
     private static long _statFrames, _statPuffs;
     private static int _statMost;
     private static double _statCover;
@@ -974,8 +974,9 @@ public partial class SmokeLayer : Node3D
                 blend.Attachments.Add(new RDPipelineColorBlendStateAttachment
                 {
                     EnableBlend = true,
-                    SrcColorBlendFactor = RenderingDevice.BlendFactor.One, DstColorBlendFactor = RenderingDevice.BlendFactor.OneMinusSrcAlpha, ColorBlendOp = RenderingDevice.BlendOperation.Add,
-                    SrcAlphaBlendFactor = RenderingDevice.BlendFactor.One, DstAlphaBlendFactor = RenderingDevice.BlendFactor.OneMinusSrcAlpha, AlphaBlendOp = RenderingDevice.BlendOperation.Add,
+                    // the depths and the depth-weighted colours add (SmokeSum): no order, no cap
+                    SrcColorBlendFactor = RenderingDevice.BlendFactor.One, DstColorBlendFactor = RenderingDevice.BlendFactor.One, ColorBlendOp = RenderingDevice.BlendOperation.Add,
+                    SrcAlphaBlendFactor = RenderingDevice.BlendFactor.One, DstAlphaBlendFactor = RenderingDevice.BlendFactor.One, AlphaBlendOp = RenderingDevice.BlendOperation.Add,
                 });
             for (int k = 0; k < 2; k++)
             {
