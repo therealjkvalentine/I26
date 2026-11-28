@@ -606,6 +606,22 @@ notes) on a paper column (`RemixLoadingCard`); PLEASE STAND BY stays in its corn
 table's clusters and places of note nearest the job), the marks to make for double-ringed. The stock game has no objective marker on
 the radar or a compass, so as each objective opens its line at the top of the screen adds how far and which way its place is from
 the player then ("Bring them home, and hurry! (1.2 km northeast)"; the marks file's `STEP` lines).
+The card's column makes its hand smaller (to three quarters) when the job's notes would run off the paper.
+
+### Preloading the selected job
+
+The owner: "maybe the selected trip item can start to preload or no?". Once the choice's selection has rested half a second, the
+offer's job is rolled and built to bytes on a worker thread (`RemixRun.BuildJob`, on a copy of the run); back on the main thread,
+once no earlier world preload is still reading the folder, its files are written as xrun's and the trip screens' `MissionPreload`
+builds its world beside the screen (its own low-priority thread, textures paced, the renderer's calls queued: nothing synchronous off
+the main thread). The preload's key carries a generated mission's build stamp (`STEM.remix`), so another offer's xrun is never taken.
+TAKE THE JOB on that offer skips the build, and the start takes the world (built or still building); another selection drops what is
+held (one job's worth: about 3 GB of the process's memory and 1 GB of video memory with the 8x world pack) and starts over; leaving the
+screen drops it. The files are the cold ones byte for byte and the session's state hash at tick 0 is the same (`RemixMissionTests`).
+Single player in the modern look (a network start never takes a preload; the 1997 look builds behind its card, the original's order);
+`I76_ROGUE_PRELOAD=0` turns it off. Measured on the desktop (GTX 1080 Ti, 1920x1080, the 8x and 4x world packs), TAKE THE JOB to
+driving: run 4242's first offer 14.3 s cold, 8.8 s preloaded; 166299's 17.4 s and 8.3 s; 277165's 17.3 s and 9.9 s; taken two
+seconds after the selection 13.8 s and 12.7 s.
 
 ### The choice map
 
