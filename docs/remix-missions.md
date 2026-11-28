@@ -1164,3 +1164,134 @@ gear (fitted parts only) is unchanged, so the roster is not.
 
 No wire change. Not seen in the game: the garage after a won first job was not reached in a capture. The stock is tested headless
 (40 runs: 2-4 parts, never every fitted part, 8 or more different stocks).
+
+## Builder v13: what triggers where, and starts that stay put
+
+### How the original triggers things
+
+The owner asked: "since the radar is 600m that (or a tiny bit more) should be the range at which things trigger no? how does the
+original game do it?"
+
+**How this was measured.** Every proximity test in the stock mission scripts was collected: `isWithin` (a car to a car),
+`isWithinNav`/`isWithinSqNav` (a car to a path's point), `isWithinEnemy`. The 15 library routines (leave-map and the like) are
+left out. Each test's radius was resolved through its thread's arguments, and the tests that involve the player are classed by what
+the step then does. The tool is the lane's `triggers.py` over `i76 fsm-decompile` (kept outside the repo).
+
+**The radar.**
+- It shows a car within 600 m (or 100 m, R toggles it) whose engine is running (`Combat.IsContact`, `IsLive`).
+- A parked car standing with its engine off is not a contact, so in the original a waiting enemy appears on the radar at the moment
+  its script starts it.
+- The AI has no notice range of its own: a car sits, drives or attacks as its script orders. Once attacking, it fights within
+  180 m and searches beyond that (`TooFar`).
+
+| Mission | enemies start or attack (car to the player) | zones (to a path's point) | a line only | other |
+|---|---|---|---|---|
+| T01 | - | 70 | 90 | 70-150 |
+| T02 | 150 | 12-200 | 100 | 50-350 |
+| T03 | 30, 50, 150, 450 | 20-350 | 25 | - |
+| T05 | 100, 175, 200, 275, 300 | 5-125 | 100 | 15-150 |
+| T06 | - | 5-150 | - | 20 |
+| T07 | 50 | 40, 50 | 40, 140 | 600 (the gate closes) |
+| T08 | 200 | - | 80, 500 | 150-500 |
+| T09 | - | 230 | - | 100-450 |
+| T10 | 50, 200, 350 | 30-90 | 500 | 20, 350, 600 (the police's sirens on) |
+| T11 | 350, 400, 450 | 30-150 | 200 | 70, 300 |
+| T12 | 50 | 10-50 | 50, 300 | - |
+| T13 | 50, 200, 300 | 20-100 | - | 75-150 |
+| T14 | 500 | - | - | 450 |
+| T15 | - | 42-150 | 50 | 370 |
+| T16 | 200, 300, 350 | 20-150 | 100, 150 | 125-250 |
+| T17 | - | 20 (and the chicken run's 1000-1500 m leash square) | - | - |
+| S01-S07 | 15-300 | 9-400 | 100-550 | 10-400 |
+
+Across all of them:
+
+| Class | Tests | Median | Most | Within 300 m |
+|---|---|---|---|---|
+| enemies starting or attacking | 70 | 175 m | 500 m | 87 % |
+| zones | 162 | 46 m | 400 m (T17's leash aside) | 96 % |
+| lines | 48 | 200 m | 550 m | 90 % |
+
+**The answer.** The original triggers inside the radar's range, mostly well inside it. Enemies wake and come at 100-300 m, and
+places are small zones (tens of metres). Only two things are set off at the radar's 600 m, and both are things the player is meant
+to notice coming: T10's police switch their sirens on, and T07's gate closes ahead. A trigger's range is not tied to the radar.
+But because a waiting car's engine is off, whatever an enemy does when it starts, it does as it appears on the radar.
+
+### Triggers in the generated jobs (v13)
+
+Following the owner's intent, and the original's own long-range triggers (sirens, the gate):
+- A thing the player is meant to **see begin** starts at `RemixDirector.SeenRange`, 625 m: the radar's 600 m and a little more. It
+  is already under way when it becomes a contact. This applies to:
+  - an intercept's convoy rolling: 600 → 625 m;
+  - a raid's trucks pulling out: 450 → 625 m.
+- A civilian is put on the road, or back at its route's start, only when nobody is within `RemixTraffic.Unseen`, 650 m (was 400). A
+  civilian never appears on the radar out of nowhere.
+- **Kept, because the original argues for them:**
+  - the ambushers and guards (sleepers) still wake at 220-300 m: the original's ambushers wake at 100-300 m, because an ambush is
+    meant to surprise;
+  - a convoy's alert (its escorts turning on the player) stays at 250 m, and an ambush's at 120 m: the original's attack ranges;
+  - an escort's 220 m wait and 110 m go-on are about the player keeping up, not a sighting;
+  - the ambush (a trap) keeps its timing: on the radar about 15 s after the narration.
+
+### Starts that stay put
+
+**The problem.** A car nobody touches rolls on the maps' grades, as in the original's physics. 0.6 degrees is enough: about 18 m in
+20 s. Over 500 rolled jobs left alone for 20 s:
+- a single player's car moved more than 2 m in 265 jobs (225 of them not a tail's police pushing it);
+- a crew of eight had a seat move more than 2 m in 385 jobs.
+
+`i76 remix survey --still [--crew N]` measures it.
+
+**The fix.**
+- Every place a job can start at (a table's start, a node a start may use, an escort route's waiting point) has a `rest`
+  (`RemixRest`, written by `i76 remix rest`). The rest is the nearest pose at which a crew of eight built as the co-op server
+  builds it, left alone 20 s, moves no seat more than 2 m.
+- The search tries the place with its own heading, then turned round, then across the slope (a car facing across a grade does not
+  roll). Then it tries the road's points and the ground round it, nearest first, out to 90 m (250 m where none closer holds), kept
+  350 m from the exits and 100 m from the edge, and only where the ground under the crew is nearly level.
+- The director starts the player at the rest and at its heading.
+- `RemixJobs13Tests` holds every rest to the install. Trap timing after the move: 75 of 82 ambushes come on the radar 5-20 s after
+the narration (median 15.0 s). The run-up allowance went from 3 s to 5 s.
+
+**After:**
+- A single player's car moves more than 2 m in 9 jobs of 500. Eight of them are tails: the hot pursuit's police come in and push
+  the car. The ninth is a T03 intercept with civilians passing.
+- A crew of eight has a seat moving in 59 jobs, against 385. In a job, the formation keeps its seats off the script's paths and the
+  other cars' ways, so a teammate's slot can fall on a grade the rest's own test did not have.
+- 29 of the 230 places have no still pose within 250 m: T07's start on 380, T13's middle, the steep oil fields' roads, among
+  others. They are no starts. Seven escort routes whose waiting point rolls everywhere (T01's loop, T06's south road, T08's road
+  into Plains, T12's road to the school, T13's two, T17's) no longer offer an escort.
+
+**The maps' own guns.** Three maps keep stock gun emplacements in a generated job, on the enemy's side: T11's 20 round the
+riverbed and the bridge, T12's 3 at the helipad, and T15's 16 on the mesa. No rule counted them: under v12, 39 of 500 starts were
+77-480 m from one. The node tables now list them (`guns:`, `i76 remix guns`, held to the install), and a start keeps its 550 m
+from them as from any hostile. Now none is within 450 m, and 3 (T11 raids) are within 480 m, kept where no other place fits.
+
+**Intercepts.** An intercept's straight way back from where the convoy is caught is held to 1.7 km, because a rest further off had
+put one back leg over its pacing budget (`RemixDirector.BackLeg`).
+
+### Left from v12, fixed
+
+**T11's bridge.** The truss of the Pecos bridge (bebridg1, a box 10 m wide over the deck) turned a civilian on 380 off the deck's
+edge: one in three stalled there (seeds 20, 22). Two changes:
+- the retraced 380 legs now follow the deck's curve down at its west end;
+- T11's civilians drive 380 east of the bridge only (`RemixTraffic.NoCivilians`).
+
+After: no T11 civilian stalls on the bridge.
+
+**T12's ambushes.** The two that "stalled in Roswell" were not stalls. The idle player was shot dead about 15 s in by T12's three
+helipad turrets, 228 m from the start, and a dead player sees no radar contact. Fixed by the guns rule. The trap timing now has no
+ambush without a contact in 180 s (it had 2).
+
+**Yards.** T11's riverbed yard had no road out, and T09's east track yard's trucks stalled 60 m on in the pumps' ground. Neither is
+a yard any more: every yard left has a way out (test). Raids whose trucks drive 300 m or more once triggered: 48 of 50. The two
+left are T03 raids whose trucks stall at 78 and 109 m.
+
+**Found, not fixed (v13).**
+- T11's escort route runs through the riverbed's turret field. A player who only follows the van, as the test walk does (it shoots
+  cars, not turrets), is shot there.
+- One T09 escort (seed 11) loses the walk: the van and the walker are wrecked together 70 s in. The cause was not investigated.
+- Two T03 raids' trucks stall 78-109 m out of their yard.
+- A crew of eight still has a seat roll in 59 of 500 jobs, where the formation's slots avoid the job's own paths and cars and land
+  on a grade.
+- Seed 11's escort forced onto T01 loses its lone walker: he leaves the map 86 s in. A crew of two wins it. Not investigated.

@@ -1567,7 +1567,7 @@ public sealed class ShellSettings
     public bool Reflections { get; set; }
     /// <summary>The port's own: Graphic Detail's Smoke Lighting (SmokeLightingRow), the modern look's smoke and dust lit by the sun's colour and direction and the sky's; [port] smoke_lighting, written only when on. Off unless the player chose.</summary>
     public bool SmokeLighting { get; set; }
-    /// <summary>The port's own, without a row (the Developer panel): the light the modern look's lamps, flashes and fires throw (ThrownLight); [port] thrown_light="bright" the light as before the key, written only then. Original (the original's: none by day, none on the ground from a flash) unless the player chose.</summary>
+    /// <summary>The port's own, without a row (the Developer panel): the light the modern look's lamps, flashes and fires throw (ThrownLight); [port] thrown_light="bright" the light as before the key, written only then. Original unless the player chose (the lamps by the scene's darkness, none by day; the flashes as the original's: none on the ground).</summary>
     public bool ThrownLightBright { get; set; }
     /// <summary>The port's own: Graphic Detail's Gun Smoke (GunSmokeRow), the modern look's smoke from firing guns (GunSmoke); [port] gun_smoke off, light or heavy, written when not the default (heavy).</summary>
     public I76.Game.Sim.GunSmoke.Level GunSmoke { get; set; } = I76.Game.Sim.GunSmoke.Default;
@@ -1686,7 +1686,7 @@ public sealed class ShellSettings
 
     /// <summary>Play Options' Solid Cliffs values: Off (the original's) and On.</summary>
     public static readonly string[] SolidCliffsRowNames = ["Off", "On" + PortMark];
-    /// <summary>The Controls sheet's Opentrack Auto ([port] opentrack_auto, written only when on): a mission with Head Tracking on starts opentrack when none runs, and the game closes the one it started when it exits.</summary>
+    /// <summary>The Controls sheet's Opentrack Auto ([port] opentrack_auto, written only when on): with Head Tracking on, the game's start starts opentrack (in the tray, without the focus) when none runs, and the game closes the one it started when it exits.</summary>
     public bool OpenTrackAuto { get; set; }
     /// <summary>The port's own: Graphic Detail's Log File (user://logs/godot.log; off). Godot reads it at start, so a change shows from the next start (<see cref="I76.Game.Boot.LogFile"/>).</summary>
     public bool LogFile { get; set; }

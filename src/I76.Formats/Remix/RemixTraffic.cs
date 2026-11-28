@@ -34,8 +34,11 @@ public static class RemixTraffic
     /// <summary>At most this many civilians a job, and hostile and civilian cars together at most this many.</summary>
     public const int MaxCars = 4, MaxTotal = RemixDirector.MaxCars + 2;
 
-    /// <summary>Metres a route's start is from the player's start and every place of the job; and how far every human must be from a car and its route's start before it is put back.</summary>
-    public const double Clear = 400, Unseen = 400;
+    /// <summary>
+    /// Metres a route's start is from the player's start and every place of the job; and how far every human must be from a car and its route's
+    /// start before it is put there or back: beyond the radar's 600 m, so a civilian never appears on the radar out of nowhere.
+    /// </summary>
+    public const double Clear = 400, Unseen = 650;
 
     /// <summary>The lot's row the civilians wait hidden on (the job's own cars take the rows before it: 14 cars, six a row).</summary>
     public const int LotRow = 4;
@@ -117,10 +120,21 @@ public static class RemixTraffic
         RemixDirector.Prose(spec, "Traffic", $"Civilians on {(roads.Count == 1 ? roads[0] : "the roads")}: pick your shots.");
     }
 
+    /// <summary>
+    /// Paved routes civilians do not drive, with the reason: T11's 380 crosses the Pecos bridge, whose truss (bebridg1, a box 10 m wide over
+    /// the deck) turns the stock traffic loop's car (no avoidance) off the deck's edge at 23-26 m/s: one civilian in three stalled there
+    /// (seeds 20, 22). T11's civilians drive 380 east of the bridge (its traffic road).
+    /// </summary>
+    public static readonly Dictionary<string, string[]> NoCivilians = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["t11"] = ["west_on_380", "east_on_380"],
+    };
+
     /// <summary>A map's routes civilians may drive: the node table's paved routes (whole), then its traffic roads (a stretch of each), in name order.</summary>
     public static List<RouteNode> Candidates(RemixNodes map) =>
         [
-            .. map.Routes.Where(x => Paved.TryGetValue(map.Base, out var names) && names.Contains(x.Name) && x.Points.Count >= 2).OrderBy(x => x.Name, StringComparer.Ordinal),
+            .. map.Routes.Where(x => Paved.TryGetValue(map.Base, out var names) && names.Contains(x.Name) && x.Points.Count >= 2
+                && !(NoCivilians.TryGetValue(map.Base, out var no) && no.Contains(x.Name))).OrderBy(x => x.Name, StringComparer.Ordinal),
             .. map.Traffic.Where(x => x.Points.Count >= 2).OrderBy(x => x.Name, StringComparer.Ordinal),
         ];
 

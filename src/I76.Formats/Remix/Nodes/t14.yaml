@@ -12,21 +12,21 @@ cast:
   - {name: Union 12, side: police}
 stock_action: [[5400, 45235], [6860, 40580], [5375, 44775], [5295, 44130], [5295, 43600], [5270, 42295], [5270, 41100], [5650, 40580], [6025, 40580], [8030, 40580], [5230, 48595], [5292, 45778], [5268, 43212], [5268, 42772]]
 starts:
-  - {name: county_line, at: [6800, 40580], heading: 270, called: at the county line}
-  - {name: truckstop, at: [5385, 45180], heading: 180, called: "at Spanner's truckstop"}
-  - {name: on_285, at: [5290, 43495], heading: 0, called: on 285 south of the truckstop}
-  - {name: west_road, at: [4855, 44726], heading: 90, called: on the west road by the junction}
-  - {name: northeast, at: [6386, 45442], heading: 260, called: on the northeast dirt road}
+  - {name: county_line, at: [6800, 40580], heading: 270, called: at the county line, rest: [6858, 40580, 180]}
+  - {name: truckstop, at: [5385, 45180], heading: 180, called: "at Spanner's truckstop", rest: [5385, 45180, 180]}
+  - {name: on_285, at: [5290, 43495], heading: 0, called: on 285 south of the truckstop, rest: [5316, 43480, 45]}
+  - {name: west_road, at: [4855, 44726], heading: 90, called: on the west road by the junction, rest: []}
+  - {name: northeast, at: [6386, 45442], heading: 260, called: on the northeast dirt road, rest: []}
 nodes:
-  - {name: truckstop, kinds: [home, hideout], at: [5420, 45180], called: "Spanner's truckstop"}
-  - {name: roadside, kinds: [pickup], at: [5250, 42500], called: 285 half way up from the county line}
-  - {name: south_farm, kinds: [pickup, hideout], at: [6300, 40620], called: the farm on the county road}
-  - {name: east_loop, kinds: [pickup, hideout], at: [6000, 46100], called: the far bend of the dirt loop east of 285}
-  - {name: north_285, kinds: [hideout, pickup], at: [5200, 46900], called: 285 north of the truckstop}
-  - {name: county_line, kinds: [home], at: [6800, 40580], called: the county line}
-  - {name: west_end, kinds: [pickup, hideout, home], at: [4855, 44726], called: the west road by the junction}
-  - {name: northeast, kinds: [pickup, hideout], at: [6386, 45442], called: on the northeast dirt road}
-  - {name: far_north, kinds: [hideout, pickup], at: [5234, 47450], called: 285 well north of the truckstop}
+  - {name: truckstop, kinds: [home, hideout], at: [5420, 45180], called: "Spanner's truckstop", rest: [5385, 45180, 180]}
+  - {name: roadside, kinds: [pickup], at: [5250, 42500], called: 285 half way up from the county line, rest: [5250, 42420, 180]}
+  - {name: south_farm, kinds: [pickup, hideout], at: [6300, 40620], called: the farm on the county road, rest: [6300, 40620, 0]}
+  - {name: east_loop, kinds: [pickup, hideout], at: [6000, 46100], called: the far bend of the dirt loop east of 285, rest: [6000, 46140, 0]}
+  - {name: north_285, kinds: [hideout, pickup], at: [5200, 46900], called: 285 north of the truckstop, rest: [5200, 46890, 270]}
+  - {name: county_line, kinds: [home], at: [6800, 40580], called: the county line, rest: [6858, 40580, 180]}
+  - {name: west_end, kinds: [pickup, hideout, home], at: [4855, 44726], called: the west road by the junction, rest: []}
+  - {name: northeast, kinds: [pickup, hideout], at: [6386, 45442], called: on the northeast dirt road, rest: []}
+  - {name: far_north, kinds: [hideout, pickup], at: [5234, 47450], called: 285 well north of the truckstop, rest: [5182, 47420, 90]}
 entries:
   - {name: county_east, at: [[7500, 40580], [7300, 40580]]}
   - {name: north, at: [[5235, 48000], [5235, 47700]]}

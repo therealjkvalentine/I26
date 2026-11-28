@@ -11,18 +11,18 @@ cast:
   - {name: 7 Edwards 7, side: police}
 stock_action: [[300, 47615], [1075, 47765], [1825, 47965], [2945, 47995], [3280, 47770], [4490, 47875], [5190, 47580], [5750, 47480], [1340, 48000], [925, 48060], [698, 47612], [112, 49118]]
 starts:
-  - {name: on_380, at: [2923, 48003], heading: 270, called: on 380 west of the south loop}
-  - {name: east, at: [4400, 47930], heading: 270, called: on 380 at the east end}
-  - {name: south_loop, at: [3755, 47300], heading: 0, called: on the loop south of 380}
+  - {name: on_380, at: [2923, 48003], heading: 270, called: on 380 west of the south loop, rest: []}
+  - {name: east, at: [4400, 47930], heading: 270, called: on 380 at the east end, rest: [4365, 47950, 0]}
+  - {name: south_loop, at: [3755, 47300], heading: 0, called: on the loop south of 380, rest: [3705, 47300, 90]}
 nodes:
-  - {name: south_farm, kinds: [pickup, hideout], at: [3755, 47515], called: the saloon in the old town on the south loop}
-  - {name: roadside, kinds: [pickup], at: [2120, 47960], called: the hut beside 380}
-  - {name: north_farm, kinds: [pickup, hideout], at: [850, 49100], called: 'the north farm, by its barn and water tank'}
-  - {name: on_380, kinds: [home], at: [2923, 48003], called: 380 west of the south loop}
-  - {name: east, kinds: [home, hideout], at: [4400, 47930], called: 380 at the east end}
+  - {name: south_farm, kinds: [pickup, hideout], at: [3755, 47515], called: the saloon in the old town on the south loop, rest: [3705, 47515, 0]}
+  - {name: roadside, kinds: [pickup], at: [2120, 47960], called: the hut beside 380, rest: [2074, 47932, 0]}
+  - {name: north_farm, kinds: [pickup, hideout], at: [850, 49100], called: 'the north farm, by its barn and water tank', rest: [885, 49120, 270]}
+  - {name: on_380, kinds: [home], at: [2923, 48003], called: 380 west of the south loop, rest: []}
+  - {name: east, kinds: [home, hideout], at: [4400, 47930], called: 380 at the east end, rest: [4365, 47950, 0]}
   # places of note: the open barn by the farms (its door east; Skeeter's van parked inside); the livery stable in the old town was
   # left out: its door is so tight that a car started inside it sometimes jams
-  - {name: barn, kinds: [start, hideout, home], at: [1020, 48560], heading: 90, sort: barn, inside: {object: bhbarn2, nth: 0}, out: [1055, 48560], friend: {vcf: vsvan1, at: [1013, 48561], heading: 90}, called: 'the open barn by the farms'}
+  - {name: barn, kinds: [start, hideout, home], at: [1020, 48560], heading: 90, sort: barn, inside: {object: bhbarn2, nth: 0}, out: [1055, 48560], friend: {vcf: vsvan1, at: [1013, 48561], heading: 90}, called: 'the open barn by the farms', rest: [1020, 48560, 90]}
 entries:
   - {name: jump1, path: jump1}
   - {name: jump2, path: jump2}

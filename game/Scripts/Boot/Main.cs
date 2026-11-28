@@ -318,6 +318,8 @@ public partial class Main : Node3D
 		// the settings' game (Nitro keeps its own play flags) before any Load or Save; a wrong --install fails later, as before
 		try { I76.Game.Shell.ShellSettings.Nitro = _opt.Install is { } profileDir && new GameInstall(profileDir).IsNitro; }
 		catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException) { I76.Game.Shell.ShellSettings.Nitro = false; }
+		// Opentrack Auto: opentrack started now, once a run, in the tray and without the focus, so it is tracking long before a mission is
+		I76.Game.OpenTrackLauncher.AtStartup(I76.Game.Shell.ShellSettings.Load());
 		// an install unpacked by an earlier I26 lacks the game's executable: restore it from the GOG installer if one is at hand (an existence check otherwise)
 		if (_opt.Install is { Length: > 0 } fixDir)
 		{
@@ -580,6 +582,7 @@ public partial class Main : Node3D
 		_loading = false;
 		if (_playtestNote is { } note && _opt.Install is not null) { AddChild(new CheckpointNotice { InstallDir = _opt.Install, Faithful = _mode1997, Text = note, Hold = 4.0, Name = "PlaytestNote" }); _playtestNote = null; }
 		ShowResumeNotice();
+		ShowHeadTrackNotice();
 		// a checkpoint's retry goes on from where it was: the music there, no briefing
 		if (_resumed) { ResumeMusic(); return; }
 		if (_editorMode) return;
@@ -3363,7 +3366,8 @@ public partial class Main : Node3D
 		I76.Game.World.ObjectLight.Set("i76_light_dir", l);
 		_lightDir = l;
 		I76.Game.World.ObjectLight.Set("i76_light_intensity", light.Intensity);
-		I76.Game.Sim.LampStrength.Set(I76.Game.Sim.Daylight.Of(light.IsDay, light.Intensity));
+		I76.Game.Sim.LampStrength.Set(I76.Game.Sim.Daylight.Of(light.IsDay, light.Intensity), I76.Game.Sim.Daylight.GroundOf(light.Intensity, light.Direction.Y));
+		GD.Print($"lamps: daylight {I76.Game.Sim.Daylight.Current:0.###}, ground light {I76.Game.Sim.Daylight.Ground:0.###}, thrown share {I76.Game.Sim.ThrownLight.Lamp(I76.Game.Sim.Daylight.Current, I76.Game.Sim.LampStrength.HeadDayFloor, false, I76.Game.Sim.Daylight.Ground):0.###} (bright {I76.Game.Sim.ThrownLight.Lamp(I76.Game.Sim.Daylight.Current, I76.Game.Sim.LampStrength.HeadDayFloor, true, 0f):0.###})");
 		I76.Game.World.ObjectLight.Set("i76_ambient", light.Ambient);
 		I76.Game.World.ObjectLight.Set("i76_night", !light.IsDay);
 		I76.Game.World.ObjectLight.Set("i76_fade", new Vector2(I76.Formats.Mission.Lighting.FadeA, I76.Formats.Mission.Lighting.FadeB));

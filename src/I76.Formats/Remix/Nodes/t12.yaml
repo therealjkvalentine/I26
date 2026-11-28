@@ -11,21 +11,21 @@ cast:
   - {name: Disco Cat, side: gang}
 stock_action: [[3725, 47120], [4010, 47335], [4090, 47970], [3545, 47900], [6100, 45990], [5800, 46015], [5575, 46570], [5225, 46175], [4040, 46835], [5090, 46525], [3242, 47928]]
 starts:
-  - {name: west_south, at: [4090, 46049], heading: 0, called: on the west road south of the Komplex}
-  - {name: school_road, at: [4976, 46175], heading: 270, called: on the road past the school}
-  - {name: east_road, at: [5701, 46325], heading: 180, called: on the east road above the houses}
-  - {name: crossroads, at: [4524, 46175], heading: 90, called: at the crossroads southeast of the Komplex}
+  - {name: west_south, at: [4090, 46049], heading: 0, called: on the west road south of the Komplex, rest: [4090, 46096, 180]}
+  - {name: school_road, at: [4976, 46175], heading: 270, called: on the road past the school, rest: [4976, 46185, 0]}
+  - {name: east_road, at: [5701, 46325], heading: 180, called: on the east road above the houses, rest: [5699, 46344, 180]}
+  - {name: crossroads, at: [4524, 46175], heading: 90, called: at the crossroads southeast of the Komplex, rest: [4647, 46175, 270]}
 nodes:
-  - {name: west_south, kinds: [pickup, hideout, yard], at: [4090, 45670], called: the south end of the west road}
-  - {name: west_mid, kinds: [pickup], at: [4090, 46500], called: the west road below the Komplex}
-  - {name: school, kinds: [home, hideout], at: [5158, 46315], called: Jim Bowie Elementary School}
-  - {name: crossroads, kinds: [pickup, yard], at: [4524, 46175], called: the crossroads southeast of the Komplex}
-  - {name: east_road, kinds: [pickup, home], at: [5701, 46325], called: the east road above the houses}
-  - {name: komplex_road, kinds: [home], at: [4090, 47091], called: the west road beside the Komplex}
-  - {name: building_600, kinds: [pickup], at: [3596, 47311], called: Building 600 on the Komplex's north side}
-  - {name: southwest_ground, kinds: [hideout], at: [3835, 45655], called: the open ground southwest of the west road}
+  - {name: west_south, kinds: [pickup, hideout, yard], at: [4090, 45670], called: the south end of the west road, rest: [4090, 46096, 180]}
+  - {name: west_mid, kinds: [pickup], at: [4090, 46500], called: the west road below the Komplex, rest: [4090, 46614, 180]}
+  - {name: school, kinds: [home, hideout], at: [5158, 46315], called: Jim Bowie Elementary School, rest: [5158, 46315, 0]}
+  - {name: crossroads, kinds: [pickup, yard], at: [4524, 46175], called: the crossroads southeast of the Komplex, rest: [4647, 46175, 270]}
+  - {name: east_road, kinds: [pickup, home], at: [5701, 46325], called: the east road above the houses, rest: [5699, 46344, 180]}
+  - {name: komplex_road, kinds: [home], at: [4090, 47091], called: the west road beside the Komplex, rest: [4090, 47005, 180]}
+  - {name: building_600, kinds: [pickup], at: [3596, 47311], called: Building 600 on the Komplex's north side, rest: [3591, 47320, 0]}
+  - {name: southwest_ground, kinds: [hideout], at: [3835, 45655], called: the open ground southwest of the west road, rest: [3922, 45705, 135]}
   # places of note: inside the Komplex's walls, the section with its sign taken down (the car drives out east)
-  - {name: komplex_yard, kinds: [start, hideout], at: [3760, 46875], heading: 90, sort: compound, inside: {object: bcaik4, nth: 0}, out: [3870, 46875], remove: [{object: bcaikwl4, nth: 0}], called: 'the yard inside the Komplex, its signed wall down'}
+  - {name: komplex_yard, kinds: [start, hideout], at: [3760, 46875], heading: 90, sort: compound, inside: {object: bcaik4, nth: 0}, out: [3870, 46875], remove: [{object: bcaikwl4, nth: 0}], called: 'the yard inside the Komplex, its signed wall down', rest: [3760, 46875, 90]}
 entries:
   - {name: south, at: [[4090, 45434], [4090, 45559]]}
   - {name: west_mid, at: [[4090, 46439], [4090, 46316]]}
@@ -35,7 +35,7 @@ entries:
   - {name: north, at: [[4090, 47091], [4090, 46966]]}
 routes:
   - {name: west_and_north, heading: 300, exit: [4090, 47288], points: [[5701, 46325], [5576, 46560], [5432, 46325], [5195, 46216], [5149, 46175], [4825, 46175], [4524, 46175], [4210, 46175], [4090, 46357], [4090, 46662], [4090, 46976], [4090, 47288]]}
-  - {name: to_the_school, escort: true, called: Jim Bowie Elementary School, heading: 0, points: [[4090, 45670], [4090, 45926], [4147, 46175], [4397, 46175], [4670, 46175], [4966, 46175], [5195, 46268], [5158, 46315]]}
+  - {name: to_the_school, escort: true, called: Jim Bowie Elementary School, heading: 0, points: [[4090, 45670], [4090, 45926], [4147, 46175], [4397, 46175], [4670, 46175], [4966, 46175], [5195, 46268], [5158, 46315]], rest: []}
 clusters:
   - name: school
     called: the school and the houses round it
@@ -63,3 +63,5 @@ pullouts:
   - {yard: crossroads, to: komplex_yard, points: [[4524, 46175], [4451, 46175], [4376, 46175], [4297, 46175], [4222, 46175], [4138, 46175], [4111, 46175], [4090, 46196], [4090, 46264], [4090, 46341], [4090, 46426], [4090, 46510], [4090, 46592], [4090, 46676], [4090, 46757], [4090, 46814], [4069, 46835], [4005, 46838], [3981, 46845], [3934, 46883], [3855, 46895], [3785, 46895], [3760, 46895], [3760, 46875]]}   # 1435 m
   - {yard: crossroads, to: southwest_ground, points: [[4524, 46175], [4451, 46175], [4376, 46175], [4297, 46175], [4222, 46175], [4138, 46175], [4111, 46175], [4090, 46153], [4090, 46074], [4090, 45992], [4090, 45911], [4090, 45830], [4090, 45745], [4090, 45685], [4090, 45655], [3835, 45655]]}   # 1196 m
   - {yard: crossroads, to: school, points: [[4524, 46175], [4589, 46175], [4670, 46175], [4747, 46175], [4825, 46175], [4908, 46175], [4986, 46175], [5066, 46175], [5147, 46175], [5175, 46175], [5195, 46195], [5195, 46265], [5195, 46295], [5175, 46315], [5158, 46315]]}   # 825 m
+# the map's own gun emplacements a generated job keeps, on the enemy's side: a start keeps its clearance from them (i76 remix guns; RemixJobs13Tests)
+guns: [[3712, 47098], [3678, 47162], [3758, 47158]]
