@@ -144,7 +144,7 @@ public sealed partial class RoguetripScreen
     public static string[] StaleLines(RemixRun run) =>
     [
         $"Run {run.Number:000000} is from builder v{run.Builder};",
-        $"this game's v{RemixBuilder.Version} rolls other jobs.",
+        $"this game's v{RemixBuilder.Version} rolls others.",
         $"YES: restart it in v{RemixBuilder.Version}.",
         "NO: drop it. Esc: not now.",
     ];
