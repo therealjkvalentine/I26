@@ -124,13 +124,17 @@ public sealed partial class NetMeleeServer
         }
     }
 
-    /// <summary>A run over (the host's DONE): a new run with this number for whoever is in the lobby. Null when done, else why not.</summary>
-    public string? RoguetripNewRun(int number)
+    /// <summary>
+    /// A run over (the host's DONE), or the host's RUN MENU between jobs (<paramref name="midRun"/>: RESTART RUN with its own number, NEW
+    /// RUN with another): a new run with this number for whoever is in the lobby, from job one. Never while a job is played. Null when
+    /// done, else why not.
+    /// </summary>
+    public string? RoguetripNewRun(int number, bool midRun = false)
     {
         lock (_lock)
         {
             if (Roguetrip is not { } run) return "not a roguetrip";
-            if (!run.Run.Over) return "the run is not over";
+            if (!run.Run.Over && !(midRun && run.Run.Phase is "choose" or "debrief")) return run.Run.Phase == "playing" ? "a job is being played" : "the run is not over";
             var fresh = CoopRun.Start(number);
             run.Run = fresh.Run;
             run.Crew.Clear();

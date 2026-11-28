@@ -751,12 +751,7 @@
    "text": "Hurry. Police are en route.",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "police"
-   ],
-   "needs": [
-    "police"
-   ],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: police)",
    "total": 22336,
    "gain": 1.0,
    "seed": 101,
@@ -800,7 +795,7 @@
    "text": "Hook up with Skeeter at the rendezvous.",
    "rating": "good",
    "nitro": true,
-   "unused": "names Skeeter",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (names Skeeter)",
    "total": 19198,
    "gain": 1.0,
    "seed": 102,
@@ -845,10 +840,7 @@
    "text": "Think that's the last of them. Good work, Groove.",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "targetsdown"
-   ],
-   "needs": [],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: targetsdown)",
    "total": 26926,
    "gain": 1.0,
    "seed": 103,
@@ -893,12 +885,7 @@
    "text": "Take out the creepers.",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "fight"
-   ],
-   "needs": [
-    "plural"
-   ],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: fight)",
    "total": 11907,
    "gain": 1.0,
    "seed": 120,
@@ -928,16 +915,10 @@
   {
    "id": "jade-122",
    "voice": "jade",
-   "text": "Looks like it's clear.",
+   "text": "",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "lost",
-    "done"
-   ],
-   "needs": [
-    "clear"
-   ],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: lost done)",
    "total": 12016,
    "gain": 1.0,
    "seed": 122,
@@ -960,7 +941,7 @@
    "text": "",
    "rating": "good",
    "nitro": true,
-   "unused": "names Vixen",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (names Vixen)",
    "total": 18411,
    "gain": 1.0,
    "seed": 46,
@@ -983,7 +964,7 @@
    "text": "Hook up with Skeeter at the hangar.",
    "rating": "good",
    "nitro": true,
-   "unused": "names Skeeter and a hangar",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (names Skeeter and a hangar)",
    "total": 18485,
    "gain": 1.0,
    "seed": 47,
@@ -1028,7 +1009,7 @@
    "text": "Keep that rig moving. I'll take care of the creepers.",
    "rating": "good",
    "nitro": true,
-   "unused": "Jade fights beside him",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (Jade fights beside him)",
    "total": 31419,
    "gain": 1.0,
    "seed": 48,
@@ -1061,7 +1042,7 @@
    "text": "",
    "rating": "good",
    "nitro": true,
-   "unused": "soldier boys",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (soldier boys)",
    "total": 14055,
    "gain": 0.695356,
    "seed": 49,
@@ -1084,7 +1065,7 @@
    "text": "Creepers knew the route. Watch my ass.",
    "rating": "good",
    "nitro": true,
-   "unused": "Jade is with him",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (Jade is with him)",
    "total": 34451,
    "gain": 1.0,
    "seed": 50,
@@ -1118,7 +1099,7 @@
    "text": "Hurry, before the Riders show up.",
    "rating": "good",
    "nitro": true,
-   "unused": "names the Riders",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (names the Riders)",
    "total": 22493,
    "gain": 1.0,
    "seed": 51,
@@ -1163,12 +1144,7 @@
    "text": "Don't let him get away. He'll be back with more of his goons.",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "getaway"
-   ],
-   "needs": [
-    "lead"
-   ],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: getaway)",
    "total": 33572,
    "gain": 0.938397,
    "seed": 53,
@@ -1202,12 +1178,7 @@
    "text": "Hurry. Two minutes.",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "hurry"
-   ],
-   "needs": [
-    "left:120"
-   ],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: hurry)",
    "total": 19898,
    "gain": 1.0,
    "seed": 54,
@@ -1241,13 +1212,7 @@
    "text": "Hurry. Police are still en route.",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "lost"
-   ],
-   "needs": [
-    "police",
-    "more"
-   ],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: lost)",
    "total": 25907,
    "gain": 1.0,
    "seed": 55,
@@ -1281,12 +1246,7 @@
    "text": "Get out of here. Police are en route.",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "police"
-   ],
-   "needs": [
-    "police"
-   ],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: police)",
    "total": 23990,
    "gain": 1.0,
    "seed": 56,
@@ -1331,7 +1291,7 @@
    "text": "Think that's the last of them. Looks like it's clear.",
    "rating": "good",
    "nitro": true,
-   "unused": "says it is clear after the targets fall",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (says it is clear after the targets fall)",
    "total": 28002,
    "gain": 1.0,
    "seed": 57,
@@ -1364,10 +1324,7 @@
    "text": "Good work. I owe you.",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "done"
-   ],
-   "needs": [],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: done)",
    "total": 17031,
    "gain": 0.94599,
    "seed": 58,
@@ -1401,10 +1358,7 @@
    "text": "Show's over, Groove. You okay?",
    "rating": "good",
    "nitro": true,
-   "moments": [
-    "done"
-   ],
-   "needs": [],
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (placed for: done)",
    "total": 24595,
    "gain": 1.0,
    "seed": 59,
@@ -21907,7 +21861,7 @@
    "text": "Get your ass over here. I need a little help.",
    "rating": "unheard",
    "nitro": true,
-   "unused": "Jade asks for help",
+   "unused": "Jade is dead by Groove's time: a generated job's radio is Taurus's (Jade asks for help)",
    "total": 33190,
    "gain": 0.992312,
    "seed": 52,

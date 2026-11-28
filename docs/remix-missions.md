@@ -449,6 +449,10 @@ left out, the job's prize in its place), the trip's thinning, its repair order (
 roguetrip's own: every part left in the field when DONE is pressed is scrapped for armour plate, a tenth of the car's full armour
 each, the weakest side first, then the chassis (`RemixRun.Patch`); the guns are reloaded, as the trip's are. The next job's car is
 the garage's (served from memory as vehrun.vcf, its parts' state from the inventory), its armour and chassis carried.
+The job's field is put into the run's inventory once, as the job hands back, and every way back to FIELD SALVAGE (the garage's
+SALVAGE button, DONE's NO, the debrief again, a game closed between them) shows that same field with the picks already taken; the
+inventory is written to run.yaml at each hand-over between the two screens. (Until round eleven the garage's SALVAGE button opened
+the story trip's own salvage, and its DONE would have launched the trip.) Co-op has no salvage screens (the crew's cars are patched).
 
 ### Rosters and salvage
 
@@ -572,8 +576,25 @@ Every generated job's launch writes one line to the game log and (a roguetrip's)
 `remix: RUN 004242 JOB 2/4 #637742 builder v5 map t07 (the farms on 380) template deliver challenge 1.2 car vppirna1.vcf commit
 abc1234 (i76 remix roll --run 4242 --job 2 --picks 0,1b)`; RANDOM JOB's: `remix: JOB #N builder v5 map ... commit ...`. The pause
 pad's free rows 9 and 10 show "RUN 004242 JOB 2/4 #637742" and "(t07 the farms on 380, delivery) v5" (both looks; the original's rows
-untouched). `i76 remix roll --run N --job K --picks A,Bb,C` rolls that job again (a `b` after a pick that was busted). A run made by
-another builder version says so on its choice screen; older versions are not kept (the director's code is the version).
+untouched; each line's last word, the job's number and the builder's version, in the value column, the rest kept left of its
+rule). `i76 remix roll --run N --job K --picks A,Bb,C` rolls that job again (a `b` after a pick that was busted). A run made by
+another builder version is never played on as if nothing changed ("The run menu" below); older versions are not kept (the
+director's code is the version).
+
+### The run menu
+
+The owner: "need a way to restart or save/load roguetrips to finish one and test the next version". The run is kept in run.yaml
+between launches (above); RUN MENU (the button in the sheet's head right of the title, R, or the pad on it; on the choice and the
+run's end) has CONTINUE, RESTART RUN (the same number from job one, in the car picked for it, nothing carried, under this game's
+builder), NEW RUN (the same car; its number typed, Up for the recent ones, blank for a new one: a known run replayed after a fix)
+and ABANDON RUN (the run kept as `run-last.yaml`, then the car pick). Restart, new run and abandon of a run with a job played are
+asked first on the shell's receipt confirm; a run just begun, or finished, is not. When MELEE > ROGUETRIP takes a kept run up, the
+menu comes up first with CONTINUE under the cursor (Enter, A or a click goes on). A run whose file names another builder version
+(or none: written before the field) asks before anything else: "Run 004242 is from builder v7; this game's v8 rolls other jobs."
+YES restarts it from job one under this version, NO drops it, Esc leaves it for later. In a job, the Esc menu's Abort pad has
+RESTART RUN on its first row (Replay's, which a roguetrip's job never had), asked as Exit Game is; the job is not counted.
+Co-op: the host's route map has the same menu without ABANDON (the host's server starts the run again for the lobby, the guests see
+it; no wire change), and a kept co-op run of another builder version starts again from job one when it is hosted, the host told so.
 
 ### Loading, the map, finding the places
 
@@ -782,10 +803,17 @@ several places of the lobby screen and the server's lobby, and a stand-in for th
 
 The owner: "Eventually we could try to remix the audio files to say different things", "would prefer to use audio recorded from the
 same game when possible", lines short and mostly nameless. A generated job's radio moments say new lines recombined from the game's
-own recorded dialogue (Taurus, Jade, and Groove where the stock game has the player speak), rebuilt at run time from the player's
+own recorded dialogue (Taurus, and Groove where the stock game has the player speak; Jade's are kept but not said, below), rebuilt at run time from the player's
 install. The splice work (outside the repository) cut and joined the takes and the owner rated them over five rounds; 116 lines are
 in the table (its round-five set): 104 the owner heard and rated good, 11 rebuilt or reworded since from heard pieces but not heard
 whole ("unheard"), 1 okay.
+
+**Who speaks.** The owner: "jade doesn't talk to groove she's dead so it would be taurus and skeeter talking to him". Every
+generated job is Groove's, so Jade's 19 lines stay in the table but are never said (each marked unused, with the moment it was
+placed for), and no text names her; the radio is Taurus's, with Groove's own reports. The approved set has no Skeeter. Three moments
+then have no line of the table: the fight's opening keeps the stock "Pick your shots." (Taurus), the police coming (a tail's start)
+the stock "Uh oh." (Groove), and the two-minute warning is not said (the 45-second one is). `RemixSpeakersTests` holds it, and checks
+every base map's kept library routines (leaving the map, taunts, hit chatter) for a clip of hers: there is none.
 
 **What is in the repository** (`src/I76.Formats/Remix/Voice/lines.json`, embedded; `RemixVoice`): each line's text (ours: the
 sentence we composed, lettered on screen), its voice and rating, the radio moments it may be said at and what must be true of the job

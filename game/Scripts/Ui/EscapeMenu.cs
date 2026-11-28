@@ -8,7 +8,9 @@ namespace I76.Game.Ui;
 /// <summary>What the escape menu leaves behind: the game state it sets.</summary>
 public enum MenuOutcome { Resume, Replay, Reconfigure, Abort, Exit, RetryCheckpoint, Developer, SelfDestruct,
     /// <summary>The fork's co-op host's choices (docs/multiplayer.md "On to the next mission"): the next mission now, back to the lobby.</summary>
-    CoopNext, CoopLobby, CoopReplay }
+    CoopNext, CoopLobby, CoopReplay,
+    /// <summary>A roguetrip's job (the fork's): the run started again from job one (RoguetripScreen.RestartPending), the job not counted.</summary>
+    RestartRun }
 
 /// <summary>
 /// The engine's own 2D menu, the "Spanner's Cafe" order pad:
@@ -265,15 +267,22 @@ public sealed partial class EscapeMenu : Control
         // a generated job's run and job numbers on the free rows 9 and 10 (the original's rows are untouched)
         if (RemixLabel is { Length: > 0 } rl && !Net)
         {
+            // (each line's last word in the value column, where the prices are: the rest stays left of its rule)
             var two = rl.Split('\n');
-            _main.Items.Insert(_main.Items.Count - 1, Text(two[0], 9));
-            if (two.Length > 1) _main.Items.Insert(_main.Items.Count - 1, Text(two[1], 10));
+            for (int k = 0; k < Math.Min(2, two.Length); k++)
+            {
+                var (words, value) = MenuFit.Split(two[k]);
+                var row = Text(words, 9 + k);
+                if (value is not null) row.Names = [value];
+                _main.Items.Insert(_main.Items.Count - 1, row);
+            }
         }
         // the co-op host's choices for the whole group (the fork's), on the free rows under Controls, apart from Leave Match and Exit I76
         if (Net) InsertCoopRows();
 
-        // (a roguetrip's job is played once: its row stays blank)
-        _abort.Items = Roguetrip ? [] : [Action("Replay", 1, () => Close(MenuOutcome.Replay))];
+        // (a roguetrip's job is played once: no Replay; its row restarts the whole run from job one, asked first)
+        _abort.Items = Roguetrip ? [Action("Restart Run", 1, () => AskExit(_abort, MenuOutcome.RestartRun, "Restart the run?"))]
+            : [Action("Replay", 1, () => Close(MenuOutcome.Replay))];
         if (!four) _abort.Items.Add(Action("Reconfigure", 3, () => Close(MenuOutcome.Reconfigure)));
         _abort.Items.Add(Action("Abort Mission", four ? 3 : 5, () => AskExit(_abort, MenuOutcome.Abort)));
         _abort.Items.Add(Action("Exit Game", four ? 5 : 7, () => AskExit(_abort, MenuOutcome.Exit)));
@@ -1218,6 +1227,9 @@ public sealed partial class EscapeMenu : Control
         else if (Art(_screen.Art) is { } bg) DrawTextureRect(bg, new Rect2(At(0, 0), new Vector2(PadW, PadH) * _s), false);
         if (_screen.Title is { } title) DrawTitle(title);
         if (_screen.Order > 0) Print(_arial, 16, 226, 60, $"{_screen.Order / 1000:00000}-{_screen.Order % 1000:000}");
+        // the port's button on the foot's left (Graphic Detail's Reset, the bug report's Open Folder) stands where the pad prints
+        // "Coffee Tea Milk": that paper is cleared under it, so the words do not show through the button's
+        if (_screen.Items.Any(i => i.Pair == 17 && !i.Scrolls && i.Type == Command && i.Label is { Length: > 0 })) DrawRect(new Rect2(At(FootWords.X0, FootWords.Y0), new Vector2(FootWords.X1 - FootWords.X0, FootWords.Y1 - FootWords.Y0) * _s), FootPaper());
         for (int i = 0; i < _screen.Items.Count; i++) DrawItem(_screen.Items[i], i == _screen.Selected);
         DrawScrollMark();
     }
@@ -1343,6 +1355,12 @@ public sealed partial class EscapeMenu : Control
             // a refused row (the network Self Destruct while dead or decided) in pencil grey
             Color? ink = it.Refused?.Invoke() == true ? Ink with { A = 0.35f } : null;
             if (!it.Scrolls && Centred(it.Pair)) { x += ((a.X1 - x) - Width(font, cell, label)) / 2; Print(font, cell, x, y, label, ink); }
+            else if (Ruled(it, a) is { } room)
+            {
+                // a row of the ruled pads: the words stay left of the value column's rule (MenuFit), on their row or the free one under it
+                var fit = MenuFit.Label(label, room, RowFree(a.Y0 + 23), cell, (c, s) => Width(font, c, s));
+                foreach (var line in fit.Lines) { Print(font, fit.Cell, x, y, line, ink); y += 23; }
+            }
             else foreach (var line in Wrap(font, cell, label, a.X1 - x)) { Print(font, cell, x, y, line, ink); y += 24; }
         }
         if (b is not { } bb && it.Type != Slider) return;
@@ -1372,10 +1390,33 @@ public sealed partial class EscapeMenu : Control
             // a value that would run under the scroll bar (Unlimited) moves left to clear it; one that would run off the pad (the value
             // column's box reaches 301, past the pad's 296: Southwest*, Needs AO) ends inside its edge
             float limit = it.Scrolls && _screen.MaxScroll > 0 ? BarX - 1 : Math.Min(vb.X1, ValueRight);
+            // on a ruled pad never back over the rule (a roguetrip's job number): the hand made smaller to fit the column
+            int vcell = cell;
+            if (RuledPads.Contains(_screen.Art) && vb.X0 > MenuFit.Rule) { vcell = MenuFit.Value(value, limit - (MenuFit.Rule + 2), cell, (c, s) => Width(font, c, s)); w = Width(font, vcell, value); }
             if (x + w > limit) x = limit - w;
-            Print(font, cell, x, vb.Y0, value);
+            Print(font, vcell, x, vb.Y0, value);
         }
     }
+
+    /// <summary>The foot's printed "Coffee Tea Milk", in pad pixels (left of Done's box at 158), with a pixel round it.</summary>
+    private static readonly Rect4 FootWords = new(24, 408, 153, 424);
+
+    /// <summary>The foot's paper: the pad's own pixel between Milk and Done.</summary>
+    private Color FootPaper()
+    {
+        if (Indices(_screen.Art) is { } px && 416 * px.Stride + 155 < px.Indices.Length) { var (r, g, b) = Palette[px.Indices[416 * px.Stride + 155]]; return Color.Color8(r, g, b); }
+        return Colors.White;
+    }
+
+    /// <summary>The pads printed with a value column (its rule at <see cref="MenuFit.Rule"/>): the Options Menu, Play Options, Graphic Detail, Audio Control.</summary>
+    private static readonly HashSet<string> RuledPads = ["mainmn1", "plyopt1", "grxdet1", "audcon1"];
+
+    /// <summary>The width a row's words have on a ruled pad (from their start to short of the rule), or null for any other place.</summary>
+    private float? Ruled(Item it, Rect4 a) =>
+        RuledPads.Contains(_screen.Art) && _screen.Title is null && a.Y1 - a.Y0 == 24 && a.Y0 >= RowY(1) && a.Y0 <= RowY(14) ? MenuFit.Rule - 2 - (a.X0 + 3) : null;
+
+    /// <summary>Whether no item on the pad is drawn on the row starting at <paramref name="y"/> (a long label may take it).</summary>
+    private bool RowFree(int y) => y <= RowY(14) && !_screen.Items.Any(o => Shown(o) && Rects(o).A.Y0 == y);
 
     /// <summary>The word-wrapping TextOut loop: lines broken at spaces to the width.</summary>
     private List<string> Wrap(Font f, int cell, string text, float width)

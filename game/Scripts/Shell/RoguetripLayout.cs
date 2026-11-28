@@ -481,6 +481,8 @@ public static class RoguetripLayout
 
     /// <summary>The run's line's size against the slip's small hand in the modern look (the 1997 look has no smaller hand: 1).</summary>
     public const float RunScale = 0.78f;
+    /// <summary>The space between the smaller run lines (their boxes are the hand's height scaled, with nothing above or below).</summary>
+    public const float RunLeading = 1.5f;
 
     /// <summary>
     /// The offer's page: the sketch's box on the sheet (the job's map as large as the right half allows), the slip's box and its lines,
@@ -497,8 +499,11 @@ public static class RoguetripLayout
         // the run's line as a small header beside the "1 of 3", then the title, the offer's words, its objectives and notes
         Func<string, float> runW = t => small(t) * runScale;
         var head = Wrap(run, inner - cw - 6, runW);
-        if (head.Count > 0) { lines.Add(new SlipLine(head[0], SlipPadX, y, false) { Run = true }); y += SlipLineH * runScale; }
-        foreach (var l in Wrap(string.Join(" ", head.Skip(1)), inner, runW)) { lines.Add(new SlipLine(l, SlipPadX, y, false) { Run = true }); y += SlipLineH * runScale; }
+        // (the smaller hand is the small one's caption fitted to a smaller box, its capitals and descenders to the box's edges: a little
+        // leading between its lines, or they touch)
+        float runPitch = runScale < 1 ? SlipLineH * runScale + RunLeading : SlipLineH;
+        if (head.Count > 0) { lines.Add(new SlipLine(head[0], SlipPadX, y, false) { Run = true }); y += runPitch; }
+        foreach (var l in Wrap(string.Join(" ", head.Skip(1)), inner, runW)) { lines.Add(new SlipLine(l, SlipPadX, y, false) { Run = true }); y += runPitch; }
         y += 2;
         foreach (var l in Wrap(title, inner, big)) { lines.Add(new SlipLine(l, SlipPadX, y, true)); y += TitleLine; }
         y += 1;
