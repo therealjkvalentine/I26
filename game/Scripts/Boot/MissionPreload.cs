@@ -18,8 +18,16 @@ namespace I76.Game.Boot;
 public static class MissionPreload
 {
     /// <summary>What a build depends on: a start whose key differs builds again.</summary>
-    public sealed record Key(string Install, string Mission, bool Mode1997, bool SkipVehicles, string Settings)
+    /// <remarks>Stamp: a generated mission's build stamp (its STEM.remix: a roguetrip's xrun is a different job for every offer), "" for a stock one.</remarks>
+    public sealed record Key(string Install, string Mission, bool Mode1997, bool SkipVehicles, string Settings, string Stamp = "")
     {
+        /// <summary>The build stamp of a generated mission in the user's folder (STEM.remix), or "" (a stock mission, or none written).</summary>
+        public static string StampOf(string mission)
+        {
+            try { return GameInstall.InUserMissionDir(mission + ".remix") is { } p ? File.ReadAllText(p).Trim() : ""; }
+            catch (IOException) { return ""; }
+        }
+
         /// <summary>The settings a mission's build reads (the look, the plants, the HD textures, Graphic Detail's rows).</summary>
         public static string SettingsOf(I76.Game.Shell.ShellSettings s) =>
             $"{s.Look1997}|{s.Vegetation}|{s.WorldTextures}|{s.CarTextures}|{string.Join(',', s.Graphics)}";
@@ -48,6 +56,14 @@ public static class MissionPreload
 
     /// <summary>A preload under way or done, not yet taken.</summary>
     public static bool Pending => _job is not null;
+
+    /// <summary>The key of the preload held (building or built, not taken), or null.</summary>
+    public static Key? Held => _job?.Key;
+
+    /// <summary>No preload's thread is still running, a cancelled one's included (a generated mission's files may be written again).</summary>
+    public static bool Quiet => (_job is null || !_job.Thread.IsAlive) && !_draining.Any(t => t.IsAlive);
+
+    private static readonly List<System.Threading.Thread> _draining = [];
 
     /// <summary>Starts building <paramref name="key"/>'s mission (nothing when it is the one already building); another one is cancelled.</summary>
     public static void Start(Key key, System.Func<Job> make)
@@ -104,6 +120,8 @@ public static class MissionPreload
         if (_job is not { } job) return;
         _job = null;
         job.Cts.Cancel();
+        _draining.RemoveAll(t => !t.IsAlive);
+        _draining.Add(job.Thread);
         RunLog.Print($"preload: {job.Key.Mission} cancelled ({why})");
         FreeWhenDone(job);
     }

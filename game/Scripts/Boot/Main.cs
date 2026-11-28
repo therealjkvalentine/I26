@@ -751,7 +751,7 @@ public partial class Main : Node3D
 			if (words is not null && words.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(name), out var w) && GodotObject.IsInstanceValid(line)) line.Say(w);
 		};
 		// (a capture of the spoken lines runs on without the notepad's key)
-		if (System.Environment.GetEnvironmentVariable("I76_REMIX_VOICE_SHOTS") is not { Length: > 0 }) OpenPicture(MissionPicture.Kind.Notepad);
+		if (I76.Game.Ui.RemixStart.OpensNotepad(_launch is { Roguetrip: true }, System.Environment.GetEnvironmentVariable("I76_REMIX_VOICE_SHOTS") is { Length: > 0 })) OpenPicture(MissionPicture.Kind.Notepad);
 	}
 
 	/// <summary>A spoken line on the air (docs/remix-missions.md "Spoken lines"): its words lettered under the objective's, with who says it, whether or not its audio was built.</summary>
@@ -2288,7 +2288,7 @@ public partial class Main : Node3D
 
 	/// <summary>What this start's build is made from (the mission, the install, the look, the car's being the player's, the settings it reads): a preload of the same is taken.</summary>
 	private MissionPreload.Key PreloadKey() =>
-		new(_opt.Install!, _opt.Mission!.ToLowerInvariant(), _opt.Mode1997, _opt.Drive is not null, MissionPreload.Key.SettingsOf(I76.Game.Shell.ShellSettings.Load()));
+		new(_opt.Install!, _opt.Mission!.ToLowerInvariant(), _opt.Mode1997, _opt.Drive is not null, MissionPreload.Key.SettingsOf(I76.Game.Shell.ShellSettings.Load()), MissionPreload.Key.StampOf(_opt.Mission!));
 
 	/// <summary>
 	/// A trip screen knows the next mission: its world built beside the shell (MissionPreload), as that start's StartLoad would make it
@@ -2300,7 +2300,8 @@ public partial class Main : Node3D
 		var settings = I76.Game.Shell.ShellSettings.Load();
 		bool look1997 = _opt.Mode1997 || settings.Look1997;
 		if (look1997 || I76.Game.Editor.EditorSession.Active) return;
-		var key = new MissionPreload.Key(dir, mission.ToLowerInvariant(), look1997, true, MissionPreload.Key.SettingsOf(settings));
+		// (a generated mission's: the stamp of the job written for it, so another offer's xrun is never taken for this one)
+		var key = new MissionPreload.Key(dir, mission.ToLowerInvariant(), look1997, true, MissionPreload.Key.SettingsOf(settings), MissionPreload.Key.StampOf(mission));
 		MissionPreload.Start(key, () =>
 		{
 			var install = new GameInstall(dir);
@@ -5205,7 +5206,7 @@ public partial class Main : Node3D
 		private static int _n;
 		// KEY@frame, or KEY@from-to to hold it; KEY may carry modifiers: ctrl+q, alt+x, ctrl+alt+x, shift+f1
 		private readonly List<(int Frame, int Until, Key Key, int Mods)> _keys = (System.Environment.GetEnvironmentVariable("I76_GAME_KEYS") ?? "")
-			.Split(';', System.StringSplitOptions.RemoveEmptyEntries).Select(e => e.Split('@'))
+			.Split([';', '|'], System.StringSplitOptions.RemoveEmptyEntries).Select(e => e.Split('@'))
 			.Where(p => p.Length == 2 && ParseKey(p[0]) is not null)
 			.Select(p => (p[1].Split('-') is [var a, var b] ? (int.Parse(a), int.Parse(b)) : (int.Parse(p[1]), int.Parse(p[1])), ParseKey(p[0])!.Value))
 			.Select(x => (x.Item1.Item1, x.Item1.Item2, x.Value.Key, x.Value.Mods)).ToList();
@@ -5228,7 +5229,7 @@ public partial class Main : Node3D
 
 		// I76_GAME_SHOTS="PATH@frame;...": the window saved at those frames of this clock (several menu pads in one run)
 		private readonly List<(int Frame, string Path)> _shots = (System.Environment.GetEnvironmentVariable("I76_GAME_SHOTS") ?? "")
-			.Split(';', System.StringSplitOptions.RemoveEmptyEntries).Select(e => (At: e.LastIndexOf('@'), Text: e))
+			.Split([';', '|'], System.StringSplitOptions.RemoveEmptyEntries).Select(e => (At: e.LastIndexOf('@'), Text: e))
 			.Where(x => x.At > 0 && int.TryParse(x.Text[(x.At + 1)..], out _)).Select(x => (int.Parse(x.Text[(x.At + 1)..]), x.Text[..x.At])).ToList();
 
 		private static (Key Key, int Mods)? ParseKey(string text)

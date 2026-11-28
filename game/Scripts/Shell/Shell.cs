@@ -915,9 +915,10 @@ public partial class Shell : CanvasLayer
         return new Vector2I((int)q.X, (int)q.Y);
     }
 
-    // capture hook: I76_SHELL_INPUT="move:x,y@frame;click:x,y@frame;key:escape@frame" in shell coordinates
+    // capture hook: I76_SHELL_INPUT="move:x,y@frame;click:x,y@frame;key:escape@frame" in shell coordinates ('|' separates as ';' does:
+    // the farm's --env K=V;K=V list splits on ';')
     private readonly List<(int Frame, string Kind, string Arg)> _script = (System.Environment.GetEnvironmentVariable("I76_SHELL_INPUT") ?? "")
-        .Split(';', StringSplitOptions.RemoveEmptyEntries).Select(e => e.Split('@')).Where(p => p.Length == 2 && p[0].Contains(':'))
+        .Split([';', '|'], StringSplitOptions.RemoveEmptyEntries).Select(e => e.Split('@')).Where(p => p.Length == 2 && p[0].Contains(':'))
         .Select(p => (int.Parse(p[1]), p[0][..p[0].IndexOf(':')], p[0][(p[0].IndexOf(':') + 1)..])).ToList();
     // shell frames counted across visits: after a mission the script carries on rather than replaying
     private static int _frame;
