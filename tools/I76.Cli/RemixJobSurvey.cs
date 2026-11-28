@@ -50,6 +50,36 @@ public static class RemixJobSurvey
             }
             return 0;
         }
+        if (argv.Contains("--drift"))
+        {
+            // every place a job may start the player at, the car left alone there 20 s: how far it rolls
+            string dir = Path.Combine(Path.GetTempPath(), "i26-remix-drift-" + Environment.ProcessId);
+            GameInstall.UserMissionDir = dir;
+            foreach (var t in RemixNodes.Builtin())
+            {
+                var spots = t.Starts.Select(x => (x.Name, x.At, x.Heading)).Concat(t.Nodes.Where(n => n.Kinds.Any(k => k is "start" or "pickup" or "home" or "hideout") && (!n.IsInside || n.Kinds.Contains("start"))).Select(n => (n.Name, n.At, n.Heading ?? 0.0)));
+                foreach (var (name, at, hd) in spots)
+                {
+                    var sp = new RemixSpec { Id = "xdrift", Title = "DRIFT", Base = t.Base, Start = new PoseSpec { At = at, Heading = hd } };
+                    sp.Places["home"] = [[at[0] + 2000, at[1]]];
+                    sp.Objective.Template = "deliver";
+                    sp.Objective.Home = new ZoneSpec { Place = "home", Radius = 10 };
+                    sp.Text.Objectives.Add("x"); sp.Text.Failures.AddRange(["a", "b"]);
+                    RemixBuilder.Build(install, sp).WriteTo(dir);
+                    var vfs = new AssetVfs(install);
+                    var asm = new ModelAssembler(vfs);
+                    var setup = MissionSetup.Build(vfs, new MissionWorld(vfs, asm, install.FindMission("xdrift")!), asm, "vppirna1.vcf", rand: new I76.Sim.Rng.CrtRand(1), seed: 1);
+                    var s = new SimSession(setup, SessionOptions.SinglePlayer, SimRate.Default);
+                    foreach (var hm in setup.Humans) s.AddDriver(hm);
+                    var me = setup.World.Player!;
+                    var p0 = me.Pos;
+                    for (int k = 0; k < s.Rate.TicksFor(20f); k++) s.Tick([default]);
+                    double d = Math.Sqrt((me.Pos.X - p0.X) * (me.Pos.X - p0.X) + (me.Pos.Z - p0.Z) * (me.Pos.Z - p0.Z));
+                    if (d > 15) Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{t.Base} {name}: rolled {d:0} m in 20 s"));
+                }
+            }
+            return 0;
+        }
         if (argv.Contains("--yards"))
         {
             foreach (var t in RemixNodes.Builtin())

@@ -538,7 +538,7 @@ The owner: "don't forget to place civillian cars on some roads during some rogue
   reach, a convoy's lead) and every entry its cars come in at (a pursuit's, the reinforcements', a defence's waves'). Then the job has
   traffic with a chance by template (intercept, ambush, escort, tail 0.8; deliver, raid 0.6; defend 0.45; times 0.8 with one such
   route, 1 with two or more), drawn on a stream of its own. Measured over 500 rolled jobs: 105 have traffic (21 %), 2.7 civilians
-  each (builder v9: 69, 14 %). Builder v11 adds the maps' own paved roads and raises it to about half the jobs ("Builder v11" below).
+  each (builder v9: 69, 14 %). Builder v12 adds the maps' own paved roads and raises it to about half the jobs ("Builder v12" below).
 - **The cars.** Two to four (never more than 4, nor the job's cars past 16 with the hostiles): norclyd, norpony, norstag, norvan1,
   norvan2, norvike at 20-28, now and then norbus or normarx at 16 (the stock loop's 30 is fast for a town road); each on one of the
   routes, either way along it, their delays 35 s apart on one route. Each waits hidden at the map's lot (a row past the job's own
@@ -880,12 +880,12 @@ T02's crossroad road between the convoy and its way out, all four marks in one r
 start together so that one is clear of the other (`RemixDirector`, "intercept"). `i76 remix check` fails a job under a floor;
 `i76 remix bounds` prints the at-risk and packed jobs and counts.
 
-## Builder v11: the owner's play feedback
+## Builder v12: the owner's play feedback
 
 Six points from the owner's roguetrip play, each measured over the same 500 rolled jobs (seed N at challenge
 `RemixRun.Challenges[N % 4]`, every map, as `RemixTrafficTests` rolls them) before and after. `i76 remix survey --seeds 1-500 [--sim]
 [--convoy] [--build] [--tsv F]` prints all of it, and `i76 remix trap` prints the ambushes' radar timing. The rules are held by
-`RemixJobs11Tests` and `RemixTrafficTests`. Builder v10 → v11: run and job numbers roll other jobs. In co-op, host and guest update
+`RemixJobs12Tests` and `RemixTrafficTests`. Builder v10 → v12 (v11 is the Roguetrip screens' change, section KY): run and job numbers roll other jobs. In co-op, host and guest update
 together. Protocol 26 and snapshot 31 are unchanged.
 
 ### Civilians: how often
@@ -934,7 +934,7 @@ waiting at their road's end.
 | Map | T01 | T02 | T03 | T05 | T06 | T07 | T08 | T09 | T10 | T11 | T12 | T13 | T14 | T15 | T16 | T17 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | v10 | 14/43 | 14/26 | 12/44 | 7/13 | 0/36 | 12/30 | 12/45 | 0/36 | 0/15 | 12/31 | 0/34 | 12/28 | 10/19 | 0/36 | 0/33 | 0/31 |
-| v11 | 19/43 | 14/26 | 28/44 | 8/13 | 23/36 | 17/30 | 27/45 | 0/36 | 8/15 | 18/31 | 16/34 | 17/28 | 8/19 | 18/36 | 19/33 | 0/31 |
+| v12 | 19/43 | 14/26 | 28/44 | 8/13 | 23/36 | 17/30 | 27/45 | 0/36 | 8/15 | 18/31 | 16/34 | 17/28 | 8/19 | 18/36 | 19/33 | 0/31 |
 
 **Seen in the game.** Seed 17, a T16 convoy hit (T16 had no traffic before): a civilian norvike driving T16's paved road at
 tick 600, in both looks.
@@ -1038,7 +1038,7 @@ The one named exception is the tail: the police come in behind the player 250-70
 
 **Measured** (crews of eight, idle, `--sim`):
 
-| | v10 | v11 |
+| | v10 | v12 |
 |---|---|---|
 | a seat within 500 m of a hostile standing at tick 0 | 46 of 500 (intercept, ambush, raid, deliver, escort) | 0 |
 | a defence's first raiders put in within 500 m of a seat | 20 | 0 |
@@ -1049,7 +1049,7 @@ Ambushes, the first radar contact after the narration (`i76 remix trap`, 80 ambu
 | | median | within 5-20 s | sooner | later | none in 180 s |
 |---|---|---|---|---|---|
 | v10 | 33 s | 16 | 9 | 53 | 2 |
-| v11 | 16.6 s | 71 | 1 | 6 | 2 |
+| v12 | 16.6 s | 71 | 1 | 6 | 2 |
 
 The two with none are T12 convoys that stall in Roswell.
 

@@ -56,7 +56,7 @@ clusters:
 # civilian traffic's own roads: the map's paved roads inside the boundaries' margins (i76 remix traffic --roads; RemixTrafficTests)
 traffic:
   - {name: road1, points: [[2420, 41120], [2266, 41127], [2110, 41136], [2064, 41159], [2039, 41192], [2030, 41240], [2036, 41283], [2056, 41318], [2089, 41341], [2239, 41357], [2351, 41358], [2385, 41378], [2409, 41530], [2410, 41685], [2410, 41835], [2410, 41965]]}   # 1467 m
-# where a raid's trucks drive when they pull out of a yard: the roads to another place 700-1600 m on (i76 remix pullouts; RemixPulloutTests)
+# where a raid's trucks drive when they pull out of a yard: the roads to another place 700-1600 m on (i76 remix pullouts; RemixJobs12Tests)
 pullouts:
   - {yard: pumps, to: east, points: [[2999, 44062], [3075, 44066], [3152, 44076], [3227, 44092], [3301, 44115], [3372, 44147], [3435, 44192], [3477, 44255], [3485, 44340], [3512, 44353], [3556, 44311], [3609, 44256], [3660, 44199], [3709, 44133], [3747, 44067], [3775, 43995], [3789, 43919], [3790, 43893], [3787, 43893]]}   # 1210 m
   - {yard: pumps, to: west, points: [[2999, 44062], [2925, 44060], [2895, 44060], [2842, 44018], [2775, 43981], [2716, 43953], [2660, 43900], [2639, 43850], [2640, 43789], [2623, 43742], [2575, 43690], [2550, 43675], [2490, 43675], [2407, 43680], [2333, 43706], [2265, 43746], [2202, 43792], [2144, 43841], [2125, 43865], [2125, 43925], [2126, 43926]]}   # 1202 m

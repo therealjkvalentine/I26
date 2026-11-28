@@ -16,7 +16,7 @@ public static class RemixDecor
     /// <summary>A place this near a dead end is dressed.</summary>
     public const double Near = 80;
 
-    /// <summary>The objects a dead end may be dressed with and each one's bounding radius in metres (i76 remix survey --radii; RemixDecorTests).</summary>
+    /// <summary>The objects a dead end may be dressed with and each one's bounding radius in metres (i76 remix survey --radii; RemixJobs12Tests).</summary>
     public static readonly Dictionary<string, double> Radius = new(StringComparer.OrdinalIgnoreCase)
     {
         ["bhhouse1"] = 9, ["bhhouse2"] = 9, ["bhihous1"] = 11, ["bhjhous1"] = 17, ["bhbarn1"] = 16, ["bhmfarm1"] = 14,

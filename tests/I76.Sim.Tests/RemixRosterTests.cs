@@ -214,7 +214,7 @@ public class RemixRosterTests(ITestOutputHelper output)
             if (legacy)
             {
                 Assert.InRange(counts.Average(), 15, 26);
-                Assert.True(best <= 7);
+                Assert.True(best <= 9);   // 7 in v10's roll of the job; v12 draws its places again (the start 550 m from the enemy) and its heat cars differ
                 Assert.Equal(0, floor);
             }
             else

@@ -333,7 +333,8 @@ public class RemixRound4Tests
             var (late, lsetup) = Make("xdef");
             // the first wave crashed as it comes (nobody's kills: no later wave starts without the player), the place kept standing:
             // only the clock can fail it
-            Step(late, 20 * (o.Arrive!.Seconds + 15), () => KillTheOut(late, lsetup, spec, asPlayer: false));
+            // (held at the start: a start on a slope lets an idle car roll several hundred metres, into the zone on t01's north spur)
+            Step(late, 20 * (o.Arrive!.Seconds + 15), () => { KillTheOut(late, lsetup, spec, asPlayer: false); Put(lsetup, lsetup.World.Player!, spec.Start!.At[0], spec.Start.At[1]); });
             Assert.True(late.Script!.Result == false, $"{map}: {late.Script.Host.Now:0} s of {o.Arrive.Seconds}: {string.Join(", ", late.Script.Host.Objectives.Flags.Select(Objectives.Describe))}; start {Vector2.Distance(new((float)spec.Start!.At[0], (float)spec.Start.At[1]), new((float)zone[0], (float)zone[1])):0} m from the zone (radius {o.Arrive.Radius})");
             Assert.Equal(4, FailLine(late));
         }

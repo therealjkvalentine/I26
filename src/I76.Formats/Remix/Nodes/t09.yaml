@@ -51,7 +51,7 @@ clusters:
     objects: [{object: amoilpm2, nth: 25}, {object: amoilpm2, nth: 26}, {object: amoilpm2, nth: 27}, {object: amoilpm2, nth: 28}, {object: amoilpm2, nth: 29}, {object: amoilpm2, nth: 30}]
     entries: [east, southeast, north]
     uses: [raid]
-# where a raid's trucks drive when they pull out of a yard: the roads to another place 700-1600 m on (i76 remix pullouts; RemixPulloutTests)
+# where a raid's trucks drive when they pull out of a yard: the roads to another place 700-1600 m on (i76 remix pullouts; RemixJobs12Tests)
 pullouts:
   - {yard: west_road, to: southwest_bend, points: [[1181, 48561], [1176, 48493], [1164, 48414], [1138, 48339], [1113, 48268], [1119, 48192], [1142, 48119], [1162, 48061], [1178, 47987], [1182, 47911], [1195, 47835], [1221, 47763], [1264, 47700], [1323, 47652], [1390, 47629], [1416, 47626], [1417, 47632]]}   # 1078 m
   - {yard: west_road, to: west_spur, points: [[1181, 48561], [1183, 48638], [1182, 48717], [1180, 48790], [1192, 48869], [1224, 48907], [1246, 48920], [1260, 48945], [1260, 49015], [1260, 49091], [1260, 49168], [1260, 49245], [1248, 49321], [1235, 49344], [1216, 49360], [1167, 49373], [1101, 49369], [1040, 49365], [1040, 49365]]}   # 1019 m

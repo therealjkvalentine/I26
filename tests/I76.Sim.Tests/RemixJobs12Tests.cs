@@ -13,11 +13,11 @@ using Xunit.Abstractions;
 namespace I76.Sim.Tests;
 
 /// <summary>
-/// Builder v11's generated jobs (docs/remix-missions.md "Skeeter and Taurus", "Destinations", "Template raid", "Starts", "Spares"): the owner's
+/// Builder v12's generated jobs (docs/remix-missions.md "Skeeter and Taurus", "Destinations", "Template raid", "Starts", "Spares"): the owner's
 /// play feedback on the roguetrip, held over the same 500 rolled jobs RemixTrafficTests rolls (seed N at RemixRun.Challenges[N % 4]).
 /// </summary>
 [Collection("remix")]
-public class RemixJobs11Tests(ITestOutputHelper output)
+public class RemixJobs12Tests(ITestOutputHelper output)
 {
     private static readonly object Gate = new();
     private static string? _dir;
@@ -27,7 +27,7 @@ public class RemixJobs11Tests(ITestOutputHelper output)
         if (SnapshotRig.Install is null) return null;
         lock (Gate)
         {
-            _dir ??= Path.Combine(Path.GetTempPath(), "i26-jobs11-tests-" + Environment.ProcessId);
+            _dir ??= Path.Combine(Path.GetTempPath(), "i26-jobs12-tests-" + Environment.ProcessId);
             GameInstall.UserMissionDir = _dir;
             return _dir;
         }

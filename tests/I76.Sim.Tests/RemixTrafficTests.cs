@@ -90,7 +90,7 @@ public class RemixTrafficTests(ITestOutputHelper output)
         }
         output.WriteLine($"{with} of 500 jobs with traffic, {cars} civilians, {civLines} saying 'watch for civilians'");
         Assert.True(problems.Count == 0, string.Join("\n", problems.Take(20)));
-        // builder v11: about half the jobs (the stock trip's road missions: 4 of 12 drive civilians, 20 cars, 1.7 a mission; here
+        // builder v12: about half the jobs (the stock trip's road missions: 4 of 12 drive civilians, 20 cars, 1.7 a mission; here
         // about 1.5 a job on the maps with paved roads); never on T09's or T17's dirt
         Assert.InRange(with, 200, 280);
         Assert.True(civLines > 0);

@@ -9,7 +9,7 @@ namespace I76.Sim.Missions;
 /// drive along the map's roads (RemixPacing.Roads) to each other place of the table (a node or a start) 700-1600 m away by road (400-2500
 /// when none is), every point
 /// of it kept clear of the leave-map exits by the boundaries' road margin; up to three, the farthest apart, each a point every 60 m and at the
-/// bends. The node tables' `pullouts:` rows (i76 remix pullouts prints them; RemixPulloutTests holds the tables to the install).
+/// bends. The node tables' `pullouts:` rows (i76 remix pullouts prints them; RemixJobs12Tests holds the tables to the install).
 /// </summary>
 public static class RemixPullouts
 {
