@@ -103,6 +103,11 @@ public sealed class ArenaSketch
     public bool Styled { get; private set; }
     private int[] _kinds = [];
 
+    /// <summary>The roads' centre lines (and a whole map's given lines, last) in the box, as fractions of its width and height.</summary>
+    public IReadOnlyList<Vector2[]> RoadsInBox => _roads;
+    /// <summary>A road's kind on a whole map: 0 paved, 1 dirt, 2 a wash or planks, -1 a given line (or a sketch not drawn by kind).</summary>
+    public int RoadKind(int i) => Styled && i < _kinds.Length ? _kinds[i] : -1;
+
     private Func<Vector2, Vector2>? _toBox;
 
     /// <summary>Where a world point (x, z) falls in the box, as fractions of its width and height (0,0 the top left).</summary>

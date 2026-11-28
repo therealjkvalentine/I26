@@ -1,0 +1,37 @@
+# ROGUETRIP's road map: control points for the 1937 road map of Texas (docs/remix-missions.md "A road map behind the screen").
+# The map: "1937 road map of Texas", H.M. Gousha Company, Chicago, prepared for the Standard Oil Company of Texas; the David Rumsey
+# Map Collection's scan, list no. 9875.010, image 9875010 (its JPEG download: 8104 x 7324 px). The picture is NOT in this repository:
+# download it from the collection yourself (its own terms apply), put it in the user folder's remix/ folder as roguetrip-atlas.jpg,
+# and copy this file beside it as roguetrip-atlas.txt.
+# One point a line: latitude longitude x y (degrees, north and east positive; the scan's pixels from its top left): town dots read
+# off the scan. The fit (affine, least squares) comes within 7 px of them (median), 27 px at worst (Balmorhea).
+33.39 -104.52 1483 2282  # Roswell
+32.84 -104.40 1545 2632  # Artesia
+33.12 -104.33 1585 2463  # Hagerman
+32.42 -104.23 1646 2877  # Carlsbad
+32.29 -104.10 1715 2963  # Loving
+32.81 -104.73 1370 2640  # Hope
+31.04 -104.83 1308 3756  # Van Horn
+31.06 -104.22 1652 3718  # Kent
+31.31 -103.79 1887 3560  # Toyah
+31.42 -103.49 2051 3490  # Pecos
+30.98 -103.74 1897 3797  # Balmorhea
+30.59 -103.89 1834 4018  # Fort Davis
+30.59 -104.50 1501 4018  # Valentine
+30.89 -102.88 2393 3830  # Fort Stockton
+31.59 -102.89 2377 3390  # Monahans
+33.73 -102.76 2425 2068  # Morton
+33.59 -102.38 2671 2156  # Levelland
+33.58 -101.85 2952 2160  # Lubbock
+33.26 -103.32 2138 2370  # Tatum
+32.94 -102.56 2561 2568  # Seagraves
+32.72 -102.64 2520 2711  # Seminole
+32.70 -103.14 2239 2711  # Hobbs
+32.44 -103.16 2211 2869  # Eunice
+32.11 -103.19 2198 3066  # Jal
+32.32 -102.55 2567 2947  # Andrews
+31.86 -103.09 2266 3227  # Kermit
+31.85 -102.37 2668 3230  # Odessa
+32.00 -102.08 2830 3142  # Midland
+32.74 -101.95 2892 2689  # Lamesa
+33.18 -102.27 2714 2414  # Brownfield

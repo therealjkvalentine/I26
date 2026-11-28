@@ -635,8 +635,11 @@ for the mission detail map and notes/objectives".
   notepad/details can go on the top of that stuff so you can see the important stuff". The page is a scrap of the sheet's paper (torn
   edges, turned a third of a degree, a shadow: `ArenaSketches.DrawScrap`) carrying **the job's own map as large as the half allows**
   (the whole map's sketch at 260 x 368 px; its marks ringed in red, 6 px, their words in printed capitals 9 px high, clear of each other,
-  of the rings and, where they can be, of the job's routes). On it lies a **notepad slip** (whiter paper in the modern look, ruled in
-  pale blue with a red margin, as the notepad the objectives are read on; `RoguetripLayout.Page`): the run's line small at its head beside "1 of 3" in red,
+  of the rings and, where they can be, of the job's routes). On it lies a **notepad slip** (`RoguetripLayout.Page`): in the modern look the in-game notepad itself, the page of the pad the
+  objectives are read on in a mission (N: ZNPD6101, cut from the player's install at run time, or the HD menu pack's upscale of it;
+  `RoguetripNotepad`): its spiral binding down the left at a fixed size (11 px, repeated ring by ring for a taller slip; the writing
+  starts 16 px in), its paper stretched to the rest with the hand that holds it in the mission painted out, a soft shadow round it; in
+  the 1997 look a drawn slip (the sheet's paper lightened, ruled in pale blue with a red margin): the run's line small at its head beside "1 of 3" in red,
   the title and challenge in the form's big hand, the offer's words, the job's other objectives shown from the start and its notes,
   tightly set, every word whole (the help line is in the sheet's foot, left of the buttons). The slip goes where the map carries nothing that matters: of six widths
   (the page's down to 45 % of it, wrapping longer: a tall map at the page's height leaves a narrow side free) and every place on the page (the corners and edges first, then a 12 px grid), one that covers no ring, no mark's word and no route,
@@ -672,7 +675,7 @@ for the mission detail map and notes/objectives".
 win:" (a scenario's record) is "Drives every job of the run:", with "its damage carries / from job to job" in the form's hand under it,
 each word lettered as the art's own (no new art).
 
-**A road atlas under the region (optional).** The drawn map stands alone; a player who has a scanned road map of the country may lay it
+**A road map behind the screen (optional).** The drawn map stands alone; a player who has a scanned road map of the country may lay it
 under the region: put the picture in the user folder's `remix` folder as `roguetrip-atlas.png` (or `.jpg`, `.webp`) with
 `roguetrip-atlas.txt` beside it, the picture's control points, one a line: `latitude longitude x y` (degrees, north and east positive;
 the picture's pixels from its top left; `#` starts a comment), three or more, towns whose dots are easy to find. The game fits an affine
@@ -680,11 +683,32 @@ map from latitude and longitude to the picture by least squares (`RoguetripLayou
 to its own points), resamples the sheet's part of it off the main thread (4 texels a pixel; a 7000 px scan takes a second or two),
 takes its paper (the brightest tenth's level) to white and fades its edges over 6 px (and where the scan ends), and keeps the result
 beside it (`roguetrip-atlas.fit2-*.png`, named by the picture's size and time, the size and the points), so a later session reads that
-at once. It is laid
-on the sheet multiplied, as print on paper (the sheet's paper shows through; the 1997 look matches the product to the palette), under
-the trip's maps, the run's road and the offers, which get a halo of paper (the rings' insides cleared) so they read over its roads;
-the region's own lines, towns and words are then left to the atlas. Until the atlas is ready (being read), and without it or when it
-cannot be read, the drawn map shows; the screen draws itself again the moment it is ready. Nothing of an atlas ships.
+at once. **The modern look** makes it the whole background, in its own colours (`RoguetripBackdrop`): the region's view and the fit
+take every point of the window to the picture, so the map runs on past the sheet to the window's edges (the sheet is 640 x 480
+centred; the backdrop covers it and 300 px each side, more than 21:9's 1147; a dark table where the picture ends), and the sheet's
+paper and frame rule are see-through over it (`ShellScreen.TransparentFrame`): the title, the buttons, the scrap and the notepad lie on the
+map, the scrap with a soft shadow under it. It is resampled off the main thread at 3 texels a shell pixel (2 x 2 samples each) and kept
+beside the picture (`roguetrip-atlas.full1-*.png`). The owner's choice (round twelve): the 1937 road map of Texas (H.M. Gousha for the
+Standard Oil Company of Texas; the David Rumsey Map Collection's scan, list no. 9875.010), "the whole background, color and all"; its
+control points (30 town dots read off the 8104 x 7324 scan; the fit within 7 px of them, the median, about one shell pixel) are in
+`docs/roguetrip-atlas-1937.txt`. **The 1997 look** lays the picture on the sheet's region box multiplied, as print on paper (the sheet's
+paper shows through; the product matched to the palette), as before. Either way the trip's maps, the run's road and the offers get a halo
+of paper (the rings' insides cleared) so they read over its roads, and the region's own lines, towns and words are left to the picture.
+Until it is ready (being read), and without it or when it cannot be read, the drawn map on the paper sheet shows; the screen draws itself
+again the moment it is ready. Nothing of a map ships: the picture is the player's, in the user folder.
+
+**The job map in marker (an experiment, `I76_ROGUE_MARKER=1`).** The original's trip missions show their map (M) as a sketch in marker
+on a scrap of brown paper held in the hand (zmap6t01..t17): a few roads as strokes, paved ones outlined, dirt ones dashed, a trail
+dotted in red, a star and "(START)", crosses, small squares for buildings, a north arrow, hand lettering. `RoguetripMarkerMap` draws a
+job's map that way from the job's own data, deterministic from its seed: like a briefing sketch it draws the job's corner (its marks,
+its routes and the two nearest landmarks, a margin round them) enlarged up to 3.5 times into the part of the paper the notepad slip
+leaves free; the roads that come near its places (paved ones within 35 % of that drawing's diagonal, others within 18 %, the nearest
+nine), simplified (Douglas-Peucker, 1.2 % of the diagonal) and cut at the drawing's edge, drawn with a slow wobble; the convoy's road dashed in red marker with an arrow at its end; a star at the start, a house at home, an arrow off the paper at
+an exit, a cross at every other mark; up to two landmarks as a few small squares with their name where it fits; a north arrow in a free
+corner; the marks' words laid out afresh at that size by the drawn map's routine (none on another word or a sign, off the strokes where
+they can be), in the notepad's hand (Lee) in red-brown marker. The paper is made
+here (kraft brown, mottled, creased, darker at its torn edges). The modern look only; the drawn map stays the default until the owner
+chooses.
 
 ### Template `ambush`
 

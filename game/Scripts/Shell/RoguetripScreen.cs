@@ -194,10 +194,28 @@ public sealed partial class RoguetripScreen : ShellScreen
             Plan = () => Mood == "choose" ? _plan : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen, OnAtlas = () => _atlasShown,
         };
         Shell.AddLayerOverFrame(_layer);
-        // (added second, so it lies under the drawing: each layer goes in just over the frame)
-        _atlasLayer = new RoguetripAtlasLayer { Picture = () => Mood == "choose" && _atlasShown ? RoguetripAtlas.Texture(Dir) : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen };
-        Shell.AddLayerOverFrame(_atlasLayer);
+        // the player's road map behind the whole window, the frame's paper see-through over it (RoguetripBackdrop)
+        _atlasLayer = new RoguetripBackdropLayer
+        {
+            Picture = () => Backdrop ? RoguetripBackdrop.Texture(Dir) : null,
+            Papers = () => Mood == "choose" && _offers.Count > 0 && _page is not null ? [RoguetripLayout.ScrapBox] : [],
+            Words = () => [new RoguetripLayout.Box(240, 8, 160, 26), new RoguetripLayout.Box(24, 443, Take.Position.X - 50, 26)],
+        };
+        Shell.AddLayer(_atlasLayer, underFrame: true);
+        // the experiment: the job's map in marker on brown paper (I76_ROGUE_MARKER=1)
+        if (RoguetripMarkerMap.On)
+        {
+            _markerLayer = new RoguetripMarkerLayer { Data = () => Mood == "choose" ? _marker : null, Covered = () => Shell.ModalOpen || Shell.OverlayOpen, Lee = RoguetripMarkerLayer.LoadLee(Shell.Install) };
+            Shell.AddLayerOverFrame(_markerLayer);
+        }
     }
+
+    private RoguetripMarkerLayer? _markerLayer;
+    private (RoguetripMarkerMap.Plan, RoguetripLayout.Box, RoguetripLayout.Box)? _marker;
+
+    /// <summary>The road map is the choice's background (the modern look, once it is read): the frame's paper is see-through over it.</summary>
+    private bool Backdrop => Mood == "choose" && _atlasShown && !Shell.Faithful;
+    public override bool TransparentFrame => Backdrop;
 
     public override void Leave()
     {
@@ -205,9 +223,11 @@ public sealed partial class RoguetripScreen : ShellScreen
         _layer = null;
         _atlasLayer?.QueueFree();
         _atlasLayer = null;
+        _markerLayer?.QueueFree();
+        _markerLayer = null;
     }
 
-    private RoguetripAtlasLayer? _atlasLayer;
+    private RoguetripBackdropLayer? _atlasLayer;
     /// <summary>The player's atlas is drawn under the region (it is there and read: until then, and without it, the drawn map).</summary>
     private bool _atlasShown;
 
@@ -261,7 +281,7 @@ public sealed partial class RoguetripScreen : ShellScreen
     {
         var reg = RemixRegion.Builtin();
         // the drawn map unless the atlas is ready: absent, still being read (a second or two the first time) or unreadable, it stands alone
-        _atlasState = RoguetripAtlas.State(Dir);
+        _atlasState = AtlasNow();
         bool atlas = _atlasShown = RoguetripLayout.AtlasShown(_atlasState);
         // the map fills the sheet; the shown offer's scrap lies over its east side (no word goes under it)
         _plan = RoguetripLayout.Region(reg, RoguetripLayout.View, _offers.Select(o => o.Map).ToList(), _sel, Run.Legs.Select(l => l.Map).ToList(), Run.Map,
@@ -401,7 +421,10 @@ public sealed partial class RoguetripScreen : ShellScreen
         int bx = R(sb.X), by = R(sb.Y);
         var box = RoguetripLayout.ScrapBox;
         var scrap = new Rect2I(R(box.X) - bx, R(box.Y) - by, R(box.W), R(box.H));
-        if (JobMapAt(offer, (int)sb.W, (int)sb.H) is { } m)
+        _marker = null;
+        if (_markerLayer is not null && MarkerPlan(offer, page) is { } mp)
+            _marker = (mp, box, sb);
+        else if (JobMapAt(offer, (int)sb.W, (int)sb.H) is { } m)
             ArenaSketches.DrawScrap(Frame, _sheet.Pixels, ScrapPaperAt, $"roguetrip-page:{offer.Seed}:{page.Band}", m.Sketch, bx, by, scrap, "", 0, 0, LegendCap, RoguetripMapLayer.Ink,
                 (k, aliased) => JobInk(m.Sketch, m.Marks, k, aliased, RoguetripLayout.JobCap), turn: 0.3f, keep: true);
         else if ((_blank ??= BlankSketch()) is { } blank)
@@ -409,6 +432,13 @@ public sealed partial class RoguetripScreen : ShellScreen
         // the notepad slip
         var sl = page.Slip;
         int w = (int)MathF.Ceiling(sl.W), h = (int)MathF.Ceiling(sl.H);
+        // the modern look: the in-game notepad's page (RoguetripNotepad), its shadow round it
+        if (Notepad && RoguetripNotepad.Page(Shell, w, h) is { } pad0)
+        {
+            int pm = RoguetripNotepad.Margin;
+            Frame.Picture(new Rect2I(R(sl.X) - pm, R(sl.Y) - pm, w + 2 * pm, h + 2 * pm), pad0, keep: true);
+            return;
+        }
         if (I76.Formats.Mission.ArenaSketch.Build((_, _) => null, [], [System.Numerics.Vector2.Zero], [], w, h) is not { } pad) return;   // (a box of the slip's size; its ink is SlipInk)
         var keepPaper = ArenaSketches.ScrapPaper;
         // whiter paper in the modern look (the 1997 look's palette has no such colours: there it stays the sheet's, lightened)
@@ -418,6 +448,23 @@ public sealed partial class RoguetripScreen : ShellScreen
             RoguetripMapLayer.Ink, (k, aliased) => SlipInk(w, h, rules, k, aliased), turn: 0.15f, keep: true);
         ArenaSketches.ScrapPaper = keepPaper;
     }
+
+    /// <summary>The experiment's marker map of the offer's job (RoguetripMarkerMap), its corner enlarged into the paper the slip leaves; null when it cannot be drawn.</summary>
+    private RoguetripMarkerMap.Plan? MarkerPlan(RunOffer offer, RoguetripLayout.PagePlan page)
+    {
+        var sb = page.SketchBox;
+        try
+        {
+            if (RoguetripLayout.Sketch(new GameInstall(Shell.Install.Root!), Run.Spec(offer), (int)sb.W, (int)sb.H) is not { } d) return null;
+            var area = RoguetripLayout.PageArea;
+            return RoguetripMarkerMap.Make(d.Sketch, d.Marks, d.Routes, d.Landmarks, (int)sb.W, (int)sb.H, offer.Seed, new RoguetripLayout.Box(area.X - sb.X, area.Y - sb.Y, area.W, area.H),
+                new RoguetripLayout.Box(page.Slip.X - sb.X, page.Slip.Y - sb.Y, page.Slip.W, page.Slip.H), t => _map.Measure(t) * RoguetripLayout.JobScale * 1.15f, RoguetripLayout.JobCell * 1.2f);
+        }
+        catch (Exception ex) when (ex is RemixError or IOException or InvalidDataException) { GD.PrintErr($"roguetrip: the marker map: {ex.Message}"); return null; }
+    }
+
+    /// <summary>The offer's notes go on the in-game notepad (the modern look, the install's pad art there); else the drawn slip.</summary>
+    private bool Notepad => Frame.Modern && RoguetripNotepad.Available(Shell);
 
     /// <summary>The slip's ruling: a pale blue line under each line of words, a red margin down its left.</summary>
     private static byte[] SlipInk(int w, int h, List<float> rules, int k, bool aliased)
@@ -619,7 +666,7 @@ public sealed partial class RoguetripScreen : ShellScreen
                     var forbidRoutes = pre.Segments.Where(sg => sg.Kind is RoguetripLayout.Ink.Run or RoguetripLayout.Ink.Approach or RoguetripLayout.Ink.Leader).ToList();
                     _page = RoguetripLayout.Page(RoguetripLayout.PageArea, Map, OfferTitle(offer, sel), count, offer.Flavour, Notes(), run,
                         t => _hand.Measure(t), t => _small.Measure(t), NotepadBeside, Frame.Modern ? RoguetripLayout.RunScale : 1,
-                        TallInPage ? null : RoguetripLayout.WidePage, forbid, forbidRoutes);
+                        TallInPage ? null : RoguetripLayout.WidePage, forbid, forbidRoutes, RoguetripLayout.PadLeft(Notepad));
                     if (_page.Overflow.Count > 0) GD.PrintErr($"roguetrip: the offer's page overflows: {string.Join(" | ", _page.Overflow)}");
                     if (!_page.Slip.Within(RoguetripLayout.PageArea)) _slipOut = _page.Slip;
                 }
@@ -782,13 +829,17 @@ public sealed partial class RoguetripScreen : ShellScreen
         : Mood == "end" ? [PadRegion.Of(Later), .. HasRunMenu ? new[] { PadRegion.Of(RunButton) } : []]
         : [.. Enumerable.Range(0, Count).Select(i => PadRegion.Of(Box(i))), PadRegion.Of(Take), PadRegion.Of(Later), .. HasRunMenu ? new[] { PadRegion.Of(RunButton) } : []];
 
+    /// <summary>The player's map: the 1997 look's atlas on the sheet, the modern look's backdrop behind the window.</summary>
+    private RoguetripLayout.AtlasState AtlasNow() => Shell.Faithful ? RoguetripAtlas.State(Dir) : RoguetripBackdrop.State(Dir);
+
     /// <summary>Where the atlas was when the region was last drawn: once it is read, the region is drawn again with it.</summary>
     private RoguetripLayout.AtlasState _atlasState;
 
     public override void Tick()
     {
+        // (the co-op sheet too: a guest's sheet is drawn again only when the host's run changes)
+        if (Mood == "choose" && _atlasState == RoguetripLayout.AtlasState.Loading && AtlasNow() != RoguetripLayout.AtlasState.Loading) Repaint();
         if (CoopTick()) return;
-        if (Mood == "choose" && _atlasState == RoguetripLayout.AtlasState.Loading && RoguetripAtlas.State(Dir) != RoguetripLayout.AtlasState.Loading) Repaint();
         foreach (var k in Shell.Keys)
         {
             if (k is Key.Up or Key.Left && Count > 0) { _sel = (_sel + Count - 1) % Count; Shell.Sound(82); Repaint(); }
