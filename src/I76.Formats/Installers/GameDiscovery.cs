@@ -17,13 +17,14 @@ public sealed record AvailableGame(GogGame Game, string? InstallDir, string? Ins
 /// </summary>
 public static class GameDiscovery
 {
-    /// <summary>The game an installer file is for by its name (GOG's setup_interstate76_*.exe, setup_interstate76_nitro_pack_*.exe); null for anything else, the Galaxy stub included.</summary>
+    /// <summary>The game an installer file is for by its name (GOG's setup_interstate76_*.exe or setup_interstate_76_*.exe, the Nitro Pack's with "nitro"); null for anything else, the Galaxy stub included.</summary>
     public static GogGame? InstallerKindByName(string path)
     {
         var n = Path.GetFileName(path).ToLowerInvariant();
         if (!n.StartsWith("setup_") || !n.EndsWith(".exe") || n.Contains("galaxy")) return null;
         if (n.Contains("nitro")) return GogGame.Nitro;
-        if (n.Contains("interstate76") || n.Contains("interstate_76") || n.Contains("i76")) return GogGame.I76;
+        // (the Arsenal bundle's installer holds both; GogInstaller.Open takes Interstate '76 from it)
+        if (n.Contains("interstate76") || n.Contains("interstate_76") || n.Contains("i76") || n.Contains("arsenal")) return GogGame.I76;
         return null;
     }
 

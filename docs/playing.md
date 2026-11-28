@@ -23,14 +23,16 @@ how a car flies off a ramp and lands (T05's canyon worked through).
    Terminal: `xattr -dr com.apple.quarantine i26-<version>`. Otherwise macOS stops the app (it is not notarized), and an
    app opened while it still has the flag runs from a temporary copy elsewhere (App Translocation), where the `i76` and
    `nitro` folders beside it are not found. Give it the game in one of these ways; if
-   it cannot find one it says so and lists the places it looked.
+   it cannot find one it opens its "Looking for Interstate '76..." page (below).
    - **Installed GOG game (including GOG Galaxy):** either copy your game folder into the I26 folder as `i76` (and
      `nitro` for the Nitro Pack), or unpack the I26 folder into your game's folder (only that game is found then).
    - **GOG offline installers:** put `setup_*.exe` next to `i26.exe` (or in the folder above it). I26 unpacks it into
      `i76` / `nitro` itself, once (about 465 MB for Interstate '76, 290 MB for the Nitro Pack; the launchers, most DLLs
      and GOG Galaxy files are left out; the game's own executable is kept, as I26 reads the computer drivers' tactics
-     from it). You can also choose **Use a GOG installer...** on the "could not find" screen, or run
+     from it). An installer in your Downloads folder is found too and offered with **Unpack and play** (see below).
+     You can also choose **I have the GOG installer...** on the "couldn't find" page, or run
      `i26 -- --from-installer setup_interstate76_2.1.0.17.exe [--to DIR]`.
+   - **The game in a folder of its own:** choose **I have the game in a folder...** on the "couldn't find" page.
    - **Anywhere else:** a shortcut with `-- --install "C:\path\to\game"`.
    - **Updating I26:** move your `i76` and `nitro` folders into the new version's folder (or keep them in the local user
      folder, which every version checks).
@@ -41,6 +43,23 @@ I26's own earlier extraction, and there is space; otherwise into `i76` / `nitro`
 something else. Those folders hold any valid install, so a game folder copied in by hand works the same. Wine is not
 needed. The small "GOG Galaxy" downloader `.exe` holds no game data and cannot be used; installers split into
 `setup_...-1.bin` parts need the parts next to the `.exe`.
+
+**When no game is found** a page in I26's own colours opens. It first says "Looking for Interstate '76..." while it looks
+through your Downloads folder (and the folders directly inside it) for GOG's offline installer
+(`setup_interstate76_*.exe` or `setup_interstate_76_*.exe`, the Nitro Pack's with `nitro` in the name; at most 3 seconds).
+On Windows that is the Downloads folder Explorer uses, wherever you moved it; on Linux `XDG_DOWNLOAD_DIR`, else
+`~/Downloads`; on macOS `~/Downloads`. If it finds one: "Found your GOG installer", with **Unpack and play**. Otherwise:
+
+- **I have the GOG installer...**: pick the `setup_*.exe`; it is unpacked as above.
+- **I have the game in a folder...**: pick the folder holding `I76.ZFS` (or `nitro.zfs`), or the folder just above it
+  (a GOG Games folder holding both games works). If it isn't the game, the page says why (no `I76.ZFS` there, the
+  installer instead of the game, the program without its data, a damaged archive). If it is, **Copy and play** copies
+  it into `i76` / `nitro` in the local user folder, the same files an unpack keeps, so every later start finds it there;
+  **Play from there this time** plays it where it is for this run only. I26 never writes into the folder you pick.
+- **Where do I get it?**: the game is sold by GOG.com (with the Nitro Pack); the page opens the store in your browser.
+- **Details**: every place that was checked.
+
+Mouse, the arrow keys with Enter and Esc, and a pad's D-pad with A and B all work there.
 
 **Which game starts.** At start I26 collects the games it can run: installs (Interstate '76 and the Nitro Pack) and GOG
 offline installers (`setup_interstate76_*.exe`, `setup_interstate76_nitro_pack_*.exe`) lying next to the executable, in
@@ -87,8 +106,10 @@ same or fewer players. Players who leave mid-job do not end it; new players can 
 
 The install is looked for in this order: `--install DIR`, the `I76_INSTALL` environment variable, the executable's
 folder and its parent, `i76` and `nitro` inside the executable's folder, `i76` and `nitro` in the local user folder, then
-GOG offline installers (in the executable's folder, its parent and the local user folder). I26 remembers no install
-location between runs; an old `[install]` entry in `settings.cfg` is ignored.
+GOG offline installers (in the executable's folder, its parent and the local user folder), then, on the "couldn't find"
+page, the Downloads folder. I26 remembers no install location between runs (a folder picked on that page is either
+copied into the local user folder, where the search looks, or played from for that run only); an old `[install]` entry
+in `settings.cfg` is ignored.
 
 **Settings and saves** live in your user folder, never in the game folder: `~/.local/share/I26/` on Linux,
 `%APPDATA%\I26\` on Windows. Delete it to start from scratch. The first run copies

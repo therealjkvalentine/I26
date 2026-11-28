@@ -527,8 +527,8 @@ public partial class Main : Node3D
 				+ "The folder must contain I76.ZFS (or nitro.zfs).\n\nFolders checked:\n"
 				+ (checkedDirs.Length > 0 ? checkedDirs : "    (none)");
 			GD.PrintErr(_status);
-			// with "Use a GOG installer...": extracted, this scene starts again on the new install
-			AddChild(new InstallerScreen { Message = _status, OnInstalled = _ => GetTree().ReloadCurrentScene() });
+			// the no-install page (Downloads searched, an installer or a game folder picked): with a game, this scene starts again on it
+			AddChild(new InstallerScreen { Message = _status, Checked = [.. _opt.Checked], OnInstalled = _ => GetTree().ReloadCurrentScene() });
 			return;
 		}
 		(Load Start, Node3D? World, System.Exception? Error)? built = null;
