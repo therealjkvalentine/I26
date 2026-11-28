@@ -219,6 +219,7 @@ public sealed partial class RoguetripScreen : ShellScreen
 
     public override void Leave()
     {
+        LeavePreload();
         _layer?.QueueFree();
         _layer = null;
         _atlasLayer?.QueueFree();
@@ -840,6 +841,7 @@ public sealed partial class RoguetripScreen : ShellScreen
         // (the co-op sheet too: a guest's sheet is drawn again only when the host's run changes)
         if (Mood == "choose" && _atlasState == RoguetripLayout.AtlasState.Loading && AtlasNow() != RoguetripLayout.AtlasState.Loading) Repaint();
         if (CoopTick()) return;
+        PreloadTick();
         foreach (var k in Shell.Keys)
         {
             if (k is Key.Up or Key.Left && Count > 0) { _sel = (_sel + Count - 1) % Count; Shell.Sound(82); Repaint(); }
@@ -991,14 +993,22 @@ public sealed partial class RoguetripScreen : ShellScreen
         {
             GameInstall.UserMissionDir = Dir;
             spec = Run.Spec(offer);
-            RemixBuilder.Build(new GameInstall(Shell.Install.Root!), spec).WriteTo(Dir);
-            File.WriteAllText(Path.Combine(Dir, RemixRun.Stem + ".job.yaml"), RemixDirector.ToYaml(spec));
+            // the job built while the offer was read (RoguetripScreen.Preload.cs): its files are these already
+            bool pre = TakePreloaded(offer);
+            if (!pre)
+            {
+                RemixBuilder.Build(new GameInstall(Shell.Install.Root!), spec).WriteTo(Dir);
+                File.WriteAllText(Path.Combine(Dir, RemixRun.Stem + ".job.yaml"), RemixDirector.ToYaml(spec));
+                Written(offer);
+            }
             // (TAKE THE JOB to the mission's start: this part is before the load profile's click)
-            GD.Print($"remix: ROGUETRIP job built in {took.ElapsedMilliseconds} ms");
+            GD.Print($"remix: ROGUETRIP job {(pre ? "preloaded, its build skipped:" : "built in")} {took.ElapsedMilliseconds} ms");
         }
         catch (Exception ex) when (ex is RemixError or IOException or UnauthorizedAccessException or InvalidDataException)
         {
             GD.PrintErr($"remix: ROGUETRIP {Run.Number}: {ex.Message}");
+            _launching = false;
+            _written = null;
             Run.Resume();
             Save(Run);
             Shell.Modal(new NoticePopup { Sprite = 17, Ok = new Rect2I(119, 61, 42, 16), Text = "That job could not be built.", Closed = Repaint });

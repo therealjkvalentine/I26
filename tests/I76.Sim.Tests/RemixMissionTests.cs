@@ -606,6 +606,46 @@ public class RemixMissionTests
     }
 
     /// <summary>The same job number builds the same files and plays the same: the same state hash after half a minute.</summary>
+    /// <summary>
+    /// The offer screen's preload (RoguetripScreen.Preload.cs): a roguetrip job built off the main thread on a copy of the run is the
+    /// job a cold TAKE THE JOB builds, byte for byte, and its session's state hash at tick 0 (and after a few seconds) is the same.
+    /// </summary>
+    [Fact]
+    public void APreloadedRoguetripJobIsTheColdOneExactly()
+    {
+        if (SnapshotRig.Install is not { } inst || Built() is not { } dir) return;
+        var install = new GameInstall(inst);
+        var tables = RemixNodes.Builtin();
+        foreach (int number in new[] { 4242, 166299 })
+        {
+            var run = RemixRun.Start(number, "vppirna1.vcf", "Groove", "", 0);
+            foreach (var offer in run.Offers(tables).Take(2))
+            {
+                // the preload's: a copy of the run (its file's), on a worker thread
+                var copy = RemixRun.Parse(run.ToYaml());
+                var pre = System.Threading.Tasks.Task.Run(() => copy.BuildJob(offer, install)).Result;
+                // TAKE THE JOB's, cold
+                var spec = run.Spec(offer);
+                var cold = RemixBuilder.Build(install, spec);
+                Assert.Equal(cold.Mission, pre.Built.Mission);
+                Assert.Equal(cold.Text, pre.Built.Text);
+                Assert.Equal(cold.Marks, pre.Built.Marks);
+                Assert.Equal(cold.Stamp, pre.Built.Stamp);
+                Assert.Equal(RemixDirector.ToYaml(spec), pre.Yaml);
+                (ulong, ulong)? hashes = null;
+                foreach (var built in new[] { pre.Built, cold })
+                {
+                    built.WriteTo(dir);
+                    var (s, _) = Make(RemixRun.Stem, 3);
+                    var h0 = s.StateHash();
+                    Step(s, 20 * 5);
+                    var h = (h0, s.StateHash());
+                    if (hashes is null) hashes = h; else Assert.Equal(hashes, h);
+                }
+            }
+        }
+    }
+
     [Fact]
     public void AJobNumberRebuildsTheSameJobExactly()
     {

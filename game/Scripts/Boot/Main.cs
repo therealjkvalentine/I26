@@ -2285,7 +2285,7 @@ public partial class Main : Node3D
 
 	/// <summary>What this start's build is made from (the mission, the install, the look, the car's being the player's, the settings it reads): a preload of the same is taken.</summary>
 	private MissionPreload.Key PreloadKey() =>
-		new(_opt.Install!, _opt.Mission!.ToLowerInvariant(), _opt.Mode1997, _opt.Drive is not null, MissionPreload.Key.SettingsOf(I76.Game.Shell.ShellSettings.Load()));
+		new(_opt.Install!, _opt.Mission!.ToLowerInvariant(), _opt.Mode1997, _opt.Drive is not null, MissionPreload.Key.SettingsOf(I76.Game.Shell.ShellSettings.Load()), MissionPreload.Key.StampOf(_opt.Mission!));
 
 	/// <summary>
 	/// A trip screen knows the next mission: its world built beside the shell (MissionPreload), as that start's StartLoad would make it
@@ -2297,7 +2297,8 @@ public partial class Main : Node3D
 		var settings = I76.Game.Shell.ShellSettings.Load();
 		bool look1997 = _opt.Mode1997 || settings.Look1997;
 		if (look1997 || I76.Game.Editor.EditorSession.Active) return;
-		var key = new MissionPreload.Key(dir, mission.ToLowerInvariant(), look1997, true, MissionPreload.Key.SettingsOf(settings));
+		// (a generated mission's: the stamp of the job written for it, so another offer's xrun is never taken for this one)
+		var key = new MissionPreload.Key(dir, mission.ToLowerInvariant(), look1997, true, MissionPreload.Key.SettingsOf(settings), MissionPreload.Key.StampOf(mission));
 		MissionPreload.Start(key, () =>
 		{
 			var install = new GameInstall(dir);
