@@ -11,7 +11,7 @@ namespace I76.Game.Tests;
 /// </summary>
 public class HeadTrackReachTests
 {
-    private const float Sens = HeadLook.DefaultSensitivity, Reach = HeadLook.DefaultReach;
+    private const float Sens = 7, Reach = HeadLook.DefaultReach; // the mapping is measured at 7; the default is 6 since the owner asked for about 15 % less turn
 
     [Fact] public void InsideTheSnapZoneTheViewIsDeadCentre()
     {
@@ -129,7 +129,7 @@ public class HeadTrackReachTests
     [Fact] public void TheDefaultsAreTheEarlierLayersAndAFileWithoutTheKeysGetsThem()
     {
         var s = ShellSettings.Read(ShellFileCompatTests.Parse("[port]\nhead_track=\"analog\"\nopentrack_auto=true\n"));
-        Assert.Equal((7f, 180, HeadTrackCentre.Snap), (s.HeadTrackSensitivity, s.HeadTrackReach, s.HeadTrackCentre));
+        Assert.Equal((HeadLook.DefaultSensitivity, 180, HeadTrackCentre.Snap), (s.HeadTrackSensitivity, s.HeadTrackReach, s.HeadTrackCentre));
     }
 
     [Fact] public void ASensitivitySavedBeforeTheReachKeepsTheFirstMapping()
@@ -153,7 +153,7 @@ public class HeadTrackReachTests
     [Fact] public void TheReachAndCentreRoundTrip()
     {
         var s = ShellSettings.Read(ShellFileCompatTests.Parse("[port]\nhead_track_reach=160\nhead_track_centre=\"strong\"\n"));
-        Assert.Equal((7f, 160, HeadTrackCentre.Strong), (s.HeadTrackSensitivity, s.HeadTrackReach, s.HeadTrackCentre));
+        Assert.Equal((HeadLook.DefaultSensitivity, 160, HeadTrackCentre.Strong), (s.HeadTrackSensitivity, s.HeadTrackReach, s.HeadTrackCentre));
         var f = s.Write(null);
         Assert.Equal("strong", (string)f.GetValue("port", "head_track_centre"));
         Assert.False(f.HasSectionKey("port", "head_track_sensitivity"));
