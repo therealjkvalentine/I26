@@ -993,6 +993,8 @@ public partial class Shell : CanvasLayer
             if (kind == "overlay" && arg == "graphics") Overlay(new GraphicsScreen());
             if (kind == "overlay" && arg == "audio") Overlay(new AudioScreen());
             if (kind == "type") _typed.Append(arg);
+            // capture hook: "pad:down@frame" (up, down, left, right, a, b, start) a press of the pad, through the pad's own navigation
+            if (kind == "pad") _padScript.Enqueue(arg);
             // capture hook: "shot:PATH@frame" saves the window then, "series:PREFIX,MS,COUNT@frame" saves COUNT pictures MS milliseconds apart from then
             // (PREFIX_0000.png, ...), "quit:@frame" ends the game: a hosted shell's pictures (the co-op lobby's) on its own frames
             if (kind == "shot") SaveShot(arg);

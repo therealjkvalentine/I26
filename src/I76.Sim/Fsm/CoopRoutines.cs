@@ -111,6 +111,34 @@ public static class CoopRoutines
         return k >= 0 && k < depth && k < stack.Length ? stack[k] : -1;
     }
 
+    /// <summary>What a leave-map routine's radio line is, in the order the routine says them.</summary>
+    public enum LeaveLine { FirstWarning, LastWarning, Failed }
+
+    /// <summary>
+    /// The sounds the program's leave-map routines say, by what each is: the first radio line (the 275 warning), the second (the
+    /// 175 one), and any after (with the failure). Static: read from the routines' code, for lettering them (the generated jobs'
+    /// radio text, docs/remix-missions.md "Spoken lines"); nothing the simulation keeps.
+    /// </summary>
+    public static IReadOnlyDictionary<string, LeaveLine> LeaveLines(FsmProgram p)
+    {
+        var o = new Dictionary<string, LeaveLine>(StringComparer.OrdinalIgnoreCase);
+        var entries = Entries(p).ToList();
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var ops = Decode(p, entries[i], i + 1 < entries.Count ? entries[i + 1] : p.Code.Length);
+            if (LeaveMap(ops) is null) continue;
+            int k = 0;
+            foreach (var op in ops)
+            {
+                if (op.Name is not ("cb" or "cbprior" or "cbfrom" or "cbfromprior") || op.Args.Length == 0 || op.Args[0].Kind != 'i') continue;
+                int s = op.Args[0].Value;
+                if (s >= 0 && s < p.Sounds.Count) o.TryAdd(p.Sounds[s], k == 0 ? LeaveLine.FirstWarning : k == 1 ? LeaveLine.LastWarning : LeaveLine.Failed);
+                k++;
+            }
+        }
+        return o;
+    }
+
     /// <param name="isPlayer">Whether an actor index is the player's (a group slot).</param>
     /// <param name="team">An actor's team, or null when it names nothing.</param>
     public static Analysis Analyze(FsmProgram p, Func<int, bool> isPlayer, Func<int, int?> team)

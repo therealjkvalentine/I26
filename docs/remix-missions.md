@@ -601,6 +601,14 @@ for the mission detail map and notes/objectives".
   Kermit, Monahans, Midland, Van Horn, Kent, Toyah; I-20, I-10, NM 18, US 180, 82 west of Artesia, 90; quiet ones named only where clear).
   Offer rings have a 10 px radius (the shown one ringed again at 14), the trip's maps are small rings, the run's road and the way to
   the shown offer in red pencil.
+- **Rings apart.** Offer rings that would overlap (two offers on one map, or on neighbouring maps such as Roswell and the Pecos bridge)
+  are pushed apart until a gap parts every pair (`RoguetripLayout.Spread`), each moved ring with a fine leader and a dot at its map's
+  true point; the numbers stay inside whole rings, the chosen one ringed twice.
+- **The slip's run line** is set smaller than the rest in the modern look (the hand fitted to a box 0.78 of the small hand's; the 1997
+  look's smallest hand is the small hand). **A tall job map** keeps the page's height: what a slip would hide of the drawing's own area
+  counts against that place, and the slip may stand out of the page over the region's lower right (from x 196, y 150), never on an offer's
+  ring, a trip map's ring, the run's road or a leader; the region's words keep off it (59 of 157 rolled offers, the mesa's among them).
+  `I76_ROGUE_TALL=page` keeps it on the page, for comparing.
 - **One offer at a time, on a page** laid over the map's east side (334-608 x 46-428), where no trip map lies, so it never covers a
   ring or the route (the test holds that for every run and pick). The owner: "The mission map can be bigger like the right half and the
   notepad/details can go on the top of that stuff so you can see the important stuff". The page is a scrap of the sheet's paper (torn
@@ -677,6 +685,11 @@ takes bad; the good-rated "More creepers coming from the east." is Nitro Pack wo
 know. A description's `radio.words` gives each clip's words: an install without the clip letters them instead.
 
 ## Roguetrip in co-op
+
+Round nine's co-op sheet: a guest's TAKE THE JOB reads HOST CHOOSES (it never did anything); the run's end says it was the host's run
+(co-op never asks for a run number); the debrief lists every crew member's car as the host's state carries them (armour, chassis and
+ammo left, or "out of it"); and the host form's ROGUETRIP row shows the region the run crosses on its scrap of paper
+(`RoguetripRegionSketch`: the state line, the highways, the towns, the trip's maps ringed), where the other rows show their arena.
 
 The owner, playing co-op with a second player: "can we get the RogueTrip on the coop melee form please and play that together?". A
 roguetrip played by a crew of one to eight in a co-op lobby game (`CoopRun`, `CoopJob` in `src/I76.Formats/Remix/RemixCoop.cs`; the
@@ -803,6 +816,13 @@ without the clips letters them only. (The notepad and the objectives' lettering 
 **On screen**: as a line goes on the air, its speaker and words are lettered under the objective's line at the top of the screen
 ("Taurus: Get over to the oil field.") for its length and two seconds more; Groove's own lines are said from the player's car, so the
 CB handset comes up as for the stock lines he speaks.
+
+**The stock leave-map warnings** (the library routine every job keeps: a clip at 275 m from an exit, another at 175 m, the failure at
+50 m) are lettered the same way, in the remix's own words for what each means: "You're leaving the area. Turn back." and "Last
+warning: turn back." (in the player's voice "I'm leaving the area." and "Last chance to turn back."), then "You can't just
+leave.", with the clip's speaker by its stem's voice code (sgc Groove, sta and tau Taurus, jad Jade). Which clip is which is read
+from the routine's code (`CoopRoutines.LeaveLines`: its radio lines in order), not from the clips; in co-op the host sends each
+player his own warning and his game letters it. Lettering only: the routine and the radio are as they were.
 
 **Which line where** (`RemixVoice.Plan`, called by the director after a job is filled, on a stream of its own from the job's seed: the
 rest of the roll is unchanged). Each template's radio moments (start, contact, each step, reinforcements one by one, counts, the clock,
